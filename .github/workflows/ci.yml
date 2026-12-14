@@ -6,7 +6,7 @@ permissions:
   contents: read
 env:
   # Pinned static FFmpeg builds (GPL, with libx264) for Linux. Ubuntu 24.04's
-  # FFmpeg 6.1 is too old for sample-exact audio (docs/SETUP.md).
+  # FFmpeg 6.1 and 8.1 are not sample-exact for audio (docs/SETUP.md).
   BTBN_TAG: autobuild-2026-12-13-12-49
 jobs:
   test:
@@ -17,14 +17,8 @@ jobs:
           - os: ubuntu-24.04
             ffmpeg: ffmpeg-n9.1-34-g0cad0744d7-linux64-gpl-9.1
             ffmpeg_sha256: 85fe1aff1d298766e24235d5d1a921a2d304801c5892570e7f49efc0434a7a17
-          # Probe: is FFmpeg 8.1 also sample-exact? Informational until decided.
-          - os: ubuntu-24.04
-            ffmpeg: ffmpeg-n8.1.4-18-g22b33bc196-linux64-gpl-8.1
-            ffmpeg_sha256: db777d0d59ae0b68627346f05a978a926bfa74b17d7695b2656bf3e6bad5159f
-            experimental: true
           - os: macos-15
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.experimental == true }}
     steps:
       - uses: actions/checkout@v7
       - name: System dependencies (Linux)
