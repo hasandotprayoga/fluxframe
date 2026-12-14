@@ -8,13 +8,17 @@ use skia_safe::{
         FontCollection, ParagraphBuilder, ParagraphStyle, StrutStyle, TextAlign as SkAlign,
         TextDirection as SkDirection, TextStyle, TypefaceFontProvider,
     },
-    Canvas, Color, Font, FontHinting, FontMgr, GlyphId, Paint, Point, Rect, Typeface,
+    Canvas, Color, FontHinting, FontMgr, Paint, Path, Point, Rect, Typeface,
 };
 
 /// Glyphs of one shaped run with absolute positions in the layout box.
 pub(crate) struct GlyphRun {
-    font: Font,
-    glyphs: Vec<GlyphId>,
+    /// Glyph outlines, already offset to their shaped positions. Text is
+    /// drawn as paths by Skia's own rasterizer rather than through the
+    /// platform glyph rasterizer (CoreText on macOS), whose anti-aliasing
+    /// differs between OS versions. `None` for glyphs without an outline
+    /// (spaces).
+    paths: Vec<Option<Path>>,
     positions: Vec<Point>,
 }
 
@@ -145,8 +149,13 @@ pub(crate) fn shape(fc: &FontCollection, o: &TextOptions) -> Result<ShapedText, 
             .set_linear_metrics(true)
             .set_baseline_snap(false)
             .set_embedded_bitmaps(false);
-        let glyphs = info.glyphs().to_vec();
+        let glyphs = info.glyphs();
         let positions: Vec<Point> = info.positions().iter().map(|p| *p + origin).collect();
+        let paths: Vec<Option<Path>> = glyphs
+            .iter()
+            .zip(&positions)
+            .map(|(&g, &pos)| font.get_path(g).map(|path| path.with_offset(pos)))
+            .collect();
         raw.push((
             line,
             info.utf8_starts()
@@ -155,11 +164,7 @@ pub(crate) fn shape(fc: &FontCollection, o: &TextOptions) -> Result<ShapedText, 
                 .copied()
                 .collect(),
         ));
-        runs.push(GlyphRun {
-            font,
-            glyphs,
-            positions,
-        });
+        runs.push(GlyphRun { paths, positions });
     });
 
     // Pass 2: group consecutive glyphs by grapheme cluster. A glyph's key is
@@ -176,19 +181,27 @@ pub(crate) fn shape(fc: &FontCollection, o: &TextOptions) -> Result<ShapedText, 
     let mut ink = Rect::new_empty();
     for (run, (r, (line, starts))) in runs.iter().zip(&raw).enumerate() {
         let keys: Vec<usize> = starts.iter().map(|&u| grapheme_start(u)).collect();
-        let mut bounds = vec![Rect::default(); r.glyphs.len()];
-        r.font.get_bounds(&r.glyphs, &mut bounds, None);
+        // Ink bounds from the same outlines that are drawn.
+        let bounds: Vec<Rect> = r
+            .paths
+            .iter()
+            .map(|p| {
+                p.as_ref()
+                    .map_or_else(Rect::new_empty, Path::compute_tight_bounds)
+            })
+            .collect();
+        let n = r.paths.len();
         let mut k = 0;
-        while k < r.glyphs.len() {
+        while k < n {
             let mut end = k + 1;
-            while end < r.glyphs.len() && keys.get(end) == keys.get(k) {
+            while end < n && keys.get(end) == keys.get(k) {
                 end += 1;
             }
             let mut rect = Rect::new_empty();
             let mut min_x = f32::INFINITY;
             for g in k..end {
-                rect.join(bounds[g].with_offset(r.positions[g]));
-                ink.join(bounds[g].with_offset(r.positions[g]));
+                rect.join(bounds[g]);
+                ink.join(bounds[g]);
                 min_x = min_x.min(r.positions[g].x);
             }
             let center = if rect.is_empty() {
@@ -239,23 +252,33 @@ fn utf8_to_utf16_offsets(text: &str) -> Vec<usize> {
 impl ShapedText {
     /// Draw all glyph runs with `paint`.
     pub(crate) fn draw(&self, canvas: &Canvas, paint: &Paint) {
-        for r in &self.runs {
-            canvas.draw_glyphs_at(&r.glyphs, &r.positions[..], (0.0, 0.0), &r.font, paint);
+        let paint = outline_paint(paint);
+        for path in self.runs.iter().flat_map(|r| r.paths.iter().flatten()) {
+            canvas.draw_path(path, &paint);
         }
     }
 
     /// Draw cluster `c` (its glyphs only) with `paint`.
     pub(crate) fn draw_cluster(&self, canvas: &Canvas, c: &Cluster, paint: &Paint) {
-        if let Some(r) = self.runs.get(c.run) {
-            canvas.draw_glyphs_at(
-                &r.glyphs[c.start..c.end],
-                &r.positions[c.start..c.end],
-                (0.0, 0.0),
-                &r.font,
-                paint,
-            );
+        let Some(paths) = self
+            .runs
+            .get(c.run)
+            .and_then(|r| r.paths.get(c.start..c.end))
+        else {
+            return;
+        };
+        let paint = outline_paint(paint);
+        for path in paths.iter().flatten() {
+            canvas.draw_path(path, &paint);
         }
     }
+}
+
+/// Glyph outlines are filled with anti-aliasing (as the glyph rasterizer did).
+fn outline_paint(paint: &Paint) -> Paint {
+    let mut p = paint.clone();
+    p.set_anti_alias(true);
+    p
 }
 
 impl Cluster {
@@ -302,7 +325,7 @@ mod tests {
     }
 
     fn glyphs(s: &ShapedText) -> usize {
-        s.runs.iter().map(|r| r.glyphs.len()).sum()
+        s.runs.iter().map(|r| r.paths.len()).sum()
     }
 
     #[test]

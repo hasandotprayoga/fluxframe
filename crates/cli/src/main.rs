@@ -346,6 +346,23 @@ struct AudioStats {
 /// Probe every audio asset used by the scene and build the mix plan
 /// (`None` = silent output). A trim that starts past the end of its source
 /// is rejected rather than silently producing nothing.
+/// Audio length is only verified sample-exact with recent FFmpeg; warn (do
+/// not fail) on older releases. Unknown or development versions are silent.
+fn warn_old_ffmpeg(ffmpeg: &Path) {
+    let Some(v) = fluxframe_encoder::ffmpeg_version(ffmpeg) else {
+        return;
+    };
+    if let Some(major) = fluxframe_encoder::ffmpeg_major(&v) {
+        if major < fluxframe_encoder::MIN_VERIFIED_FFMPEG_MAJOR {
+            eprintln!(
+                "warning: FFmpeg {v} is older than the oldest version verified for sample-exact audio ({}.x); \
+                 FFmpeg 6.1 produced audio up to one AAC frame (1024 samples) longer than the video",
+                fluxframe_encoder::MIN_VERIFIED_FFMPEG_MAJOR
+            );
+        }
+    }
+}
+
 fn audio_plan(scene: &CompiledScene, ffprobe: &Path) -> Result<Option<AudioPlan>, CliError> {
     if scene.audio.is_empty() {
         return Ok(None);
@@ -401,6 +418,9 @@ fn render_mp4(
     let scene: CompiledScene = renderer.scene().clone();
     let (w, h) = (scene.size.width(), scene.size.height());
     let audio = audio_plan(&scene, &o.ffprobe_path)?;
+    if audio.is_some() {
+        warn_old_ffmpeg(&o.ffmpeg_path);
+    }
     let audio_tracks = audio.as_ref().map_or(0, |p| p.tracks.len());
     let config = EncoderConfig {
         ffmpeg: o.ffmpeg_path.clone(),

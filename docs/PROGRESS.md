@@ -64,6 +64,12 @@ Goal: make E faster on CPU **without changing pixels**.
 ### Default `--workers` changed to min(4, CPU threads) (owner request 2026-12-14)
 The 10 s comparison sample (`examples/compare-10s.json`, single runs) took 14.7 s with the old default `--workers 1`, against Remotion 9.6 s and HyperFrames 8.2 s. With `--workers 4` it took 4.6 s. In the M3 matrix, w4 was never slower than w1 (0.99× on C, up to 2.9× on E), and the MP4 was byte-identical. w8 was slower on light scenes, so the default is capped at 4 (and at the CPU thread count). Cost: about +80 MiB peak RSS on light scenes. `--workers 1` remains the serial reference path.
 
+### First CI run and fixes (2026-12-14)
+Repository: private GitHub repo, initial commit `585b159`. The first CI run (never run before) failed on both jobs:
+- **macos-15:** text goldens differed from this Mac (macOS 27): 38–128 px per frame, max delta 12. Non-text goldens matched exactly. Cause: CoreText rasterized the glyphs. Fix (owner decision): glyphs are drawn as Skia paths (ADR 0011); 14 text goldens regenerated after visual review. Local results: 115 tests pass, acceptance passes.
+- **ubuntu-24.04:** `audio_*` tests got 144384 instead of 144000 samples with FFmpeg 6.1.1. Fix (owner decision): CI uses pinned static FFmpeg 9.1 (checksum-verified); an experimental 8.1 job probes whether 8.x is also exact; the CLI warns for FFmpeg < 9 when rendering audio (verified with a fake `ffmpeg -version` of 6.1.1).
+- Actions bumped to checkout@v7 / setup-node@v7 (the v4 releases ran on deprecated Node 20).
+
 ### Not run / limitations
 - Single machine, on battery, fanless. No Linux, no landscape variants, no fixture F (P2), no audio fixture (D in the PRD's numbering).
 - Remotion was run only in its default GL configuration (Chrome chooses the backend; GPU use not verified) and default concurrency (4). Remotion with `--gl=swangle` (CPU) and other concurrency values were not run.

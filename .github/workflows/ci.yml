@@ -1,36 +1,57 @@
-# FluxFrame CI (M4). Written locally; NOT yet run on GitHub Actions (no remote
-# repository). Linux is untested until this runs; see docs/PROGRESS.md.
+# FluxFrame CI: runs the acceptance suite (format, lint, tests, goldens,
+# SDK, end-to-end renders, worker determinism). Checks only; no deploy.
 name: ci
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  # Pinned static FFmpeg builds (GPL, with libx264) for Linux. Ubuntu 24.04's
+  # FFmpeg 6.1 is too old for sample-exact audio (docs/SETUP.md).
+  BTBN_TAG: autobuild-2026-12-13-12-49
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        include:
+          - os: ubuntu-24.04
+            ffmpeg: ffmpeg-n9.1-34-g0cad0744d7-linux64-gpl-9.1
+            ffmpeg_sha256: 85fe1aff1d298766e24235d5d1a921a2d304801c5892570e7f49efc0434a7a17
+          # Probe: is FFmpeg 8.1 also sample-exact? Informational until decided.
+          - os: ubuntu-24.04
+            ffmpeg: ffmpeg-n8.1.4-18-g22b33bc196-linux64-gpl-8.1
+            ffmpeg_sha256: db777d0d59ae0b68627346f05a978a926bfa74b17d7695b2656bf3e6bad5159f
+            experimental: true
+          - os: macos-15
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental == true }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: System dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang pkg-config libfontconfig1-dev libfreetype-dev ffmpeg
+          sudo apt-get install -y --no-install-recommends clang pkg-config libfontconfig1-dev libfreetype-dev
+      - name: FFmpeg (Linux, pinned static build)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o ff.tar.xz "https://github.com/BtbN/FFmpeg-Builds/releases/download/${BTBN_TAG}/${{ matrix.ffmpeg }}.tar.xz"
+          echo "${{ matrix.ffmpeg_sha256 }}  ff.tar.xz" | sha256sum -c -
+          tar -xJf ff.tar.xz
+          echo "$PWD/${{ matrix.ffmpeg }}/bin" >> "$GITHUB_PATH"
       - name: System dependencies (macOS)
         if: runner.os == 'macOS'
         run: brew install ffmpeg
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Tool versions
         run: rustc --version && cargo --version && ffmpeg -version | head -1 && ffprobe -version | head -1 && node --version
       - name: Acceptance suite
-        # Goldens are pixel-exact per platform (macos-aarch64 only so far); on
+        # Goldens are pixel-exact per OS/arch (macos-aarch64 only so far); on
         # other platforms the golden test reports missing goldens instead of
         # comparing. Absolute timings are never asserted.
         run: sh scripts/acceptance.sh

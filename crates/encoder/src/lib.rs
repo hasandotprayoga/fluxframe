@@ -611,6 +611,42 @@ fn run_probe(ffprobe: &Path, args: &[&str], file: &Path) -> Result<AudioProbeJso
         .map_err(|e| EncodeError::Probe(format!("unparseable output: {e}")))
 }
 
+/// Oldest FFmpeg major version verified to produce sample-exact audio length
+/// (tests `audio_*` in crates/cli/tests). FFmpeg 6.1 (Ubuntu 24.04) was
+/// observed to yield 384 extra samples for a 144000-sample track.
+pub const MIN_VERIFIED_FFMPEG_MAJOR: u32 = 9;
+
+/// The version string from `ffmpeg -version` ("9.0.2", "n9.1-34-g0cad0744d7",
+/// "6.1.1-3ubuntu5", ...), or `None` if FFmpeg cannot be run or the output
+/// is unexpected.
+pub fn ffmpeg_version(ffmpeg: &Path) -> Option<String> {
+    let out = Command::new(ffmpeg)
+        .args(["-hide_banner", "-version"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let first = text.lines().next()?;
+    let v = first
+        .strip_prefix("ffmpeg version ")?
+        .split_whitespace()
+        .next()?;
+    Some(v.to_string())
+}
+
+/// Major version of an FFmpeg version string; `None` for unparseable or
+/// development builds ("N-123-g...").
+pub fn ffmpeg_major(version: &str) -> Option<u32> {
+    let v = version.strip_prefix('n').unwrap_or(version);
+    let end = v.find(|c: char| !c.is_ascii_digit()).unwrap_or(v.len());
+    let (digits, rest) = v.split_at(end);
+    if digits.is_empty() || !(rest.is_empty() || rest.starts_with(['.', '-'])) {
+        return None;
+    }
+    digits.parse().ok()
+}
+
 /// Probe an audio asset: it must contain an audio stream and be in an allowed
 /// container. Returns the demuxer to force when encoding.
 pub fn probe_audio_asset(ffprobe: &Path, file: &Path) -> Result<AudioAssetInfo, EncodeError> {
@@ -785,6 +821,16 @@ mod tests {
             crf: 20,
             audio: None,
         }
+    }
+
+    #[test]
+    fn ffmpeg_major_parses_release_and_distro_versions() {
+        assert_eq!(ffmpeg_major("9.0.2"), Some(9));
+        assert_eq!(ffmpeg_major("n9.1-34-g0cad0744d7"), Some(9));
+        assert_eq!(ffmpeg_major("6.1.1-3ubuntu5"), Some(6));
+        assert_eq!(ffmpeg_major("8"), Some(8));
+        assert_eq!(ffmpeg_major("N-121234-gabcdef"), None);
+        assert_eq!(ffmpeg_major("git-2026"), None);
     }
 
     #[test]
