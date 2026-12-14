@@ -988,6 +988,58 @@ SEMANTIC.update({
     "perspective-without-rotation-y": (comp([rect("r", perspective=500)]), "invalid", "$.layers[0].perspective"),
 })
 
+# 3D.1: 3D layers and the camera.
+def face3d(id, color, **kw):
+    return rect(id, width=40, height=40, anchor="center", color=color, **kw)
+
+
+CUBE = {"id": "cube", "type": "group", "threeD": True, "preserve3d": True, "x": 80, "y": 66,
+        "rotationX": -20, "animations": [ctrack("rotationY", (0, 20), (1, 110))],
+        "children": [face3d("front", "#F97316", z=-20), face3d("back", "#FACC15", z=20, rotationY=180),
+                     face3d("left", "#38BDF8", x=-20, rotationY=90), face3d("right", "#A855F7", x=20, rotationY=-90),
+                     face3d("top", "#4ADE80", y=-20, rotationX=-90), face3d("bottom", "#F43F5E", y=20, rotationX=90)]}
+CAMERA_3D = {"y": 30, "targetX": 80, "targetY": 66, "fov": 50,
+             "animations": [ctrack("x", (0, 40), (1, 120), easing="easeInOutCubic")]}
+VALID.update({
+    "three-d": comp([
+        rect("floor", threeD=True, anchor="center", x=80, y=90, z=20, rotationX=90, width=400, height=400,
+             color=None, fill={"type": "linear", "from": [0, 0], "to": [0, 400],
+                               "stops": [{"offset": 0, "color": "#1E293B"}, {"offset": 1, "color": "#475569"}]}),
+        rect("card-front", threeD=True, anchor="center", x=30, y=40, z=60, width=24, height=34, cornerRadius=4,
+             color="#E11D48", backfaceVisible=False, animations=[ctrack("rotationY", (0, 0), (1, 180))]),
+        rect("card-back", threeD=True, anchor="center", x=30, y=40, z=60, width=24, height=34, cornerRadius=4,
+             color="#0EA5E9", backfaceVisible=False, animations=[ctrack("rotationY", (0, 180), (1, 360))]),
+        CUBE,
+        rect("hud", x=6, y=6, width=40, height=8, color="#F8FAFC"),
+    ], camera=CAMERA_3D),
+})
+INVALID.update({
+    "camera-fov-zero": (comp([rect("r", threeD=True)], camera={"fov": 0}), "invalid", "$.camera.fov"),
+    "camera-unknown-field": (comp([rect("r", threeD=True)], camera={"zoom": 2}), "parse", "$.camera.zoom"),
+    "camera-track-rotation": (comp([rect("r", threeD=True)], camera={"animations": [ctrack("rotation", (0, 0), (1, 90))]}),
+                              "invalid", "$.camera.animations[0].property"),
+    "layer-track-fov": (comp([rect("r", threeD=True, animations=[ctrack("fov", (0, 30), (1, 60))])]),
+                        "invalid", "$.layers[0].animations[0].property"),
+    "three-d-not-boolean": (comp([rect("r", threeD=1)]), "parse", "$.layers[0].threeD"),
+    "preserve3d-on-rect": (comp([rect("r", threeD=True, preserve3d=True)]), "invalid", "$.layers[0].preserve3d"),
+})
+SEMANTIC.update({
+    "camera-without-3d-layers": (comp([rect("r")], camera={"fov": 30}), "invalid", "$.camera"),
+    "z-on-2d-layer": (comp([rect("r", z=10)]), "invalid", "$.layers[0].z"),
+    "z-track-on-2d-layer": (comp([rect("r", animations=[ctrack("z", (0, 0), (1, 10))])]), "invalid", "$.layers[0].animations[0].property"),
+    "three-d-inside-2d-group": (comp([{"id": "g", "type": "group", "children": [rect("r", threeD=True)]}]),
+                                "invalid", "$.layers[0].children[0].threeD"),
+    "preserve3d-without-three-d": (comp([{"id": "g", "type": "group", "preserve3d": True, "children": [rect("r")]}]),
+                                   "invalid", "$.layers[0].preserve3d"),
+    "preserve3d-with-effects": (comp([{"id": "g", "type": "group", "threeD": True, "preserve3d": True,
+                                       "effects": [{"type": "blur", "sigma": 2}], "children": [rect("r")]}]),
+                                "invalid", "$.layers[0].effects"),
+    "preserve3d-child-not-3d": (comp([{"id": "g", "type": "group", "threeD": True, "preserve3d": True,
+                                       "children": [rect("r", threeD=False)]}]),
+                                "invalid", "$.layers[0].children[0].threeD"),
+    "perspective-on-3d-layer": (comp([rect("r", threeD=True, rotationY=30, perspective=500)]), "invalid", "$.layers[0].perspective"),
+})
+
 # Loudness normalization of the audio mix.
 LOUD_AUDIO = [{"asset": "tone"}]
 INVALID.update({

@@ -11,8 +11,9 @@ use std::{
 };
 
 use fluxframe_core::{
-    Anchor, BlurQuality, CompiledScene, Fill, FitMode, FrameSize, Limits, MotionBlur, Node,
-    NodeKind, ParticleShape, PatternTile, Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
+    Anchor, BlurQuality, Camera, CompiledScene, Fill, FitMode, FrameSize, Limits, MotionBlur, Node,
+    NodeKind, NodeState, ParticleShape, PatternTile, Rgba8, VideoError, VideoInfo, VideoSource,
+    MAX_DIMENSION,
 };
 use skia_safe::{
     canvas::{SaveLayerFlags, SaveLayerRec, SrcRectConstraint},
@@ -29,6 +30,7 @@ pub use cache::CacheStats;
 mod composite;
 pub mod parallel;
 mod text;
+mod three;
 mod vector;
 use vector::{
     build_path, draw_shape, draw_svg_nodes, fill_paint, layer_stroke_paint, prepare_svg, Geom,
@@ -555,7 +557,7 @@ impl SkiaCpuRenderer {
             videos: &mut self.videos,
         };
         let base = canvas.save_count();
-        let drawn = draw_nodes(canvas, &scene.nodes, frame, t, &res, &mut ctx);
+        let drawn = draw_scene(canvas, scene, frame, t, &res, &mut ctx);
         canvas.restore_to_count(base);
         self.last_offscreen_peak = ctx.budget.peak;
         drawn?;
@@ -794,6 +796,192 @@ fn layer_bounds(canvas: &Canvas, node: &Node, frame: u32, t: f64, res: &Resource
     Some(b.with_outset((aa, aa)))
 }
 
+/// Where a 3D layer sits: the scene camera and its `preserve3d` ancestors
+/// (outermost first). 2D layers have no `Space`.
+struct Space<'a> {
+    camera: &'a Camera,
+    size: (f64, f64),
+    chain: Vec<&'a Node>,
+}
+
+/// A placed 3D layer: projective matrix, ancestor opacity, front facing.
+struct Placed {
+    matrix: Matrix,
+    opacity: f32,
+    front: bool,
+}
+
+impl Space<'_> {
+    fn view(&self, t: f64) -> three::View {
+        let cam = self.camera.state_at(t, self.size.1);
+        three::View::new(&cam, self.size.0, self.size.1)
+    }
+
+    /// World transform of `node` (state `st`) at `t` and the product of its
+    /// ancestors' opacities; `None` if an ancestor is invisible.
+    fn world(
+        &self,
+        node: &Node,
+        st: &NodeState,
+        t: f64,
+        res: &Resources,
+    ) -> Option<(three::Mat4, f64)> {
+        let mut world = three::Mat4::IDENTITY;
+        let mut opacity = 1.0;
+        for a in &self.chain {
+            let sa = a.state_at(t);
+            if sa.is_invisible() {
+                return None;
+            }
+            world = world.mul(&three::layer_transform(&sa, (0.0, 0.0)));
+            opacity *= sa.opacity;
+        }
+        let anchor = node_anchor(node, res);
+        Some((world.mul(&three::layer_transform(st, anchor)), opacity))
+    }
+
+    fn place(&self, node: &Node, st: &NodeState, t: f64, res: &Resources) -> Option<Placed> {
+        let (world, opacity) = self.world(node, st, t, res)?;
+        let view = self.view(t);
+        Some(Placed {
+            matrix: view.project(&world),
+            opacity: opacity as f32,
+            front: view.front_facing(&world),
+        })
+    }
+}
+
+/// Anchor point of `node` in its local coordinates.
+fn node_anchor(node: &Node, res: &Resources) -> (f64, f64) {
+    let (bx, by, w, h) = anchor_box(node, res).unwrap_or_default();
+    match node.anchor {
+        Anchor::TopLeft => (0.0, 0.0),
+        Anchor::Center => (f64::from(bx + w / 2.0), f64::from(by + h / 2.0)),
+    }
+}
+
+/// Matrix, extra opacity and visibility of `node` at `t`: the 2D node
+/// matrix, or the camera projection for 3D layers. `None` = draw nothing.
+fn placement(
+    node: &Node,
+    st: &NodeState,
+    t: f64,
+    res: &Resources,
+    space: Option<&Space>,
+) -> Option<(Matrix, f32)> {
+    match space {
+        None => Some((node_matrix(node, st, res), 1.0)),
+        Some(sp) => {
+            let p = sp.place(node, st, t, res)?;
+            (p.front || node.backface_visible).then_some((p.matrix, p.opacity))
+        }
+    }
+}
+
+/// Draw the top-level layers. Consecutive 3D layers (with the children of
+/// their `preserve3d` groups) are drawn far to near by camera depth; 2D
+/// layers keep their place in the list.
+fn draw_scene(
+    canvas: &Canvas,
+    scene: &CompiledScene,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+) -> Result<(), RenderError> {
+    let size = (
+        f64::from(scene.size.width()),
+        f64::from(scene.size.height()),
+    );
+    let nodes = &scene.nodes;
+    let mut i = 0;
+    while i < nodes.len() {
+        if !nodes[i].three_d {
+            draw_one(canvas, &nodes[i], frame, t, res, ctx, None)?;
+            i += 1;
+            continue;
+        }
+        let end = nodes[i..]
+            .iter()
+            .position(|n| !n.three_d)
+            .map_or(nodes.len(), |k| i + k);
+        let mut items: Vec<(&Node, Space)> = Vec::new();
+        let mut planes: Vec<three::SortPlane> = Vec::new();
+        let view = Space {
+            camera: &scene.camera,
+            size,
+            chain: Vec::new(),
+        }
+        .view(t);
+        for n in &nodes[i..end] {
+            collect_3d(n, Vec::new(), frame, &mut |node, chain| {
+                let space = Space {
+                    camera: &scene.camera,
+                    size,
+                    chain,
+                };
+                let st = node.state_at(t);
+                if let Some((world, _)) = space.world(node, &st, t, res) {
+                    let (bx, by, w, h) = anchor_box(node, res).unwrap_or_default();
+                    let b = (f64::from(bx), f64::from(by), f64::from(w), f64::from(h));
+                    planes.push(three::SortPlane::new(&view, &world, b));
+                    items.push((node, space));
+                }
+            });
+        }
+        for k in three::paint_order(&planes, view.camera_position()) {
+            let (node, space) = &items[k];
+            draw_one(canvas, node, frame, t, res, ctx, Some(space))?;
+        }
+        i = end;
+    }
+    Ok(())
+}
+
+/// Visit the 3D leaves of `node` (expanding `preserve3d` groups) with their
+/// `preserve3d` ancestors (outermost first).
+fn collect_3d<'a>(
+    node: &'a Node,
+    chain: Vec<&'a Node>,
+    frame: u32,
+    f: &mut dyn FnMut(&'a Node, Vec<&'a Node>),
+) {
+    if !node.is_visible(frame) {
+        return;
+    }
+    match &node.kind {
+        NodeKind::Group { children, .. } if node.preserve_3d => {
+            let mut next = chain;
+            next.push(node);
+            for c in children {
+                collect_3d(c, next.clone(), frame, f);
+            }
+        }
+        _ => f(node, chain),
+    }
+}
+
+/// Draw one top-level or child node, with motion blur if it has one.
+fn draw_one(
+    canvas: &Canvas,
+    node: &Node,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+    space: Option<&Space>,
+) -> Result<(), RenderError> {
+    if !node.is_visible(frame) {
+        return Ok(());
+    }
+    match &node.motion_blur {
+        Some(mb) if !ctx.in_motion_blur => {
+            draw_motion_blurred(canvas, node, mb, frame, t, res, ctx, space)
+        }
+        _ => draw_node(canvas, node, frame, t, res, ctx, space),
+    }
+}
+
 /// Draw `nodes` back-to-front. Transform per node:
 /// `translate(x, y) · rotate(rotation) · scale(s) · translate(-anchor)`.
 fn draw_nodes(
@@ -804,19 +992,11 @@ fn draw_nodes(
     res: &Resources,
     ctx: &mut DrawCtx,
 ) -> Result<(), RenderError> {
+    // Visibility ranges are pre-intersected with ancestors at compile time.
+    // Nested motion blur inside a blurred subtree is ignored (`draw_one`):
+    // the outer samples already cover it.
     for node in nodes {
-        // Visibility ranges are pre-intersected with ancestors at compile time.
-        if !node.is_visible(frame) {
-            continue;
-        }
-        match &node.motion_blur {
-            // Nested motion blur inside a blurred subtree is ignored: the
-            // outer samples already cover it (and N x M draws would explode).
-            Some(mb) if !ctx.in_motion_blur => {
-                draw_motion_blurred(canvas, node, mb, frame, t, res, ctx)?;
-            }
-            _ => draw_node(canvas, node, frame, t, res, ctx)?,
-        }
+        draw_one(canvas, node, frame, t, res, ctx, None)?;
     }
     Ok(())
 }
@@ -829,6 +1009,7 @@ fn draw_node(
     t: f64,
     res: &Resources,
     ctx: &mut DrawCtx,
+    space: Option<&Space>,
 ) -> Result<(), RenderError> {
     let st = node.state_at(t);
     if st.is_invisible() {
@@ -837,17 +1018,36 @@ fn draw_node(
     let Some((_, _, w, h)) = anchor_box(node, res) else {
         return Ok(()); // unreachable: text/path resources are built in new()
     };
-    let opacity = st.opacity as f32;
+    let Some((matrix, extra)) = placement(node, &st, t, res, space) else {
+        return Ok(()); // hidden back face or invisible ancestor
+    };
+    let opacity = st.opacity as f32 * extra;
+    if opacity <= 0.0 {
+        return Ok(());
+    }
+    let mut near: Option<Vec<(f32, f32)>> = None;
 
-    let matrix = node_matrix(node, &st, res);
     if matrix.has_perspective() {
         let local = content_bounds(node, frame, t, res, 0);
-        if local.is_some_and(|b| behind_viewer(&matrix, b)) {
-            return Ok(());
+        if space.is_none() {
+            if local.is_some_and(|b| behind_viewer(&matrix, b)) {
+                return Ok(());
+            }
+        } else if let Some(b) = local {
+            // 3D: keep the part in front of the near plane.
+            match three::near_clip(&matrix, b, MIN_PERSPECTIVE_W) {
+                None => {}
+                Some(poly) if poly.len() < 3 => return Ok(()),
+                Some(poly) => near = Some(poly),
+            }
         }
     }
     canvas.save();
     canvas.concat(&matrix);
+    if let Some(poly) = &near {
+        let pts: Vec<skia_safe::Point> = poly.iter().map(|&p| p.into()).collect();
+        canvas.clip_path(&SkPath::polygon(&pts, true, None, None), None, true);
+    }
     if composite::cacheable(node) {
         match draw_cached(canvas, node, frame, t, opacity, res, ctx, w, h)? {
             Cached::Drawn => {
@@ -897,6 +1097,7 @@ fn motion_bounds(
     frame: u32,
     t: f64,
     res: &Resources,
+    space: Option<&Space>,
 ) -> Option<Rect> {
     let mut u = Rect::new_empty();
     for o in &mb.offsets {
@@ -911,7 +1112,13 @@ fn motion_bounds(
             .map(|e| e.padding(ts, res.blur) as f32)
             .sum();
         let cb = content_bounds(node, frame, ts, res, 0)?.with_outset((pad, pad));
-        let (mapped, _) = node_matrix(node, &st, res).map_rect(cb);
+        let Some((m, _)) = placement(node, &st, ts, res, space) else {
+            continue;
+        };
+        if m.has_perspective() && behind_viewer(&m, cb) {
+            return None; // projected bounds would be meaningless
+        }
+        let (mapped, _) = m.map_rect(cb);
         u.join(mapped);
     }
     let min_scale = canvas.local_to_device_as_3x3().min_scale();
@@ -926,6 +1133,7 @@ fn motion_bounds(
 /// is isolated and added with weight 1/N into a half-float layer, so the
 /// average is not quantized per sample. If every sample would draw the same
 /// pixels (same signature as the raster cache uses), the node is drawn once.
+#[allow(clippy::too_many_arguments)]
 fn draw_motion_blurred(
     canvas: &Canvas,
     node: &Node,
@@ -934,19 +1142,35 @@ fn draw_motion_blurred(
     t: f64,
     res: &Resources,
     ctx: &mut DrawCtx,
+    space: Option<&Space>,
 ) -> Result<(), RenderError> {
-    let mut hashes = mb
-        .offsets
-        .iter()
-        .map(|o| cache::sample_hash(node, frame, t + o));
+    // 3D layers also depend on the camera and their ancestors: hash the
+    // projected matrix and opacity too.
+    let sample = |ts: f64| {
+        let extra: Vec<f64> = match space {
+            None => Vec::new(),
+            Some(_) => {
+                let st = node.state_at(ts);
+                match placement(node, &st, ts, res, space) {
+                    Some((m, op)) => (0..9)
+                        .map(|i| f64::from(m[i]))
+                        .chain([f64::from(op)])
+                        .collect(),
+                    None => vec![f64::NAN],
+                }
+            }
+        };
+        cache::sample_hash_with(node, frame, ts, &extra)
+    };
+    let mut hashes = mb.offsets.iter().map(|o| sample(t + o));
     let first = hashes.next();
     if hashes.all(|h| Some(h) == first) {
-        return draw_node(canvas, node, frame, t, res, ctx);
+        return draw_node(canvas, node, frame, t, res, ctx, space);
     }
     if canvas.device_clip_bounds().is_none() {
         return Ok(());
     }
-    let bounds = motion_bounds(canvas, node, mb, frame, t, res);
+    let bounds = motion_bounds(canvas, node, mb, frame, t, res, space);
     let rec = |paint| {
         let r = SaveLayerRec::default().paint(paint);
         match &bounds {
@@ -972,7 +1196,7 @@ fn draw_motion_blurred(
             }
         };
         canvas.save_layer(&rec(&add));
-        result = draw_node(canvas, node, frame, t + o, res, ctx);
+        result = draw_node(canvas, node, frame, t + o, res, ctx, space);
         canvas.restore();
         ctx.budget.release_bytes(bytes);
         if result.is_err() {

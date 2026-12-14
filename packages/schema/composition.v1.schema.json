@@ -102,6 +102,51 @@
     "$ref": "#/$defs/layer"
    }
   },
+  "camera": {
+   "description": "Camera for threeD layers: a position looking at a target point, all animatable. World axes: x right, y down, z away from the viewer. Defaults: x, y and the target at the frame center, targetZ 0, fov 40, roll 0, and z at the distance where the z = 0 plane appears at 1:1. Only allowed with at least one 3D layer.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "x": {
+     "$ref": "#/$defs/coord"
+    },
+    "y": {
+     "$ref": "#/$defs/coord"
+    },
+    "z": {
+     "$ref": "#/$defs/coord"
+    },
+    "targetX": {
+     "$ref": "#/$defs/coord"
+    },
+    "targetY": {
+     "$ref": "#/$defs/coord"
+    },
+    "targetZ": {
+     "$ref": "#/$defs/coord"
+    },
+    "fov": {
+     "type": "number",
+     "minimum": 1,
+     "maximum": 170,
+     "description": "Vertical field of view in degrees."
+    },
+    "roll": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/coord"
+      }
+     ],
+     "description": "Degrees; positive turns the image clockwise."
+    },
+    "animations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/cameraTrack"
+     }
+    }
+   }
+  },
   "layers": {
    "type": "array",
    "items": {
@@ -654,7 +699,9 @@
         "dashOffset",
         "rotationY",
         "patternX",
-        "patternY"
+        "patternY",
+        "z",
+        "rotationX"
        ]
       },
       {
@@ -687,7 +734,9 @@
          "dashOffset",
          "rotationY",
          "patternX",
-         "patternY"
+         "patternY",
+         "z",
+         "rotationX"
         ]
        }
       }
@@ -1050,13 +1099,37 @@
        "$ref": "#/$defs/coord"
       }
      ],
-     "description": "Degrees about the vertical axis through the anchor (2D perspective projection; positive turns the right side away). Past 90° the layer shows mirrored, like a card's back."
+     "description": "Degrees about the vertical axis through the anchor (2D perspective projection; positive turns the right side away). Past 90° the layer shows mirrored, like a card's back. On 3D layers it is a real 3D rotation seen through the camera."
     },
     "perspective": {
      "type": "number",
      "exclusiveMinimum": 0,
      "maximum": 1000000.0,
-     "description": "Viewer distance in pixels for rotationY (default 1000; smaller = stronger). Requires rotationY. Content at or behind the viewer is not drawn."
+     "description": "2D layers only: viewer distance in pixels for rotationY (default 1000; smaller = stronger). Requires rotationY. Content at or behind the viewer is not drawn. 3D layers use the camera instead."
+    },
+    "threeD": {
+     "type": "boolean",
+     "description": "3D layer: placed in the camera's space with z, rotationX, rotationY and rotation, and drawn far to near with its 3D siblings. Allowed at the top level or inside a preserve3d group (whose children are always 3D)."
+    },
+    "z": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/coord"
+      }
+     ],
+     "description": "3D layers: depth in pixels, positive away from the viewer (default 0: the plane the default camera shows at 1:1)."
+    },
+    "rotationX": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/coord"
+      }
+     ],
+     "description": "3D layers: degrees about the horizontal axis through the anchor; positive tilts the top away."
+    },
+    "backfaceVisible": {
+     "type": "boolean",
+     "description": "3D layers: draw the back side (mirrored). Default true; false hides it, e.g. for two-sided cards."
     }
    }
   },
@@ -1520,6 +1593,10 @@
        "$ref": "#/$defs/opacity"
       }
      }
+    },
+    "preserve3d": {
+     "type": "boolean",
+     "description": "3D groups only: the children share the parent's 3D space and are depth-sorted individually instead of being flattened into the group's plane. Not allowed with effects, mask, clipPath, blendMode or motionBlur; group opacity multiplies into the children."
     }
    },
    "unevaluatedProperties": false
@@ -1921,9 +1998,77 @@
        }
       }
      }
+    },
+    "preserve3d": {
+     "type": "boolean",
+     "description": "3D groups only: the children share the parent's 3D space and are depth-sorted individually instead of being flattened into the group's plane. Not allowed with effects, mask, clipPath, blendMode or motionBlur; group opacity multiplies into the children."
     }
    },
    "unevaluatedProperties": false
+  },
+  "cameraTrack": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "property",
+    "keyframes"
+   ],
+   "properties": {
+    "property": {
+     "enum": [
+      "x",
+      "y",
+      "z",
+      "targetX",
+      "targetY",
+      "targetZ",
+      "fov",
+      "roll"
+     ]
+    },
+    "keyframes": {
+     "$ref": "#/$defs/keyframes"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "const": "fov"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "type": "number",
+           "minimum": 1,
+           "maximum": 170
+          }
+         }
+        }
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "$ref": "#/$defs/coord"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
   }
  }
 }

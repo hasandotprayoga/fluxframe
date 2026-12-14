@@ -125,6 +125,41 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 - Asset paths are relative to the composition file and must stay inside its directory. Fonts must be registered; there is no system font fallback.
 - Semantics and limits: docs/adr/0002-composition-v1-p0-semantics.md.
 
+## 3D layers and camera (3D.1)
+```json
+"camera": {"y": 200, "targetX": 960, "targetY": 540, "fov": 45,
+           "animations": [{"property": "x", "keyframes": [{"time": 0, "value": 400}, {"time": 6, "value": 1500, "easing": "easeInOutCubic"}]}]},
+"layers": [
+  {"id": "floor", "type": "rect", "threeD": true, "anchor": "center", "x": 960, "y": 800, "rotationX": 90,
+   "width": 4000, "height": 4000, "color": "#1E293B"},
+  {"id": "cube", "type": "group", "threeD": true, "preserve3d": true, "x": 960, "y": 540,
+   "animations": [{"property": "rotationY", "keyframes": [{"time": 0, "value": 0}, {"time": 6, "value": 360}]}],
+   "children": [
+     {"id": "front", "type": "rect", "anchor": "center", "z": -100, "width": 200, "height": 200, "color": "#F97316"},
+     {"id": "back", "type": "rect", "anchor": "center", "z": 100, "rotationY": 180, "width": 200, "height": 200, "color": "#FACC15"}]}
+]
+```
+- **World and camera:**
+  - World axes are x right, y down, z away from the viewer (pixels).
+  - A layer with `"threeD": true` is a flat plane in that world. It uses `x`, `y`, `z`, `rotation` (about z), `rotationY`, `rotationX` (positive tilts the top away), `scale` and `anchor`, and it is seen through the `camera`.
+  - Rotation order is X, then Y, then Z, like After Effects 3D layers (this is no compatibility claim).
+  - **Default camera:** at the frame center, looking along +z with `fov` 40. Its distance is chosen so that `z: 0` appears at exactly 1:1. A 3D layer with no z or rotations looks the same as the 2D layer (tested).
+- **`camera`:**
+  - Fields: `x`, `y`, `z` (position), `targetX/Y/Z` (the point it looks at), `fov` (vertical, 1–170°) and `roll` (degrees, clockwise).
+  - All of them are animatable with `camera.animations`. Moving `x`/`z` while the target stays put orbits around it; moving `z` toward the target dollies in.
+  - It is only allowed when the scene has 3D layers.
+- **`preserve3d` groups:** a 3D group with `"preserve3d": true` keeps its children in 3D, which is how you build boxes and card stacks. Its children are always 3D.
+  - It cannot have effects, mask, clipPath, blendMode or motionBlur.
+  - Its opacity multiplies into each child, so overlapping children are not composited as one layer.
+- **2D groups flatten:** a 3D group without `preserve3d` is one plane with its 2D children drawn on it.
+- **Where 3D layers may appear:** at the top level or inside a `preserve3d` group.
+- **Draw order:** consecutive 3D layers (with the children of their `preserve3d` groups) are drawn far to near. Planes that do not cross are ordered by which side of each other they lie on, so a floor stays under the objects standing on it. Crossing planes fall back to their center depth and can show the wrong one in front; split them if that happens. 2D layers keep their place in the list (a 2D title after 3D layers stays on top).
+- **`backfaceVisible: false`** hides a plane seen from behind. Use it for two-sided cards: put two layers at the same spot, one turned 180°.
+- **Near plane:** the part of a plane closer than 5 % of the focal length (or behind the camera) is cut off, so a camera can fly over a large floor.
+- **Other features:** effects, masks, text, images, video, motion blur and the raster cache all work on 3D layers. Motion blur also follows camera motion.
+- **Limits:** there is no lighting, shadows or depth of field yet, and no solid objects (planned in 3D.2). `perspective` is for 2D `rotationY` only and is rejected on 3D layers.
+- Details: docs/adr/0022-three-d-layers-and-camera.md.
+
 ## Symbols, rotationY, patterns, transparency, color emoji, preview (group C)
 
 - **Symbols.** Define reusable layers once in `"symbols": {"figure": {...group...}}`, then place instances: `{"id": "hero", "type": "use", "symbol": "figure", "x": 200, "start": 3, "scaleX": -1, "overrides": {"shirt": {"color": "#22C55E"}, "hat": {"visible": false}, "badge/dot": {"opacity": 0.4}}}`.

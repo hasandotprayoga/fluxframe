@@ -192,8 +192,21 @@ pub struct Node {
     /// Degrees about the vertical axis through the anchor; positive turns
     /// the right side away from the viewer.
     pub rotation_y: Prop,
-    /// Viewer distance in pixels for `rotation_y` (2D projection).
+    /// Viewer distance in pixels for `rotation_y` (2D projection; unused
+    /// by 3D layers, which are seen through the camera).
     pub perspective: f64,
+    /// 3D layer (`threeD`, or a child of a `preserve3d` group): drawn
+    /// through the scene camera, depth-sorted with its 3D siblings.
+    pub three_d: bool,
+    /// 3D depth (positive is away from the viewer), 3D layers only.
+    pub z: Prop,
+    /// Degrees about the horizontal axis through the anchor (positive tilts
+    /// the top away), 3D layers only.
+    pub rotation_x: Prop,
+    /// 3D group whose children share its parent's 3D space.
+    pub preserve_3d: bool,
+    /// Draw the back side of a 3D layer (mirrored).
+    pub backface_visible: bool,
     pub opacity: Prop,
     /// Applied in list order to the isolated node (see `composite`).
     pub effects: Vec<Effect>,
@@ -252,6 +265,9 @@ pub struct NodeState {
     /// Degrees about the vertical axis (see `Node::rotation_y`).
     pub rotation_y: f64,
     pub perspective: f64,
+    pub three_d: bool,
+    pub z: f64,
+    pub rotation_x: f64,
     pub opacity: f64,
 }
 
@@ -262,7 +278,74 @@ impl NodeState {
         self.opacity <= 0.0
             || self.scale_x == 0.0
             || self.scale_y == 0.0
-            || self.rotation_y.to_radians().cos().abs() < 1e-9
+            // Edge-on 2D projection (3D layers depend on the camera).
+            || (!self.three_d && self.rotation_y.to_radians().cos().abs() < 1e-9)
+    }
+}
+
+/// Default vertical field of view of the camera (degrees).
+pub const DEFAULT_FOV: f64 = 40.0;
+/// Accepted field of view range (degrees).
+pub const FOV_RANGE: (f64, f64) = (1.0, 170.0);
+
+/// The scene camera for 3D layers: a position looking at a target point.
+/// World axes: x right, y down, z away from the viewer (pixels).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Camera {
+    pub x: Prop,
+    pub y: Prop,
+    /// `None` = the distance at which the z = 0 plane appears at 1:1.
+    pub z: Option<Prop>,
+    pub target_x: Prop,
+    pub target_y: Prop,
+    pub target_z: Prop,
+    pub fov: Prop,
+    pub roll: Prop,
+}
+
+/// Camera values at one time.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraState {
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    /// Vertical field of view, degrees.
+    pub fov: f64,
+    pub roll: f64,
+    /// Focal length in pixels: `height / 2 / tan(fov / 2)`.
+    pub zoom: f64,
+}
+
+impl Camera {
+    /// The default camera of a `width`x`height` scene: centered, looking
+    /// along +z at the z = 0 plane, which it shows at 1:1.
+    pub fn default_for(width: f64, height: f64) -> Self {
+        Camera {
+            x: Prop::Static(width / 2.0),
+            y: Prop::Static(height / 2.0),
+            z: None,
+            target_x: Prop::Static(width / 2.0),
+            target_y: Prop::Static(height / 2.0),
+            target_z: Prop::Static(0.0),
+            fov: Prop::Static(DEFAULT_FOV),
+            roll: Prop::Static(0.0),
+        }
+    }
+
+    pub fn state_at(&self, t: f64, height: f64) -> CameraState {
+        let fov = self.fov.sample(t).clamp(FOV_RANGE.0, FOV_RANGE.1);
+        let zoom = height / 2.0 / (fov.to_radians() / 2.0).tan();
+        let z = self.z.as_ref().map_or(-zoom, |z| z.sample(t));
+        CameraState {
+            position: [self.x.sample(t), self.y.sample(t), z],
+            target: [
+                self.target_x.sample(t),
+                self.target_y.sample(t),
+                self.target_z.sample(t),
+            ],
+            fov,
+            roll: self.roll.sample(t),
+            zoom,
+        }
     }
 }
 
@@ -313,6 +396,9 @@ impl Node {
             rotation,
             rotation_y: self.rotation_y.sample(t),
             perspective: self.perspective,
+            three_d: self.three_d,
+            z: self.z.sample(t),
+            rotation_x: self.rotation_x.sample(t),
             opacity: self.opacity.sample(t).clamp(0.0, 1.0),
         }
     }
@@ -436,6 +522,8 @@ pub struct CompiledScene {
     pub node_count: usize,
     /// How blur and shadow effects are computed (`blurQuality`).
     pub blur_quality: BlurQuality,
+    /// Camera of the 3D layers (the default camera if none is authored).
+    pub camera: Camera,
 }
 
 impl CompiledScene {
@@ -530,6 +618,8 @@ struct Compiler<'a> {
     ids: HashSet<String>,
     next_index: usize,
     total_keyframes: usize,
+    /// 3D layers compiled so far.
+    three_d_layers: usize,
     /// Symbol definitions (`$.symbols`); cyclic ones are moved to
     /// `cyclic_symbols` (reported once, never expanded).
     symbols: BTreeMap<String, LayerDef>,
@@ -551,6 +641,8 @@ struct Ctx<'m> {
     video_index: &'m BTreeMap<String, usize>,
     /// Prepended to layer ids inside symbol instances (`"<use id>/"`).
     id_prefix: &'m str,
+    /// Inside a `preserve3d` group: every layer is a 3D layer.
+    in_3d_space: bool,
 }
 
 impl<'a> Compiler<'a> {
@@ -561,6 +653,7 @@ impl<'a> Compiler<'a> {
             ids: HashSet::new(),
             next_index: 0,
             total_keyframes: 0,
+            three_d_layers: 0,
             symbols: BTreeMap::new(),
             cyclic_symbols: BTreeSet::new(),
         }
@@ -806,9 +899,18 @@ impl<'a> Compiler<'a> {
             svg_index: &svg_index,
             video_index: &video_index,
             id_prefix: "",
+            in_3d_space: false,
         };
         self.take_symbols(c.symbols);
         let nodes = self.compile_layers(&c.layers, "$.layers", ctx);
+        let camera =
+            self.compile_camera(c.camera.as_ref(), f64::from(c.width), f64::from(c.height));
+        if c.camera.is_some() && self.three_d_layers == 0 {
+            self.invalid(
+                "$.camera",
+                "the camera only affects `threeD` layers, and there are none",
+            );
+        }
         if self.next_index > self.limits.max_nodes {
             self.invalid(
                 "$.layers",
@@ -847,6 +949,7 @@ impl<'a> Compiler<'a> {
                     schema::BlurQualityDef::Exact => BlurQuality::Exact,
                     schema::BlurQualityDef::Fast => BlurQuality::Fast,
                 },
+                camera,
             }),
             _ => Err(LoadError::Invalid(self.issues)),
         }
@@ -997,6 +1100,72 @@ impl<'a> Compiler<'a> {
             svg_index,
             audio_index,
         }
+    }
+
+    fn compile_camera(
+        &mut self,
+        def: Option<&schema::CameraDef>,
+        width: f64,
+        height: f64,
+    ) -> Camera {
+        let mut cam = Camera::default_for(width, height);
+        let Some(d) = def else {
+            return cam;
+        };
+        let base = "$.camera";
+        let (mut tracks, _) = self.compile_tracks(&d.animations, base, &|p| {
+            if p.is_camera() {
+                Ok(())
+            } else {
+                Err(
+                    "is not a camera property (x, y, z, targetX, targetY, targetZ, fov, roll)"
+                        .to_string(),
+                )
+            }
+        });
+        let mut prop = |c: &mut Self, p: PropertyDef, stat: Option<f64>| -> Option<Prop> {
+            let field = p.name();
+            match (stat, tracks.remove(&p)) {
+                (Some(_), Some(_)) => {
+                    c.invalid(
+                        format!("{base}.{field}"),
+                        format!("`{field}` has both a static value and an animation track"),
+                    );
+                    None
+                }
+                (None, Some(t)) => Some(Prop::Animated(t)),
+                (Some(v), None) => c
+                    .check_property_value(p, &format!("{base}.{field}"), v)
+                    .then_some(Prop::Static(v)),
+                (None, None) => None,
+            }
+        };
+        let fields = [
+            (PropertyDef::X, d.x),
+            (PropertyDef::Y, d.y),
+            (PropertyDef::Z, d.z),
+            (PropertyDef::TargetX, d.target_x),
+            (PropertyDef::TargetY, d.target_y),
+            (PropertyDef::TargetZ, d.target_z),
+            (PropertyDef::Fov, d.fov),
+            (PropertyDef::Roll, d.roll),
+        ];
+        for (p, v) in fields {
+            let Some(value) = prop(self, p, v) else {
+                continue;
+            };
+            match p {
+                PropertyDef::X => cam.x = value,
+                PropertyDef::Y => cam.y = value,
+                PropertyDef::Z => cam.z = Some(value),
+                PropertyDef::TargetX => cam.target_x = value,
+                PropertyDef::TargetY => cam.target_y = value,
+                PropertyDef::TargetZ => cam.target_z = value,
+                PropertyDef::Fov => cam.fov = value,
+                _ => cam.roll = value,
+            }
+        }
+        cam
     }
 
     fn compile_loudness(&mut self, l: schema::LoudnessDef, no_audio: bool) -> Option<Loudness> {
@@ -1333,6 +1502,74 @@ impl<'a> Compiler<'a> {
             }
         }
 
+        // 3D placement: `threeD` layers live at the top level or inside a
+        // `preserve3d` group, whose children are all 3D.
+        let three_d = ctx.in_3d_space || l.three_d == Some(true);
+        if ctx.in_3d_space && l.three_d == Some(false) {
+            self.invalid(
+                format!("{path}.threeD"),
+                "children of a `preserve3d` group are always 3D layers",
+            );
+        } else if l.three_d == Some(true) && ctx.depth > 1 && !ctx.in_3d_space {
+            self.invalid(
+                format!("{path}.threeD"),
+                "3D layers must be top-level or inside a `preserve3d` group (a 2D group flattens its children)",
+            );
+        }
+        let preserve_3d = l.preserve_3d == Some(true);
+        if l.preserve_3d.is_some() {
+            if !matches!(ty, T::Group | T::Use) {
+                self.invalid(
+                    format!("{path}.preserve3d"),
+                    format!("field `preserve3d` is not allowed on {} layers", ty.name()),
+                );
+            } else if preserve_3d && !three_d {
+                self.invalid(
+                    format!("{path}.preserve3d"),
+                    "`preserve3d` requires a 3D group (`threeD: true`)",
+                );
+            } else if preserve_3d {
+                // The children are drawn one by one into the scene: nothing
+                // can isolate them as a whole.
+                for (field, present) in [
+                    ("effects", l.effects.as_ref().is_some_and(|e| !e.is_empty())),
+                    ("mask", l.mask.is_some()),
+                    ("clipPath", l.clip_path.is_some()),
+                    ("blendMode", l.blend_mode.is_some()),
+                    ("motionBlur", l.motion_blur.is_some()),
+                ] {
+                    if present {
+                        self.invalid(
+                            format!("{path}.{field}"),
+                            format!("`{field}` is not allowed on a `preserve3d` group (its children are composited individually)"),
+                        );
+                    }
+                }
+            }
+        }
+        if !three_d {
+            for (field, present) in [
+                ("z", l.z.is_some()),
+                ("rotationX", l.rotation_x.is_some()),
+                ("backfaceVisible", l.backface_visible.is_some()),
+            ] {
+                if present {
+                    self.invalid(
+                        format!("{path}.{field}"),
+                        format!("`{field}` requires a 3D layer (`threeD: true`)"),
+                    );
+                }
+            }
+        } else {
+            self.three_d_layers += 1;
+            if l.perspective.is_some() {
+                self.invalid(
+                    format!("{path}.perspective"),
+                    "3D layers are seen through the camera; `perspective` is for 2D `rotationY` only",
+                );
+            }
+        }
+
         // Animation tracks.
         let n_effects = l.effects.as_ref().map_or(0, Vec::len);
         let has_stroke = l.stroke.is_some();
@@ -1384,6 +1621,12 @@ impl<'a> Compiler<'a> {
             PropertyDef::EffectSigma(i) if usize::from(i) >= n_effects => Err(format!(
                 "refers to a missing effect (the layer has {n_effects})"
             )),
+            p if p.is_camera_only() => {
+                Err("is a camera property (use `$.camera.animations`)".to_string())
+            }
+            PropertyDef::Z | PropertyDef::RotationX if !three_d => {
+                Err("requires a 3D layer (`threeD: true`)".to_string())
+            }
             _ => Ok(()),
         });
         let tracked: Vec<PropertyDef> = tracks.keys().copied().collect();
@@ -1417,8 +1660,10 @@ impl<'a> Compiler<'a> {
         let scale_y = prop(self, PropertyDef::ScaleY, l.scale_y, 1.0);
         let rotation = prop(self, PropertyDef::Rotation, l.rotation, 0.0);
         let rotation_y = prop(self, PropertyDef::RotationY, l.rotation_y, 0.0);
+        let z = prop(self, PropertyDef::Z, l.z, 0.0);
+        let rotation_x = prop(self, PropertyDef::RotationX, l.rotation_x, 0.0);
         let perspective = l.perspective.unwrap_or(DEFAULT_PERSPECTIVE);
-        if l.perspective.is_some() {
+        if l.perspective.is_some() && !three_d {
             self.check_num(
                 &format!("{path}.perspective"),
                 perspective,
@@ -1974,6 +2219,7 @@ impl<'a> Compiler<'a> {
                     let child_ctx = Ctx {
                         parent_range: (first_frame, end_frame),
                         depth: ctx.depth + 1,
+                        in_3d_space: preserve_3d && three_d,
                         ..ctx
                     };
                     self.compile_layers(children, &format!("{path}.children"), child_ctx)
@@ -2017,6 +2263,7 @@ impl<'a> Compiler<'a> {
                                 parent_range: (first_frame, end_frame),
                                 depth: ctx.depth + 1,
                                 id_prefix: &prefix,
+                                in_3d_space: preserve_3d && three_d,
                                 ..ctx
                             };
                             self.compile_one(&def, &format!("$.symbols.{name}"), child_ctx)
@@ -2083,6 +2330,11 @@ impl<'a> Compiler<'a> {
             rotation,
             rotation_y,
             perspective,
+            three_d,
+            z,
+            rotation_x,
+            preserve_3d: preserve_3d && three_d,
+            backface_visible: l.backface_visible.unwrap_or(true),
             opacity,
             effects,
             blend,
@@ -2627,9 +2879,14 @@ impl<'a> Compiler<'a> {
                 self.check_num(path, v, -MAX_SCALE, MAX_SCALE, false)
             }
             PropertyDef::Opacity => self.check_num(path, v, 0.0, 1.0, false),
-            PropertyDef::Rotation | PropertyDef::RotationY => {
+            PropertyDef::Rotation
+            | PropertyDef::RotationY
+            | PropertyDef::RotationX
+            | PropertyDef::Roll => self.check_num(path, v, -MAX_COORD, MAX_COORD, false),
+            PropertyDef::Z | PropertyDef::TargetX | PropertyDef::TargetY | PropertyDef::TargetZ => {
                 self.check_num(path, v, -MAX_COORD, MAX_COORD, false)
             }
+            PropertyDef::Fov => self.check_num(path, v, FOV_RANGE.0, FOV_RANGE.1, false),
             PropertyDef::CornerRadius => self.check_num(path, v, 0.0, MAX_COORD, false),
             PropertyDef::StrokeWidth => self.check_num(path, v, 0.0, MAX_STROKE_WIDTH, false),
             PropertyDef::TrimStart | PropertyDef::TrimEnd | PropertyDef::MotionProgress => {

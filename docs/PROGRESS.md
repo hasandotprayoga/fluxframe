@@ -1,5 +1,23 @@
 # FluxFrame progress
 
+## 3D.1 — 3D layers and camera (owner approval 2026-12-14: 3D before the studio) — status: DONE on macOS (Linux goldens: CI pending)
+ADR 0022; contract amended in MOTION_GRAPHICS.md.
+- **Implemented:**
+  - `threeD` layers (`z`, `rotationX`, `rotationY`, `rotation`, `scale`, `anchor`) and the root `camera` (`x/y/z`, `targetX/Y/Z`, `fov`, `roll`, all animatable).
+  - `preserve3d` groups, `backfaceVisible`.
+  - Plane-side painter ordering, a near-plane clip, and motion blur that follows the camera.
+- **Tests:** `crates/renderer/tests/three_d.rs` (7) and `three.rs` unit tests (5):
+  - a 3D layer with no z or rotations is pixel-identical to its 2D version;
+  - doubling the distance halves the size (±1 px); the camera dolly doubles it;
+  - back faces hide; `preserve3d` faces are sorted (front face wins, a 180° turn swaps them);
+  - a floor reaching behind the camera is clipped, not dropped;
+  - 2D layers keep their place between 3D layers;
+  - cache on/off are identical under camera animation with blur and motion blur;
+  - camera motion alone is motion-blurred. Mutation-checked: hashing without the projected matrix fails this test.
+- **Fixtures:** valid/three-d (+3 macOS goldens, checked visually); invalid/camera-* (3), layer-track-fov, three-d-not-boolean, preserve3d-on-rect; semantic/ (8). The total is now 270.
+- **SDK:** `threeD`, `z`, `rotationX`, `backfaceVisible`, `preserve3d`, `Camera`, `cameraTrack()`; the SDK test passes in Rust.
+- **Known limits:** crossing planes are not split; no lighting, shadows or depth of field; no solids (3D.2).
+
 ## Production follow-ups (owner request 2026-12-14: "kerjakan 1") — status: DONE on macOS (Linux: CI pending)
 ADR 0021.
 - **Alpha video:** `render --codec h264|prores4444|vp9`, or by output extension (.mp4/.mov/.webm). Transparent backgrounds render to ProRes 4444 (`yuva444p10le` in MOV, PCM 24-bit audio) or VP9 (`yuva420p` in WebM, Opus audio). H.264 still rejects them (exit 2). A mismatched `--codec`/extension is exit 2. ffprobe verification checks codec, alpha (pix_fmt or `alpha_mode`), frame count, duration, tags and the audio codec.

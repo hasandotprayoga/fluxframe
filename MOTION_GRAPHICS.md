@@ -3,7 +3,7 @@
 Status: proposed contract, not implemented. Companion to PRD.md.
 
 ## Product positioning
-FluxFrame targets programmable 2D motion graphics, kinetic typography, animated infographics, product ads and UI explainers. It is not a browser, general NLE, After Effects clone or 3D engine. Native rendering and validated data are differentiators; performance superiority must be measured. Preserve local-first CPU fallback.
+FluxFrame targets programmable 2D motion graphics, kinetic typography, animated infographics, product ads and UI explainers. It is not a browser, general NLE or After Effects clone. Amended 2026-12-14 (owner approval, docs/plans/3d.md): it supports 2.5D motion design (flat layers placed in 3D and seen through a camera, ADR 0022) and, planned in 3D.2, simple CPU-rendered solids. It remains no general 3D engine: there is no scene import beyond what the plan lists, no physics and no GPU requirement. Native rendering and validated data are differentiators; performance superiority must be measured. Preserve local-first CPU fallback.
 
 ## Canonical scene model
 Extend existing v1 JSON additively. Strict validation and explicit defaults apply. All coordinates are pixels, time seconds, rotation clockwise degrees, color sRGB #RRGGBB or #RRGGBBAA. Array order is back-to-front. Every node has unique id, type, optional start/end, x/y, scaleX/scaleY, rotation, opacity, anchor and animations. Existing uniform scale remains supported; reject simultaneous uniform and axis-specific tracks if ambiguous. Groups contain children; transforms compose parent × translation × rotation × scale × anchor offset. Visibility intersects ancestors. Group opacity applies to the isolated composited group. No arbitrary expressions, scripts or network resources.

@@ -5,7 +5,7 @@ Status: **approved with changes** (owner, 2026-12-14). PRD.md requires a separat
 Owner decisions (2026-12-14):
 - Web app stack: **Vite + Vue 3** (+ Tailwind, shadcn-vue, Pinia), not Nuxt.
 - **No AI generation in M6:** M6.4 is dropped from this milestone and can return as a separate PRD.
-- Order: **M6 before 3D**; 3D.1 + 3D.2 follow (docs/plans/3d.md).
+- Order (changed by the owner later the same day): **3D first** (3D.1, 3D.2, cinematic sample video), **studio last**.
 - Render jobs: local only for now (no remote worker was requested).
 
 ## 1. Why

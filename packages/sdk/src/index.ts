@@ -207,6 +207,8 @@ export function parallel(tracks: ReadonlyArray<readonly [string, Keyframe[]]>): 
 export type Property =
   | "x" | "y" | "scale" | "scaleX" | "scaleY" | "rotation" | "rotationY" | "opacity" | "cornerRadius" | "strokeWidth"
   | "trimStart" | "trimEnd" | "trimOffset" | "dashOffset" | "motionProgress" | "patternX" | "patternY"
+  /** 3D layers only (`threeD: true`). */
+  | "z" | "rotationX"
   | `effects[${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}].sigma`
   /** Opacity of rich-text run i (0..1; requires `runs`). */
   | `runs[${number}].opacity`;
@@ -259,8 +261,19 @@ export interface Common {
   x?: number; y?: number; scale?: number; scaleX?: number; scaleY?: number; rotation?: number; opacity?: number;
   /** Degrees about the vertical axis through the anchor (2D perspective projection). */
   rotationY?: number;
-  /** Viewer distance in px for rotationY (default 1000; requires rotationY). */
+  /** 2D layers: viewer distance in px for rotationY (default 1000; requires rotationY). */
   perspective?: number;
+  /**
+   * 3D layer, seen through the composition `camera` and drawn far to near
+   * with its 3D siblings. Top level or inside a `preserve3d` group only.
+   */
+  threeD?: boolean;
+  /** 3D layers: depth in px, positive away from the viewer. */
+  z?: number;
+  /** 3D layers: degrees about the horizontal axis; positive tilts the top away. */
+  rotationX?: number;
+  /** 3D layers: draw the mirrored back side (default true). */
+  backfaceVisible?: boolean;
   start?: number; end?: number; animations?: Array<Track | ColorTrack>; effects?: Effect[]; blendMode?: BlendMode;
   /** P2.3: average of `samples` (2..32, default 8) draws over a shutter of `shutter` frames (0..1, default 0.5), centered on the frame time. */
   motionBlur?: { samples?: number; shutter?: number };
@@ -312,6 +325,8 @@ export type TextLayer = TextBase & ({ text: string; runs?: never } | { runs: Tex
 export interface PathShape { d: string; fillRule?: "nonzero" | "evenodd" }
 export interface GroupLayer extends Common {
   id: string; type: "group"; children: Layer[]; clipPath?: PathShape; mask?: PathShape & { opacity?: number };
+  /** 3D groups: children stay in the 3D space (each depth-sorted) instead of being flattened. */
+  preserve3d?: boolean;
 }
 /** Per-instance change of a layer inside the symbol, keyed by its id
  * ("<use id>/<layer id>" reaches into a nested instance). */
@@ -321,7 +336,27 @@ export interface SymbolOverride { color?: string; opacity?: number; text?: strin
  * to this layer's `start`. */
 export interface UseLayer extends Common {
   id: string; type: "use"; symbol: string; overrides?: Record<string, SymbolOverride>;
+  preserve3d?: boolean;
 }
+
+export type CameraProperty = "x" | "y" | "z" | "targetX" | "targetY" | "targetZ" | "fov" | "roll";
+/**
+ * Camera for 3D layers (world: x right, y down, z away). Defaults: centered
+ * on the frame, looking at targetZ 0 with fov 40, z where z = 0 shows at 1:1.
+ */
+export interface Camera {
+  x?: number; y?: number; z?: number; targetX?: number; targetY?: number; targetZ?: number;
+  /** Vertical field of view, degrees (1..170). */
+  fov?: number;
+  /** Degrees; positive turns the image clockwise. */
+  roll?: number;
+  animations?: CameraTrack[];
+}
+export interface CameraTrack { property: CameraProperty; keyframes: Keyframe[] }
+export const cameraTrack = (property: CameraProperty, keyframes: Keyframe[] | Clip, offset = 0): CameraTrack => ({
+  property,
+  keyframes: keyframes instanceof Clip ? keyframes.at(offset) : keyframes,
+});
 export type Layer =
   | RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | VideoLayer | TextLayer | GroupLayer | ParticlesLayer
   | UseLayer;
@@ -356,7 +391,7 @@ export interface Composition {
   symbols?: Record<string, Layer>;
   /** "exact" (default, pixel-exact) or "fast" (sigma >= 10 blurred at reduced resolution; ADR 0017). */
   blurQuality?: "exact" | "fast";
-  assets?: Record<string, Asset>; audio?: AudioTrack[]; loudness?: Loudness; layers: Layer[];
+  assets?: Record<string, Asset>; audio?: AudioTrack[]; loudness?: Loudness; camera?: Camera; layers: Layer[];
 }
 
 type Props<L> = L extends unknown ? Omit<L, "id" | "type"> : never;

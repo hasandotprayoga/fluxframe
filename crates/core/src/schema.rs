@@ -29,7 +29,28 @@ pub(crate) struct Composition {
     pub audio: Vec<AudioTrackDef>,
     /// Loudness normalization of the audio mix.
     pub loudness: Option<LoudnessDef>,
+    /// Camera for `threeD` layers (default: a camera that shows the z = 0
+    /// plane at 1:1 from the frame center).
+    pub camera: Option<CameraDef>,
     pub layers: Vec<LayerDef>,
+}
+
+/// Two-node camera (position and point of interest), all animatable.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct CameraDef {
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub z: Option<f64>,
+    pub target_x: Option<f64>,
+    pub target_y: Option<f64>,
+    pub target_z: Option<f64>,
+    /// Vertical field of view in degrees.
+    pub fov: Option<f64>,
+    /// Degrees about the viewing direction (clockwise on screen).
+    pub roll: Option<f64>,
+    #[serde(default)]
+    pub animations: Vec<TrackDef>,
 }
 
 /// Target loudness for the mixed audio (one linear gain for the whole mix).
@@ -162,6 +183,16 @@ pub(crate) struct LayerDef {
     pub rotation: Option<f64>,
     pub rotation_y: Option<f64>,
     pub perspective: Option<f64>,
+    /// 3D layer: placed in the camera's space (`z`, `rotationX`, `rotationY`).
+    #[serde(rename = "threeD")]
+    pub three_d: Option<bool>,
+    pub z: Option<f64>,
+    pub rotation_x: Option<f64>,
+    /// 3D group: children share the parent's 3D space (no flattening).
+    #[serde(rename = "preserve3d")]
+    pub preserve_3d: Option<bool>,
+    /// Draw the back of a 3D layer (mirrored); default true.
+    pub backface_visible: Option<bool>,
     pub opacity: Option<f64>,
     pub anchor: Option<AnchorDef>,
     pub start: Option<f64>,
@@ -293,6 +324,16 @@ pub(crate) enum PropertyDef {
     Rotation,
     /// Turn about the vertical axis through the anchor, with perspective.
     RotationY,
+    /// 3D layers and the camera: depth (positive is away from the viewer).
+    Z,
+    /// 3D layers: turn about the horizontal axis (positive tilts the top away).
+    RotationX,
+    /// Camera point of interest and lens.
+    TargetX,
+    TargetY,
+    TargetZ,
+    Fov,
+    Roll,
     /// Pattern fill offset (`fill.offset[0]` / `[1]`).
     PatternX,
     PatternY,
@@ -329,7 +370,7 @@ pub(crate) const MAX_RUNS: usize = 128;
 /// `maxItems` for stops).
 pub(crate) const MAX_STOPS: usize = 64;
 
-const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
+const NAMED_PROPERTIES: [(&str, PropertyDef); 26] = [
     ("x", PropertyDef::X),
     ("y", PropertyDef::Y),
     ("scale", PropertyDef::Scale),
@@ -337,6 +378,13 @@ const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
     ("scaleY", PropertyDef::ScaleY),
     ("rotation", PropertyDef::Rotation),
     ("rotationY", PropertyDef::RotationY),
+    ("z", PropertyDef::Z),
+    ("rotationX", PropertyDef::RotationX),
+    ("targetX", PropertyDef::TargetX),
+    ("targetY", PropertyDef::TargetY),
+    ("targetZ", PropertyDef::TargetZ),
+    ("fov", PropertyDef::Fov),
+    ("roll", PropertyDef::Roll),
     ("patternX", PropertyDef::PatternX),
     ("patternY", PropertyDef::PatternY),
     ("opacity", PropertyDef::Opacity),
@@ -352,6 +400,33 @@ const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
 ];
 
 impl PropertyDef {
+    /// Properties of the camera (`$.camera.animations`).
+    pub fn is_camera(self) -> bool {
+        matches!(
+            self,
+            PropertyDef::X
+                | PropertyDef::Y
+                | PropertyDef::Z
+                | PropertyDef::TargetX
+                | PropertyDef::TargetY
+                | PropertyDef::TargetZ
+                | PropertyDef::Fov
+                | PropertyDef::Roll
+        )
+    }
+
+    /// Properties that only the camera has.
+    pub fn is_camera_only(self) -> bool {
+        matches!(
+            self,
+            PropertyDef::TargetX
+                | PropertyDef::TargetY
+                | PropertyDef::TargetZ
+                | PropertyDef::Fov
+                | PropertyDef::Roll
+        )
+    }
+
     /// Color properties take `#RRGGBB[AA]` keyframe values.
     pub fn is_color(self) -> bool {
         matches!(

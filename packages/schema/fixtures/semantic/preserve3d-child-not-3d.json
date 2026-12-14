@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "g",
+   "type": "group",
+   "threeD": true,
+   "preserve3d": true,
+   "children": [
+    {
+     "id": "r",
+     "type": "rect",
+     "width": 20,
+     "height": 20,
+     "color": "#7C3AED",
+     "threeD": false
+    }
+   ]
+  }
+ ]
+}

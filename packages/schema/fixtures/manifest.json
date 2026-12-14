@@ -211,6 +211,11 @@
    "rust": "valid"
   },
   {
+   "file": "valid/three-d.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
    "file": "invalid/audio-unknown-field.json",
    "schema": false,
    "rust": "parse",
@@ -1015,6 +1020,42 @@
    "path": "$.blurQuality"
   },
   {
+   "file": "invalid/camera-fov-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.camera.fov"
+  },
+  {
+   "file": "invalid/camera-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.camera.zoom"
+  },
+  {
+   "file": "invalid/camera-track-rotation.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.camera.animations[0].property"
+  },
+  {
+   "file": "invalid/layer-track-fov.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "invalid/three-d-not-boolean.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].threeD"
+  },
+  {
+   "file": "invalid/preserve3d-on-rect.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].preserve3d"
+  },
+  {
    "file": "invalid/loudness-target-too-high.json",
    "schema": false,
    "rust": "invalid",
@@ -1478,6 +1519,54 @@
   },
   {
    "file": "semantic/perspective-without-rotation-y.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].perspective"
+  },
+  {
+   "file": "semantic/camera-without-3d-layers.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.camera"
+  },
+  {
+   "file": "semantic/z-on-2d-layer.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].z"
+  },
+  {
+   "file": "semantic/z-track-on-2d-layer.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/three-d-inside-2d-group.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].children[0].threeD"
+  },
+  {
+   "file": "semantic/preserve3d-without-three-d.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].preserve3d"
+  },
+  {
+   "file": "semantic/preserve3d-with-effects.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].effects"
+  },
+  {
+   "file": "semantic/preserve3d-child-not-3d.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].children[0].threeD"
+  },
+  {
+   "file": "semantic/perspective-on-3d-layer.json",
    "schema": true,
    "rust": "invalid",
    "path": "$.layers[0].perspective"
