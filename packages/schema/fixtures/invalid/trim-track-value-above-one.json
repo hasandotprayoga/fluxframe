@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "p",
+   "type": "path",
+   "d": "M8 20 C28 0 48 40 68 20 C88 0 108 40 128 20 L152 20",
+   "stroke": {
+    "color": "#FFFFFF"
+   },
+   "animations": [
+    {
+     "property": "trimStart",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 2
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

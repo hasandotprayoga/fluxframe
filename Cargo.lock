@@ -389,6 +389,7 @@ dependencies = [
 name = "fluxframe-encoder"
 version = "0.0.0"
 dependencies = [
+ "fluxframe-core",
  "serde",
  "serde_json",
  "thiserror",
@@ -399,6 +400,7 @@ name = "fluxframe-renderer"
 version = "0.0.0"
 dependencies = [
  "fluxframe-core",
+ "fluxframe-encoder",
  "serde_json",
  "skia-safe",
  "thiserror",

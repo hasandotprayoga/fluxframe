@@ -84,6 +84,17 @@ impl Budget {
         Ok(bytes)
     }
 
+    /// Charge `surfaces` 4-byte-per-pixel layers over `bounds` (local
+    /// coordinates, clipped to the device clip; `None` = the whole clip).
+    pub fn charge_layer(
+        &mut self,
+        canvas: &Canvas,
+        bounds: Option<&Rect>,
+        surfaces: u64,
+    ) -> Result<u64, RenderError> {
+        self.charge(canvas, bounds, 0.0, surfaces)
+    }
+
     /// Charge a known byte count (offscreen surfaces outside `save_layer`).
     pub fn charge_bytes(&mut self, bytes: u64) -> Result<(), RenderError> {
         let live = self.live.saturating_add(bytes);

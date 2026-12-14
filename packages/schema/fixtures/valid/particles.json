@@ -1,0 +1,87 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "fountain",
+   "type": "particles",
+   "x": 80,
+   "y": 110,
+   "particles": {
+    "count": 300,
+    "seed": 3,
+    "emitDuration": 1,
+    "emitter": {
+     "x": -6,
+     "width": 12
+    },
+    "lifetime": [
+     0.5,
+     1
+    ],
+    "speed": [
+     60,
+     110
+    ],
+    "direction": [
+     -110,
+     -70
+    ],
+    "gravity": [
+     0,
+     160
+    ],
+    "size": [
+     2,
+     5
+    ],
+    "colors": [
+     "#38BDF8",
+     "#F8FAFC",
+     "#7C3AED"
+    ],
+    "fadeOut": 0.4
+   }
+  },
+  {
+   "id": "burst",
+   "type": "particles",
+   "x": 40,
+   "y": 40,
+   "motionBlur": {
+    "samples": 6
+   },
+   "particles": {
+    "count": 40,
+    "seed": 9,
+    "emitStart": 0.2,
+    "emitDuration": 0,
+    "lifetime": [
+     0.6,
+     0.8
+    ],
+    "speed": [
+     40,
+     90
+    ],
+    "size": [
+     3,
+     6
+    ],
+    "spin": [
+     -360,
+     360
+    ],
+    "shape": "square",
+    "colors": [
+     "#F59E0B",
+     "#E11D48"
+    ]
+   }
+  }
+ ]
+}

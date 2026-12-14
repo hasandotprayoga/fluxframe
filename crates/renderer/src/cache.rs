@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use fluxframe_core::{Node, NodeKind, Prop};
+use fluxframe_core::{ColorProp, Fill, Node, NodeKind, Prop, Stroke};
 use skia_safe::{IPoint, IRect, Image, Matrix};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -133,29 +133,85 @@ fn prop(p: &Prop, t: f64, h: &mut Fnv) {
     h.f64(p.sample(t));
 }
 
+fn color(c: &ColorProp, t: f64, h: &mut Fnv) {
+    if c.is_animated() {
+        h.u64(u64::from(u32::from_le_bytes(c.sample(t).to_array())));
+    }
+}
+
+fn paints(fill: Option<&Fill>, stroke: Option<&Stroke>, t: f64, h: &mut Fnv) {
+    match fill {
+        Some(Fill::Solid(c)) => color(c, t, h),
+        Some(Fill::Linear { stops, .. } | Fill::Radial { stops, .. }) => {
+            for s in stops {
+                color(&s.color, t, h);
+            }
+        }
+        None => {}
+    }
+    if let Some(s) = stroke {
+        prop(&s.width, t, h);
+        color(&s.color, t, h);
+        if let Some(trim) = &s.trim {
+            prop(&trim.start, t, h);
+            prop(&trim.end, t, h);
+            prop(&trim.offset, t, h);
+        }
+    }
+}
+
+/// Own state, effects and content of `node` at `t` (not its index).
+fn state(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
+    let st = node.state_at(t);
+    for v in [st.x, st.y, st.scale_x, st.scale_y, st.rotation, st.opacity] {
+        h.f64(v);
+    }
+    for e in &node.effects {
+        h.f64(e.sigma().sample(t));
+    }
+    content(node, frame, t, h);
+}
+
+/// Hash of everything `node` would draw at `t`, including its transform.
+/// Equal hashes at two times mean identical pixels (the same completeness
+/// the raster cache relies on).
+pub(crate) fn sample_hash(node: &Node, frame: u32, t: f64) -> u64 {
+    let mut h = Fnv::new();
+    state(node, frame, t, &mut h);
+    h.finish()
+}
+
 fn content(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
     match &node.kind {
         NodeKind::Rect {
             corner_radius,
+            fill,
             stroke,
             ..
         } => {
             prop(corner_radius, t, h);
-            if let Some(s) = stroke {
-                prop(&s.width, t, h);
-            }
+            paints(fill.as_ref(), stroke.as_ref(), t, h);
         }
-        NodeKind::Ellipse { stroke, .. } | NodeKind::Path { stroke, .. } => {
-            if let Some(s) = stroke {
-                prop(&s.width, t, h);
-            }
+        NodeKind::Ellipse { fill, stroke, .. } | NodeKind::Path { fill, stroke, .. } => {
+            paints(fill.as_ref(), stroke.as_ref(), t, h);
         }
-        NodeKind::Text { cluster, .. } => {
+        NodeKind::Text {
+            cluster, color: c, ..
+        } => {
             if cluster.is_some() {
                 h.f64(t); // cluster states depend on t
             }
+            color(c, t, h);
         }
         NodeKind::Image { .. } | NodeKind::Svg { .. } => {}
+        NodeKind::Particles(_) => h.f64(t), // every particle moves with t
+        // Conservative: the source time, not the frame index (the cache has
+        // no decoder info). Same time means the same frame.
+        NodeKind::Video { .. } => {
+            if let Some(s) = node.kind.video_seconds(t) {
+                h.f64(s);
+            }
+        }
         NodeKind::Group { children, .. } => {
             for c in children {
                 let visible = c.is_visible(frame);
@@ -163,14 +219,15 @@ fn content(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
                 if !visible {
                     continue;
                 }
-                let st = c.state_at(t);
-                for v in [st.x, st.y, st.scale_x, st.scale_y, st.rotation, st.opacity] {
-                    h.f64(v);
+                // A motion-blurred child depends on every sample time.
+                match &c.motion_blur {
+                    Some(mb) => {
+                        for o in &mb.offsets {
+                            state(c, frame, t + o, h);
+                        }
+                    }
+                    None => state(c, frame, t, h),
                 }
-                for e in &c.effects {
-                    h.f64(e.sigma().sample(t));
-                }
-                content(c, frame, t, h);
             }
         }
     }

@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "r",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "motionPath": {
+    "d": "M20 100 C40 20 120 20 140 100",
+    "progress": 0.5
+   },
+   "animations": [
+    {
+     "property": "motionProgress",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

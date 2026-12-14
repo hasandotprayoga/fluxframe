@@ -1,9 +1,9 @@
-# FluxFrame usage (M4)
+# FluxFrame usage (M4 + P2)
 
 ```sh
 cargo build --release -p fluxframe-cli          # binary: target/release/fluxframe
-fluxframe validate examples/m1_integration.json
-fluxframe frame examples/m1_integration.json --frame 30 -o frame.png [--force]
+fluxframe validate examples/m1_integration.json [--ffprobe-path PATH]
+fluxframe frame examples/m1_integration.json --frame 30 -o frame.png [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH]
 fluxframe render examples/product_ad_portrait.json -o ad.mp4 [--preset fast] [--crf 20] \
   [--stats-json stats.json] [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH] [--workers N]
 ```
@@ -53,6 +53,15 @@ JSON Schema: `packages/schema/composition.v1.schema.json` (structural rules; the
   ```
 - `svg` layer: `asset` (an asset `{"type": "svg", "src": "logo.svg"}`), `width`, `height`, `fit` (`contain` default | `cover` | `stretch`); the viewBox is fitted into the box and clipped to it. Only a restricted static subset is accepted (root `viewBox` required; `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`; hex/`none`/`black`/`white` paints; `transform`, `opacity`, fill/stroke attributes). Anything else (scripts, CSS/`style`, `use`, `image`, links, gradients, text, arcs) is rejected with exit code 3 and the SVG line/column. Details: docs/adr/0005-vector-shapes-and-restricted-svg.md.
 - Animatable: `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `opacity`, `cornerRadius` (rect), `strokeWidth` (needs `stroke`; give the static width there or animate it, not both).
+- Path following (P2.5, any layer): `"motionPath": {"d": "M0 0 C…", "progress": 0.5, "autoOrient": true}`. The position is `(x, y)` plus the point at `progress` (0–1 of the path length) in the parent's coordinates; `autoOrient` turns the layer along the path. Animate with a `motionProgress` track (then omit `progress`).
+- Particles (P2.5): `{"type": "particles", "x": 960, "y": 1000, "particles": {"count": 500, "seed": 1, "emitDuration": 2, "emitter": {"x": -100, "width": 200}, "lifetime": [1, 2], "speed": [300, 600], "direction": [-120, -60], "gravity": [0, 400], "size": [4, 10], "colors": ["#38BDF8", "#F59E0B"], "shape": "circle", "spin": [0, 0], "fadeOut": 0.25}}`. Ranges are `[min, max]`, and every particle draws seeded values from them: the same seed gives the same particles on every machine and every frame order. Directions are degrees clockwise from +x (−90 = up). Up to 10,000 particles per layer. Details: docs/adr/0016-path-following-and-particles.md.
+- Motion blur (P2.3, any layer): `"motionBlur": {"samples": 8, "shutter": 0.5}`. The layer is drawn at `samples` (2–32) times spread over `shutter` frames (0–1; 0.5 is like a 180° shutter), centered on the frame time, and averaged. Layers that do not change within the shutter are drawn once (identical output). Cost grows with `samples` for the blurred layers only. Motion blur nested inside a blurred layer is ignored. Details: docs/adr/0014-motion-blur.md.
+- Stroke trim (P2.2): `stroke.trimStart` / `trimEnd` (fractions 0–1 of the total path length, all contours in order) and `trimOffset` (shifts the segment, wraps). All three are animatable (`trimStart`, `trimEnd`, `trimOffset`) and need a `stroke`; trim affects the stroke only, never the fill. Trimmed strokes run clockwise from the top-left corner (rect), the start of the top edge (rounded rect) or 12 o'clock (ellipse); paths follow `d`. Draw-on: animate `trimEnd` from 0 to 1. Spinner: fixed `trimEnd` 0.3 plus `trimOffset` 0 → 1. Details: docs/adr/0013-stroke-trim.md.
+- Color animation (P2.1): `color` (solid `color`/`fill`, or text color), `strokeColor` (needs `stroke`), `stops[i].color` (gradient stop `i`). Keyframe values are color strings; keep the static color on the layer (it declares the paint) and the track overrides it. Channels interpolate in unpremultiplied sRGB and are clamped. Not allowed in `clusterAnimation`.
+  ```json
+  "animations": [{"property": "stops[0].color", "keyframes": [
+    {"time": 0, "value": "#7C3AED", "easing": "easeInOutCubic"}, {"time": 2, "value": "#F59E0B"}]}]
+  ```
 - Easing (outgoing segment): `linear`, `easeInQuad`, `easeOutCubic`, `easeInOutCubic`, or
   - `{"type": "cubicBezier", "x1": 0.34, "y1": 1.56, "x2": 0.64, "y2": 1}`: x in [0,1], y in [-100,100] (overshoot allowed);
   - `{"type": "spring", "mass": 1, "stiffness": 200, "damping": 12}`: starts at rest, runs in real seconds from the segment start, and is scaled so the segment ends exactly at the next keyframe. Pick a segment long enough for the spring to settle, or it will stop abruptly. A segment in which the spring barely moves is rejected.
@@ -90,6 +99,18 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 - `--workers N` (1–64, default min(4, CPU threads)) renders frames on N threads. `--workers 1` is the serial reference path. Each thread has its own renderer, so assets are decoded once per worker. Frames go to FFmpeg strictly in order, at most `max_in_flight_frames` frame buffers exist at once (2×N, capped at 512 MiB), and the MP4 is byte-identical to `--workers 1`. Choose N from measurements on your own scenes (docs/PROGRESS.md, M3). More workers cost memory (one renderer, frame buffer and raster cache per worker) and stop helping once FFmpeg or memory bandwidth is the bottleneck.
 - Effect layers (blur, shadow) are rendered only inside their content bounds. An effect subtree that does not change between frames (same device transform, opacity, sigmas and child state) is reused from a raster cache (128 MiB per worker). Output is identical with or without the cache.
 - `--stats-json` timing fields: `draw_ms`, `readback_ms`, `encode_write_ms` (with workers > 1, draw/readback are summed over workers and `encode_write_ms` is time spent handing frames to FFmpeg), `pipeline_wall_ms`, `worker_setup_ms`, `encode_finish_ms`, `probe_ms`. Memory fields: `max_in_flight_frames`, `peak_in_flight_frames`, `frame_buffer_bound_bytes`, `offscreen_peak_bytes`, `raster_cache{hits, misses, not_stored, peak_bytes, limit_bytes_per_worker}`.
+
+## Video layers (P2.4)
+```json
+"assets": {"clip": {"type": "video", "src": "assets/clip.mp4"}},
+"layers": [{"id": "bg", "type": "video", "asset": "clip", "width": 1920, "height": 1080, "fit": "cover",
+            "start": 2, "sourceStart": 0.5, "loop": false}]
+```
+- Fields: `asset`, `width`, `height`, `fit` (`contain` default | `cover` | `stretch`), `sourceStart` (source seconds shown at the layer's `start`, default 0), `loop` (default false: hold the last frame). Transforms, opacity, effects, blend, masks and motion blur work as for images.
+- Timing: source time = `sourceStart + (t − start)`; frame = `floor(source time × fps)` using the file's average frame rate (variable frame rate is treated as constant).
+- Containers: MP4/MOV, Matroska/WebM, AVI, with any codec your FFmpeg decodes. They are checked with ffprobe (`-count_frames` decodes the file once to count frames, so long files take a moment). The file is opened with the demuxer forced and only the `file` protocol allowed. FFmpeg converts frames to RGBA using the stream's color tags.
+- Decoding: one FFmpeg process per video, shared by all workers. It decodes forward only (no seeking), so frame N is always the same image. A small ring of recent frames is kept (2 × workers + 2). Output is byte-identical for any `--workers`.
+- The audio of video files is ignored; add it as an audio asset if needed. Max size 4096 px per side. `validate` and `frame` also need ffprobe/ffmpeg when videos are used. Details: docs/adr/0015-video-layers.md.
 
 ## Audio (M4)
 ```json

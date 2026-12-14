@@ -390,6 +390,97 @@ VALID.update({
 })
 
 
+def ctrack(prop, *pairs, easing=None):
+    return {"property": prop, "keyframes": kf(*pairs, easing=easing)}
+
+
+# P2.1: color animation (solid fill, stroke, gradient stops, text).
+VALID.update({
+    "color-animation": comp([
+        rect("solid", x=8, y=8, width=64, height=40,
+             animations=[ctrack("color", (0, "#E11D48"), (1, "#38BDF8"), easing="easeInOutCubic")]),
+        ellipse("ring", x=88, y=8, width=64, height=40, color=None, stroke={"color": "#F8FAFC", "width": 4},
+                animations=[ctrack("strokeColor", (0, "#F59E0B"), (0.8, "#22C55E40"))]),
+        rect("grad", x=8, y=56, width=144, height=24, color=None,
+             fill=linear([0, 0], [144, 0], (0, "#000000"), (1, "#FFFFFF")),
+             animations=[ctrack("stops[0].color", (0, "#7C3AED"), (1, "#F59E0B")),
+                         ctrack("stops[1].color", (0, "#22C55E"), (1, "#E11D48"), easing=bezier(0.3, 1.6, 0.6, 1))]),
+        text("label", "Color", y=88, animations=[ctrack("color", (0, "#F8FAFC"), (1, "#F59E0B80"))]),
+    ], assets=TYPO_ASSETS),
+})
+INVALID_COLOR = {
+    "color-track-number-value": (comp([rect("r", animations=[ctrack("color", (0, 1))])]), "invalid", "$.layers[0].animations[0].keyframes[0].value"),
+    "color-track-bad-string": (comp([rect("r", animations=[ctrack("color", (0, "red"))])]), "invalid", "$.layers[0].animations[0].keyframes[0].value"),
+    "x-track-color-value": (comp([rect("r", animations=[ctrack("x", (0, "#FFFFFF"))])]), "invalid", "$.layers[0].animations[0].keyframes[0].value"),
+    "stop-color-leading-zero": (comp([rect("r", color=None, fill=linear([0, 0], [20, 0], (0, "#000000"), (1, "#FFFFFF")),
+                                           animations=[ctrack("stops[01].color", (0, "#FFFFFF"))])]), "parse", "$.layers[0].animations[0].property"),
+    "cluster-color-track": (comp([text("t", "x", clusterAnimation={"animations": [ctrack("color", (0, "#FFFFFF"))]})], assets=TYPO_ASSETS),
+                            "invalid", "$.layers[0].clusterAnimation.animations[0].property"),
+}
+SEMANTIC_COLOR = {
+    "color-track-on-gradient": (comp([rect("r", color=None, fill=linear([0, 0], [20, 0], (0, "#000000"), (1, "#FFFFFF")),
+                                           animations=[ctrack("color", (0, "#FFFFFF"))])]), "invalid", "$.layers[0].animations[0].property"),
+    "stroke-color-without-stroke": (comp([rect("r", animations=[ctrack("strokeColor", (0, "#FFFFFF"))])]), "invalid", "$.layers[0].animations[0].property"),
+    "stop-color-out-of-range": (comp([rect("r", color=None, fill=linear([0, 0], [20, 0], (0, "#000000"), (1, "#FFFFFF")),
+                                           animations=[ctrack("stops[2].color", (0, "#FFFFFF"))])]), "invalid", "$.layers[0].animations[0].property"),
+    "color-track-on-image": (comp([{"id": "i", "type": "image", "asset": "photo", "width": 10, "height": 10,
+                                    "animations": [ctrack("color", (0, "#FFFFFF"))]}], assets=ASSETS), "invalid", "$.layers[0].animations[0].property"),
+}
+
+
+# P2.2: stroke trim (draw-on, static trims, offset wrap, multi-contour).
+WAVE = "M8 20 C28 0 48 40 68 20 C88 0 108 40 128 20 L152 20"
+VALID.update({
+    "trim-paths": comp([
+        path("draw-on", WAVE, color=None, stroke={"color": "#38BDF8", "width": 3, "cap": "round", "join": "round"},
+             animations=[ctrack("trimEnd", (0, 0), (1, 1), easing="easeInOutCubic")]),
+        ellipse("spinner", x=8, y=44, width=40, height=40, color=None,
+                stroke={"color": "#F59E0B", "width": 4, "cap": "round", "trimEnd": 0.3},
+                animations=[ctrack("trimOffset", (0, 0), (1, 1))]),
+        rect("half", x=60, y=44, width=40, height=40, color="#1E293B",
+             stroke={"color": "#22C55E", "width": 3, "trimStart": 0.25, "trimEnd": 0.75}),
+        rect("wrap", x=112, y=44, width=40, height=40, cornerRadius=10, color=None,
+             stroke={"color": "#E11D48", "width": 3, "trimEnd": 0.4, "trimOffset": 0.8}),
+        path("contours", SQUARES, x=50, y=72, scale=0.6, color=None, stroke={"color": "#F8FAFC", "width": 2},
+             animations=[ctrack("trimStart", (0, 0), (1, 0.5)), ctrack("trimEnd", (0, 0.5), (1, 1))]),
+    ]),
+})
+INVALID_TRIM = {
+    "trim-end-above-one": (comp([path("p", WAVE, color=None, stroke={"color": "#FFFFFF", "trimEnd": 1.5})]), "invalid", "$.layers[0].stroke.trimEnd"),
+    "trim-track-value-above-one": (comp([path("p", WAVE, color=None, stroke={"color": "#FFFFFF"},
+                                             animations=[ctrack("trimStart", (0, 0), (1, 2))])]), "invalid", "$.layers[0].animations[0].keyframes[1].value"),
+    "trim-in-cluster": (comp([text("t", "x", clusterAnimation={"animations": [ctrack("trimEnd", (0, 1))]})], assets=TYPO_ASSETS),
+                        "invalid", "$.layers[0].clusterAnimation.animations[0].property"),
+}
+SEMANTIC_TRIM = {
+    "trim-without-stroke": (comp([path("p", WAVE, animations=[ctrack("trimEnd", (0, 0), (1, 1))])]), "invalid", "$.layers[0].animations[0].property"),
+    "trim-static-and-track": (comp([path("p", WAVE, color=None, stroke={"color": "#FFFFFF", "trimEnd": 0.5},
+                                        animations=[ctrack("trimEnd", (0, 0), (1, 1))])]), "invalid", "$.layers[0].stroke.trimEnd"),
+}
+# P2.3: motion blur (fast move, spin, static no-op, group with nested blur).
+VALID.update({
+    "motion-blur": comp([
+        rect("fast", y=8, width=20, height=20, color="#38BDF8", motionBlur={"samples": 8, "shutter": 0.5},
+             animations=[ctrack("x", (0, 0), (1, 140))]),
+        path("spin", STAR, x=40, y=70, anchor="center", color="#F59E0B", motionBlur={"samples": 16, "shutter": 1},
+             animations=[ctrack("rotation", (0, 0), (1, 720))]),
+        ellipse("still", x=110, y=40, width=24, height=24, color="#22C55E", motionBlur={}),
+        {"id": "g", "type": "group", "x": 80, "motionBlur": {"samples": 4},
+         "animations": [ctrack("y", (0, 76), (1, 96))],
+         "children": [rect("inner", width=24, height=12, color="#E11D48", motionBlur={"samples": 32},
+                           animations=[ctrack("x", (0, 0), (1, 50))])]},
+    ]),
+})
+INVALID_TRIM.update({
+    "motion-blur-one-sample": (comp([rect("r", motionBlur={"samples": 1})]), "invalid", "$.layers[0].motionBlur.samples"),
+    "motion-blur-too-many-samples": (comp([rect("r", motionBlur={"samples": 64})]), "invalid", "$.layers[0].motionBlur.samples"),
+    "motion-blur-shutter-above-one": (comp([rect("r", motionBlur={"shutter": 2})]), "invalid", "$.layers[0].motionBlur.shutter"),
+    "motion-blur-unknown-field": (comp([rect("r", motionBlur={"angle": 180})]), "parse", "$.layers[0].motionBlur.angle"),
+})
+INVALID_COLOR.update(INVALID_TRIM)
+SEMANTIC_COLOR.update(SEMANTIC_TRIM)
+
+
 def tone_wav():
     """Deterministic 0.5 s, 48 kHz mono 16-bit 440 Hz tone (fixture asset)."""
     import io, math, struct, wave
@@ -401,6 +492,123 @@ def tone_wav():
         w.writeframes(b"".join(struct.pack("<h", round(8000 * math.sin(2 * math.pi * 440 * i / 48000))) for i in range(24000)))
     return buf.getvalue()
 
+
+CLIP_W, CLIP_H, CLIP_FRAMES, CLIP_FPS = 32, 24, 12, 12
+
+
+def clip_frame(i):
+    """Frame i of the video fixture as top-down RGBA rows: a horizontal
+    gradient tinted by i and a 6x6 white block at x = 2i (marks the index)."""
+    rows = []
+    for y in range(CLIP_H):
+        row = bytearray()
+        for x in range(CLIP_W):
+            if 2 * i <= x < 2 * i + 6 and 9 <= y < 15:
+                row += bytes((255, 255, 255, 255))
+            else:
+                row += bytes((x * 8, 40 + i * 16, 200 - y * 6, 255))
+        rows.append(bytes(row))
+    return rows
+
+
+def clip_avi():
+    """Uncompressed 32-bit AVI (BI_RGB, bottom-up BGRA rows): decoding to RGBA
+    involves no YUV conversion, so frames are exact on every FFmpeg build."""
+    import struct
+    def chunk(fourcc, data):
+        pad = b"\0" if len(data) % 2 else b""
+        return fourcc + struct.pack("<I", len(data)) + data + pad
+    def lst(kind, data):
+        return chunk(b"LIST", kind + data)
+    size = CLIP_W * CLIP_H * 4
+    frames = []
+    for i in range(CLIP_FRAMES):
+        bgra = b"".join(bytes(r[x + 2] if c == 0 else r[x] if c == 2 else r[x + c] for x in range(0, len(r), 4) for c in range(4))
+                        for r in reversed(clip_frame(i)))
+        frames.append(bgra)
+    avih = struct.pack("<10I4I", 1_000_000 // CLIP_FPS, size * CLIP_FPS, 0, 0x10, CLIP_FRAMES, 0, 1, size,
+                       CLIP_W, CLIP_H, 0, 0, 0, 0)
+    strh = b"vids" + b"\0\0\0\0" + struct.pack("<IHHIIIIIIiI4h", 0, 0, 0, 0, 1, CLIP_FPS, 0, CLIP_FRAMES, size, -1, 0,
+                                             0, 0, CLIP_W, CLIP_H)
+    strf = struct.pack("<IiiHHIIiiII", 40, CLIP_W, CLIP_H, 1, 32, 0, size, 0, 0, 0, 0)
+    hdrl = lst(b"hdrl", chunk(b"avih", avih) + lst(b"strl", chunk(b"strh", strh) + chunk(b"strf", strf)))
+    movi_chunks, index, offset = b"", b"", 4
+    for f in frames:
+        c = chunk(b"00db", f)
+        index += b"00db" + struct.pack("<III", 0x10, offset, len(f))
+        movi_chunks += c
+        offset += len(c)
+    body = b"AVI " + hdrl + lst(b"movi", movi_chunks) + chunk(b"idx1", index)
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+VIDEO_ASSETS = {"clip": {"type": "video", "src": "assets/clip.avi"}}
+VALID.update({
+    "video-layer": comp([
+        {"id": "plain", "type": "video", "asset": "clip", "x": 4, "y": 4, "width": 64, "height": 48, "fit": "stretch"},
+        {"id": "late", "type": "video", "asset": "clip", "x": 76, "y": 4, "width": 64, "height": 48, "start": 0.5,
+         "sourceStart": 0.25, "fit": "stretch"},
+        {"id": "looped", "type": "video", "asset": "clip", "x": 4, "y": 60, "width": 80, "height": 40, "loop": True, "sourceStart": 0.5,
+         "fit": "cover", "rotation": -6},
+        {"id": "held", "type": "video", "asset": "clip", "x": 96, "y": 64, "width": 48, "height": 36, "sourceStart": 2,
+         "opacity": 0.7},
+    ], assets=VIDEO_ASSETS),
+})
+
+INVALID_VIDEO = {
+    "video-missing-asset": (comp([{"id": "v", "type": "video", "width": 10, "height": 10}], assets=VIDEO_ASSETS), "invalid", "$.layers[0]"),
+    "video-source-start-negative": (comp([{"id": "v", "type": "video", "asset": "clip", "width": 10, "height": 10, "sourceStart": -1}],
+                                         assets=VIDEO_ASSETS), "invalid", "$.layers[0].sourceStart"),
+    "loop-on-rect": (comp([rect("r", loop=True)]), "invalid", "$.layers[0].loop"),
+    "video-asset-family": (comp([], assets={"clip": {"type": "video", "src": "assets/clip.avi", "family": "x"}}), "invalid", "$.assets.clip.family"),
+}
+SEMANTIC_VIDEO = {
+    "video-uses-image-asset": (comp([{"id": "v", "type": "video", "asset": "photo", "width": 10, "height": 10}], assets=ASSETS),
+                               "invalid", "$.layers[0].asset"),
+    "video-missing-file": (comp([], assets={"clip": {"type": "video", "src": "assets/missing.mp4"}}), "asset", "$.assets.clip.src"),
+}
+
+# P2.5: path following and seeded particles.
+ARC = "M20 100 C40 20 120 20 140 100"
+VALID.update({
+    "motion-path": comp([
+        path("guide", ARC, color=None, stroke={"color": "#334155", "width": 1}),
+        path("arrow", "M-8 -5 L8 0 L-8 5 Z", color="#F59E0B", motionPath={"d": ARC, "autoOrient": True},
+             animations=[ctrack("motionProgress", (0, 0), (1, 1), easing="easeInOutCubic")]),
+        ellipse("dot", width=8, height=8, anchor="center", color="#38BDF8", motionPath={"d": ARC, "progress": 0.5}),
+        {"id": "g", "type": "group", "motionPath": {"d": "M10 10 H150"},
+         "animations": [ctrack("motionProgress", (0, 0), (1, 1))],
+         "children": [rect("box", width=10, height=10, color="#22C55E", motionPath={"d": "M0 0 V20", "progress": 1})]},
+    ]),
+    "particles": comp([
+        {"id": "fountain", "type": "particles", "x": 80, "y": 110,
+         "particles": {"count": 300, "seed": 3, "emitDuration": 1, "emitter": {"x": -6, "width": 12},
+                       "lifetime": [0.5, 1], "speed": [60, 110], "direction": [-110, -70], "gravity": [0, 160],
+                       "size": [2, 5], "colors": ["#38BDF8", "#F8FAFC", "#7C3AED"], "fadeOut": 0.4}},
+        {"id": "burst", "type": "particles", "x": 40, "y": 40, "motionBlur": {"samples": 6},
+         "particles": {"count": 40, "seed": 9, "emitStart": 0.2, "emitDuration": 0, "lifetime": [0.6, 0.8],
+                       "speed": [40, 90], "size": [3, 6], "spin": [-360, 360], "shape": "square",
+                       "colors": ["#F59E0B", "#E11D48"]}},
+    ]),
+})
+INVALID_P25 = {
+    "motion-progress-above-one": (comp([rect("r", motionPath={"d": ARC, "progress": 1.5})]), "invalid", "$.layers[0].motionPath.progress"),
+    "motion-path-unknown-field": (comp([rect("r", motionPath={"d": ARC, "speed": 1})]), "parse", "$.layers[0].motionPath.speed"),
+    "particles-count-zero": (comp([{"id": "p", "type": "particles", "particles": {"count": 0}}]), "invalid", "$.layers[0].particles.count"),
+    "particles-too-many": (comp([{"id": "p", "type": "particles", "particles": {"count": 20000}}]), "invalid", "$.layers[0].particles.count"),
+    "particles-missing": (comp([{"id": "p", "type": "particles"}]), "invalid", "$.layers[0]"),
+    "particles-no-colors": (comp([{"id": "p", "type": "particles", "particles": {"count": 5, "colors": []}}]), "invalid", "$.layers[0].particles.colors"),
+    "particles-unknown-field": (comp([{"id": "p", "type": "particles", "particles": {"count": 5, "mass": 1}}]), "parse", "$.layers[0].particles.mass"),
+    "particles-width": (comp([{"id": "p", "type": "particles", "width": 10, "particles": {"count": 5}}]), "invalid", "$.layers[0].width"),
+}
+SEMANTIC_P25 = {
+    "motion-progress-without-path": (comp([rect("r", animations=[ctrack("motionProgress", (0, 0), (1, 1))])]), "invalid", "$.layers[0].animations[0].property"),
+    "motion-path-bad-d": (comp([rect("r", motionPath={"d": "M0 0 A5 5 0 0 1 10 10"})]), "invalid", "$.layers[0].motionPath.d"),
+    "motion-progress-static-and-track": (comp([rect("r", motionPath={"d": ARC, "progress": 0.5}, animations=[ctrack("motionProgress", (0, 0), (1, 1))])]),
+                                         "invalid", "$.layers[0].motionPath.progress"),
+    "particles-lifetime-min-above-max": (comp([{"id": "p", "type": "particles", "particles": {"count": 5, "lifetime": [2, 1]}}]),
+                                         "invalid", "$.layers[0].particles.lifetime"),
+}
 
 # name -> (composition, rust_kind, rust_path)
 INVALID = {
@@ -454,7 +662,7 @@ INVALID = {
     "asset-absolute": (comp([], assets={"x": {"type": "image", "src": "/etc/hosts"}}), "asset", "$.assets.x.src"),
     "font-without-family": (comp([], assets={"f": {"type": "font", "src": "assets/Inter-Regular.ttf"}}), "invalid", "$.assets.f.family"),
     "image-with-family": (comp([], assets={"x": {"type": "image", "src": "assets/red_40x20.png", "family": "X"}}), "invalid", "$.assets.x.family"),
-    "unknown-asset-type": (comp([], assets={"v": {"type": "video", "src": "a.mp4"}}), "parse", "$.assets.v.type"),
+    "unknown-asset-type": (comp([], assets={"v": {"type": "model3d", "src": "a.glb"}}), "parse", "$.assets.v.type"),
     "shape-color-and-fill": (comp([rect("r", fill={"type": "solid", "color": "#FFFFFF"})]), "invalid", "$.layers[0].fill"),
     "shape-without-paint": (comp([ellipse("e", color=None)]), "invalid", "$.layers[0]"),
     "gradient-one-stop": (comp([rect("r", color=None, fill=linear([0, 0], [1, 0], (0, "#000000")))]), "invalid", "$.layers[0].fill.stops"),
@@ -489,6 +697,11 @@ INVALID = {
     "effect-property-leading-zero": (comp([rect("r", animations=[{"property": "effects[01].sigma", "keyframes": kf((0, 1))}])]), "parse", "$.layers[0].animations[0].property"),
     "effect-sigma-track-out-of-range": (comp([rect("r", effects=[{"type": "blur"}], animations=[{"property": "effects[0].sigma", "keyframes": kf((0, 101))}])]), "invalid", "$.layers[0].animations[0].keyframes[0].value"),
 }
+
+
+INVALID.update(INVALID_COLOR)
+INVALID.update(INVALID_VIDEO)
+INVALID.update(INVALID_P25)
 
 
 def nest(depth):
@@ -553,6 +766,11 @@ SEMANTIC = {
 # Timing-helper contract (docs/timing-helpers.md). Expectations are written by
 # hand from the specified arithmetic; Rust (crates/core/src/helpers) and every
 # SDK must reproduce them bit-exactly.
+SEMANTIC.update(SEMANTIC_COLOR)
+SEMANTIC.update(SEMANTIC_VIDEO)
+SEMANTIC.update(SEMANTIC_P25)
+
+
 def K(t, v, e=None):
     k = {"time": t, "value": v}
     if e is not None:
@@ -621,6 +839,7 @@ def main():
         for name, text in files.items():
             (d / name).write_text(text)
     (HERE / "valid" / "assets" / "tone.wav").write_bytes(tone_wav())
+    (HERE / "valid" / "assets" / "clip.avi").write_bytes(clip_avi())
     for sub in ("valid", "invalid", "semantic"):
         for old in (HERE / sub).glob("*.json"):
             old.unlink()

@@ -21,7 +21,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use fluxframe_core::{CompiledScene, Limits};
+use fluxframe_core::{CompiledScene, Limits, VideoSourceFactory};
 use thiserror::Error;
 
 use crate::{CacheStats, RenderError, SetupError, SkiaCpuRenderer};
@@ -108,6 +108,20 @@ pub fn render_ordered<E>(
     limits: &Limits,
     cfg: ParallelConfig,
     cancel: &AtomicBool,
+    sink: impl FnMut(u32, &[u8]) -> Result<(), E>,
+) -> Result<PipelineStats, PipelineError<E>> {
+    render_ordered_with_videos(scene, limits, cfg, None, cancel, sink)
+}
+
+/// [`render_ordered`] for scenes with video layers: every worker builds its
+/// own [`fluxframe_core::VideoSource`] from `videos` (decoders are stateful
+/// streams, not shared).
+pub fn render_ordered_with_videos<E>(
+    scene: &CompiledScene,
+    limits: &Limits,
+    cfg: ParallelConfig,
+    videos: Option<&VideoSourceFactory>,
+    cancel: &AtomicBool,
     mut sink: impl FnMut(u32, &[u8]) -> Result<(), E>,
 ) -> Result<PipelineStats, PipelineError<E>> {
     let frame_count = scene.frame_count;
@@ -133,7 +147,20 @@ pub fn render_ordered<E>(
             let (state, cv, setup_total, cache_total) = (&state, &cv, &setup_total, &cache_total);
             s.spawn(move || {
                 let t = Instant::now();
-                let mut r = match SkiaCpuRenderer::new(scene.clone(), limits) {
+                let source = match videos.map(|f| f()).transpose() {
+                    Ok(s) => s,
+                    Err(e) => {
+                        let _ = tx.send(Err((
+                            wi,
+                            PipelineErrorKind::Setup(SetupError::Asset {
+                                path: "$.assets".into(),
+                                message: e.to_string(),
+                            }),
+                        )));
+                        return;
+                    }
+                };
+                let mut r = match SkiaCpuRenderer::with_videos(scene.clone(), limits, source) {
                     Ok(r) => r,
                     Err(e) => {
                         let _ = tx.send(Err((wi, PipelineErrorKind::Setup(e))));

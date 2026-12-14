@@ -7,8 +7,8 @@
  "background": "#101029",
  "assets": {
   "v": {
-   "type": "video",
-   "src": "a.mp4"
+   "type": "model3d",
+   "src": "a.glb"
   }
  },
  "layers": []

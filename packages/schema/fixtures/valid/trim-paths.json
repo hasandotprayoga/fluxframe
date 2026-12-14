@@ -1,0 +1,136 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "draw-on",
+   "type": "path",
+   "d": "M8 20 C28 0 48 40 68 20 C88 0 108 40 128 20 L152 20",
+   "stroke": {
+    "color": "#38BDF8",
+    "width": 3,
+    "cap": "round",
+    "join": "round"
+   },
+   "animations": [
+    {
+     "property": "trimEnd",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spinner",
+   "type": "ellipse",
+   "width": 40,
+   "height": 40,
+   "x": 8,
+   "y": 44,
+   "stroke": {
+    "color": "#F59E0B",
+    "width": 4,
+    "cap": "round",
+    "trimEnd": 0.3
+   },
+   "animations": [
+    {
+     "property": "trimOffset",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "half",
+   "type": "rect",
+   "width": 40,
+   "height": 40,
+   "color": "#1E293B",
+   "x": 60,
+   "y": 44,
+   "stroke": {
+    "color": "#22C55E",
+    "width": 3,
+    "trimStart": 0.25,
+    "trimEnd": 0.75
+   }
+  },
+  {
+   "id": "wrap",
+   "type": "rect",
+   "width": 40,
+   "height": 40,
+   "x": 112,
+   "y": 44,
+   "cornerRadius": 10,
+   "stroke": {
+    "color": "#E11D48",
+    "width": 3,
+    "trimEnd": 0.4,
+    "trimOffset": 0.8
+   }
+  },
+  {
+   "id": "contours",
+   "type": "path",
+   "d": "M10 10 H50 V50 H10 Z M20 20 H40 V40 H20 Z",
+   "x": 50,
+   "y": 72,
+   "scale": 0.6,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 2
+   },
+   "animations": [
+    {
+     "property": "trimStart",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 0.5
+      }
+     ]
+    },
+    {
+     "property": "trimEnd",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.5
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

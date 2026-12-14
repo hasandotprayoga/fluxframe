@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "red": {
+   "type": "image",
+   "src": "assets/red_40x20.png"
+  },
+  "photo": {
+   "type": "image",
+   "src": "assets/photo_64.jpg"
+  },
+  "logo": {
+   "type": "image",
+   "src": "assets/logo_32.png"
+  },
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "badge": {
+   "type": "svg",
+   "src": "assets/badge.svg"
+  }
+ },
+ "layers": [
+  {
+   "id": "i",
+   "type": "image",
+   "asset": "photo",
+   "width": 10,
+   "height": 10,
+   "animations": [
+    {
+     "property": "color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#FFFFFF"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

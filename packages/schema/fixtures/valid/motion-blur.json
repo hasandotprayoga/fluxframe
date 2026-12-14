@@ -1,0 +1,125 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "fast",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#38BDF8",
+   "y": 8,
+   "motionBlur": {
+    "samples": 8,
+    "shutter": 0.5
+   },
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 140
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spin",
+   "type": "path",
+   "d": "M30 4 L45 52 L5 22 H55 L15 52 Z",
+   "color": "#F59E0B",
+   "x": 40,
+   "y": 70,
+   "anchor": "center",
+   "motionBlur": {
+    "samples": 16,
+    "shutter": 1
+   },
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 720
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "still",
+   "type": "ellipse",
+   "width": 24,
+   "height": 24,
+   "color": "#22C55E",
+   "x": 110,
+   "y": 40,
+   "motionBlur": {}
+  },
+  {
+   "id": "g",
+   "type": "group",
+   "x": 80,
+   "motionBlur": {
+    "samples": 4
+   },
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 76
+      },
+      {
+       "time": 1,
+       "value": 96
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "inner",
+     "type": "rect",
+     "width": 24,
+     "height": 12,
+     "color": "#E11D48",
+     "motionBlur": {
+      "samples": 32
+     },
+     "animations": [
+      {
+       "property": "x",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0
+        },
+        {
+         "time": 1,
+         "value": 50
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

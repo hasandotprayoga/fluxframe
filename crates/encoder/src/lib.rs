@@ -12,6 +12,8 @@ use std::{
 };
 
 use serde::Deserialize;
+
+pub mod video;
 use thiserror::Error;
 
 /// x264 presets accepted by `--preset`.

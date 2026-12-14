@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "clip": {
+   "type": "video",
+   "src": "assets/clip.avi",
+   "family": "x"
+  }
+ },
+ "layers": []
+}

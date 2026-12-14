@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "guide",
+   "type": "path",
+   "d": "M20 100 C40 20 120 20 140 100",
+   "stroke": {
+    "color": "#334155",
+    "width": 1
+   }
+  },
+  {
+   "id": "arrow",
+   "type": "path",
+   "d": "M-8 -5 L8 0 L-8 5 Z",
+   "color": "#F59E0B",
+   "motionPath": {
+    "d": "M20 100 C40 20 120 20 140 100",
+    "autoOrient": true
+   },
+   "animations": [
+    {
+     "property": "motionProgress",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dot",
+   "type": "ellipse",
+   "width": 8,
+   "height": 8,
+   "color": "#38BDF8",
+   "anchor": "center",
+   "motionPath": {
+    "d": "M20 100 C40 20 120 20 140 100",
+    "progress": 0.5
+   }
+  },
+  {
+   "id": "g",
+   "type": "group",
+   "motionPath": {
+    "d": "M10 10 H150"
+   },
+   "animations": [
+    {
+     "property": "motionProgress",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "box",
+     "type": "rect",
+     "width": 10,
+     "height": 10,
+     "color": "#22C55E",
+     "motionPath": {
+      "d": "M0 0 V20",
+      "progress": 1
+     }
+    }
+   ]
+  }
+ ]
+}

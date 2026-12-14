@@ -12,4 +12,5 @@ skia-safe = { workspace = true, features = ["textlayout"] }
 thiserror.workspace = true
 
 [dev-dependencies]
+fluxframe-encoder.workspace = true
 serde_json.workspace = true
