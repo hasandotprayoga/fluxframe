@@ -10,11 +10,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-use fluxframe_core::{Anchor, CompiledScene, FitMode, FrameSize, Limits, Node, NodeKind, Rgba8};
+use fluxframe_core::{
+    Anchor, CompiledScene, FitMode, FrameSize, Limits, MotionBlur, Node, NodeKind, ParticleShape,
+    Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
+};
 use skia_safe::{
-    canvas::SrcRectConstraint,
+    canvas::{SaveLayerFlags, SaveLayerRec, SrcRectConstraint},
     codec::{codecs::Decoder, jpeg_decoder, png_decoder},
-    png_encoder, surfaces, AlphaType, Canvas, Codec, Color, ColorSpace, ColorType, Data,
+    images, png_encoder, surfaces, AlphaType, Canvas, Codec, Color, ColorSpace, ColorType, Data,
     FilterMode, FontMgr, IPoint, IRect, Image, ImageInfo, Matrix, MipmapMode, Paint,
     Path as SkPath, Pixmap, Rect, RoundOut, SamplingOptions, Surface, Typeface,
 };
@@ -59,6 +62,10 @@ pub enum RenderError {
     OffscreenAllocation { width: i32, height: i32 },
     #[error("offscreen layers need {needed} bytes, over the {budget}-byte budget (reduce nesting of effects, masks, blend modes or group opacity)")]
     OffscreenBudget { needed: u64, budget: u64 },
+    #[error("{0}")]
+    Video(#[from] VideoError),
+    #[error("video frame {index} of asset {asset} has the wrong size")]
+    VideoFrame { asset: usize, index: u64 },
 }
 
 /// Time spent in each stage of one frame.
@@ -90,6 +97,42 @@ pub struct SkiaCpuRenderer {
     cache_enabled: bool,
     /// Total decoded asset bytes accounted against the budget.
     decoded_asset_bytes: u64,
+    videos: VideoFrames,
+}
+
+/// Video decoding state of one renderer: the source and, per asset, the
+/// last frame turned into a Skia image (reused while the index is unchanged).
+struct VideoFrames {
+    source: Option<Box<dyn VideoSource>>,
+    infos: Vec<VideoInfo>,
+    last: Vec<Option<(u64, Image)>>,
+}
+
+impl VideoFrames {
+    fn image(&mut self, asset: usize, index: u64) -> Result<Option<&Image>, RenderError> {
+        let (Some(source), Some(info)) = (self.source.as_mut(), self.infos.get(asset)) else {
+            return Ok(None);
+        };
+        let Some(slot) = self.last.get_mut(asset) else {
+            return Ok(None);
+        };
+        if !matches!(slot, Some((i, _)) if *i == index) {
+            let px = source.frame(asset, index)?;
+            if px.len() != info.rgba_bytes() {
+                return Err(RenderError::VideoFrame { asset, index });
+            }
+            let ii = ImageInfo::new(
+                (info.width as i32, info.height as i32),
+                ColorType::RGBA8888,
+                AlphaType::Unpremul,
+                None,
+            );
+            let image = images::raster_from_data(&ii, Data::new_copy(px), info.width as usize * 4)
+                .ok_or(RenderError::VideoFrame { asset, index })?;
+            *slot = Some((index, image));
+        }
+        Ok(slot.as_ref().map(|(_, img)| img))
+    }
 }
 
 /// Explicit output layout: RGBA8888, unpremultiplied, sRGB. Never rely on the
@@ -132,7 +175,51 @@ fn image_sampling() -> SamplingOptions {
 
 impl SkiaCpuRenderer {
     /// Decode all assets once, shape/measure text, allocate the raster surface.
+    /// Scenes with video layers need [`Self::with_videos`].
     pub fn new(scene: CompiledScene, limits: &Limits) -> Result<Self, SetupError> {
+        Self::with_videos(scene, limits, None)
+    }
+
+    /// Like [`Self::new`], with a decoder for the scene's video assets.
+    pub fn with_videos(
+        scene: CompiledScene,
+        limits: &Limits,
+        videos: Option<Box<dyn VideoSource>>,
+    ) -> Result<Self, SetupError> {
+        let mut infos = Vec::with_capacity(scene.videos.len());
+        for (i, asset) in scene.videos.iter().enumerate() {
+            let jp = format!("$.assets.{}.src", asset.id);
+            let Some(src) = videos.as_ref() else {
+                return Err(SetupError::Asset {
+                    path: jp,
+                    message: VideoError::NoDecoder.to_string(),
+                });
+            };
+            let info = src.info(i).ok_or_else(|| SetupError::Asset {
+                path: jp.clone(),
+                message: "the video decoder has no information for this asset".into(),
+            })?;
+            if info.width == 0
+                || info.height == 0
+                || info.width > MAX_DIMENSION
+                || info.height > MAX_DIMENSION
+                || info.frame_count == 0
+            {
+                return Err(SetupError::Asset {
+                    path: jp,
+                    message: format!(
+                        "video is {}x{} with {} frames (need 1..={MAX_DIMENSION} px per side and at least one frame)",
+                        info.width, info.height, info.frame_count
+                    ),
+                });
+            }
+            infos.push(info);
+        }
+        let videos = VideoFrames {
+            last: vec![None; infos.len()],
+            source: videos,
+            infos,
+        };
         let mut decoded_asset_bytes: u64 = 0;
         let mut images = Vec::with_capacity(scene.images.len());
         for asset in &scene.images {
@@ -293,6 +380,7 @@ impl SkiaCpuRenderer {
             cache: cache::RasterCache::new(limits.max_raster_cache_bytes),
             cache_enabled: limits.max_raster_cache_bytes > 0,
             decoded_asset_bytes,
+            videos,
         })
     }
 
@@ -347,6 +435,8 @@ impl SkiaCpuRenderer {
             budget: composite::Budget::new(self.max_offscreen_bytes),
             cache: &mut self.cache,
             cache_enabled: self.cache_enabled,
+            in_motion_blur: false,
+            videos: &mut self.videos,
         };
         let base = canvas.save_count();
         let drawn = draw_nodes(canvas, &scene.nodes, frame, t, &res, &mut ctx);
@@ -374,6 +464,9 @@ struct DrawCtx<'c> {
     budget: composite::Budget,
     cache: &'c mut cache::RasterCache,
     cache_enabled: bool,
+    /// Drawing the samples of a motion-blurred node.
+    in_motion_blur: bool,
+    videos: &'c mut VideoFrames,
 }
 
 struct Resources<'a> {
@@ -394,11 +487,13 @@ fn anchor_box(node: &Node, res: &Resources) -> Option<(f32, f32, f32, f32)> {
         (NodeKind::Rect { width, height, .. }, ..)
         | (NodeKind::Image { width, height, .. }, ..)
         | (NodeKind::Ellipse { width, height, .. }, ..)
-        | (NodeKind::Svg { width, height, .. }, ..) => (0.0, 0.0, *width as f32, *height as f32),
+        | (NodeKind::Svg { width, height, .. }, ..)
+        | (NodeKind::Video { width, height, .. }, ..) => (0.0, 0.0, *width as f32, *height as f32),
         (NodeKind::Text { .. }, Some(layout), _) => (0.0, 0.0, layout.width, layout.height),
         (NodeKind::Path { .. }, _, Some((_, b))) => (b.left, b.top, b.width(), b.height()),
         (NodeKind::Text { .. } | NodeKind::Path { .. }, ..) => return None,
-        (NodeKind::Group { .. }, ..) => (0.0, 0.0, 0.0, 0.0), // groups have no anchor
+        // Groups and particle systems have no anchor box.
+        (NodeKind::Group { .. } | NodeKind::Particles(_), ..) => (0.0, 0.0, 0.0, 0.0),
     })
 }
 
@@ -446,7 +541,10 @@ fn content_bounds(node: &Node, frame: u32, t: f64, res: &Resources, depth: u32) 
             let p = stroke_pad(stroke);
             Some(b.with_outset((p, p)))
         }
-        NodeKind::Image { .. } | NodeKind::Svg { .. } => Some(Rect::from_xywh(0.0, 0.0, w, h)),
+        NodeKind::Image { .. } | NodeKind::Svg { .. } | NodeKind::Video { .. } => {
+            Some(Rect::from_xywh(0.0, 0.0, w, h))
+        }
+        NodeKind::Particles(_) => None, // particles fly anywhere
         NodeKind::Text { cluster, .. } => {
             if cluster.is_some() {
                 return None; // clusters move independently
@@ -512,55 +610,168 @@ fn draw_nodes(
         if !node.is_visible(frame) {
             continue;
         }
-        let st = node.state_at(t);
+        match &node.motion_blur {
+            // Nested motion blur inside a blurred subtree is ignored: the
+            // outer samples already cover it (and N x M draws would explode).
+            Some(mb) if !ctx.in_motion_blur => {
+                draw_motion_blurred(canvas, node, mb, frame, t, res, ctx)?;
+            }
+            _ => draw_node(canvas, node, frame, t, res, ctx)?,
+        }
+    }
+    Ok(())
+}
+
+/// Draw one visible node at time `t`: transform, cache or isolation, content.
+fn draw_node(
+    canvas: &Canvas,
+    node: &Node,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+) -> Result<(), RenderError> {
+    let st = node.state_at(t);
+    if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
+        return Ok(());
+    }
+    let Some((_, _, w, h)) = anchor_box(node, res) else {
+        return Ok(()); // unreachable: text/path resources are built in new()
+    };
+    let opacity = st.opacity as f32;
+
+    canvas.save();
+    canvas.concat(&node_matrix(node, &st, res));
+    if composite::cacheable(node) {
+        match draw_cached(canvas, node, frame, t, opacity, res, ctx, w, h)? {
+            Cached::Drawn => {
+                canvas.restore();
+                return Ok(());
+            }
+            Cached::Fallback => {}
+        }
+    }
+    let iso = if composite::needs_layer(node, opacity) {
+        if canvas.device_clip_bounds().is_none() {
+            canvas.restore(); // fully clipped: nothing to isolate or draw
+            return Ok(());
+        }
+        let mask_path = res.masks.get(node.index).and_then(Option::as_ref);
+        let bounds = layer_bounds(canvas, node, frame, t, res);
+        Some(composite::begin(
+            canvas,
+            node,
+            mask_path,
+            bounds,
+            t,
+            opacity,
+            true,
+            &mut ctx.budget,
+        )?)
+    } else {
+        None
+    };
+    // Inside an isolation layer the content is drawn opaque; the layer applies opacity.
+    let opacity = if iso.is_some() { 1.0 } else { opacity };
+    draw_content(canvas, node, frame, t, opacity, res, ctx, w, h)?;
+    if let Some(iso) = iso {
+        composite::end(canvas, iso, &mut ctx.budget)?;
+    }
+    canvas.restore();
+    Ok(())
+}
+
+/// Bounds (in the parent's coordinates) of `node` over all motion-blur
+/// samples, outset for antialiasing. `None` if any sample is unbounded.
+fn motion_bounds(
+    canvas: &Canvas,
+    node: &Node,
+    mb: &MotionBlur,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+) -> Option<Rect> {
+    let mut u = Rect::new_empty();
+    for o in &mb.offsets {
+        let ts = t + o;
+        let st = node.state_at(ts);
         if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
             continue;
         }
-        let Some((_, _, w, h)) = anchor_box(node, res) else {
-            continue; // unreachable: text/path resources are built in new()
-        };
-        let opacity = st.opacity as f32;
-
-        canvas.save();
-        canvas.concat(&node_matrix(node, &st, res));
-        if composite::cacheable(node) {
-            match draw_cached(canvas, node, frame, t, opacity, res, ctx, w, h)? {
-                Cached::Drawn => {
-                    canvas.restore();
-                    continue;
-                }
-                Cached::Fallback => {}
-            }
-        }
-        let iso = if composite::needs_layer(node, opacity) {
-            if canvas.device_clip_bounds().is_none() {
-                canvas.restore(); // fully clipped: nothing to isolate or draw
-                continue;
-            }
-            let mask_path = res.masks.get(node.index).and_then(Option::as_ref);
-            let bounds = layer_bounds(canvas, node, frame, t, res);
-            Some(composite::begin(
-                canvas,
-                node,
-                mask_path,
-                bounds,
-                t,
-                opacity,
-                true,
-                &mut ctx.budget,
-            )?)
-        } else {
-            None
-        };
-        // Inside an isolation layer the content is drawn opaque; the layer applies opacity.
-        let opacity = if iso.is_some() { 1.0 } else { opacity };
-        draw_content(canvas, node, frame, t, opacity, res, ctx, w, h)?;
-        if let Some(iso) = iso {
-            composite::end(canvas, iso, &mut ctx.budget)?;
-        }
-        canvas.restore();
+        let pad: f32 = node.effects.iter().map(|e| e.padding(ts) as f32).sum();
+        let cb = content_bounds(node, frame, ts, res, 0)?.with_outset((pad, pad));
+        let (mapped, _) = node_matrix(node, &st, res).map_rect(cb);
+        u.join(mapped);
     }
-    Ok(())
+    let min_scale = canvas.local_to_device_as_3x3().min_scale();
+    if min_scale.is_nan() || min_scale <= 1e-3 || !u.is_finite() {
+        return None;
+    }
+    let aa = 2.0 / min_scale;
+    Some(u.with_outset((aa, aa)))
+}
+
+/// Average of the node drawn at every motion-blur sample time. Each sample
+/// is isolated and added with weight 1/N into a half-float layer, so the
+/// average is not quantized per sample. If every sample would draw the same
+/// pixels (same signature as the raster cache uses), the node is drawn once.
+fn draw_motion_blurred(
+    canvas: &Canvas,
+    node: &Node,
+    mb: &MotionBlur,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+) -> Result<(), RenderError> {
+    let mut hashes = mb
+        .offsets
+        .iter()
+        .map(|o| cache::sample_hash(node, frame, t + o));
+    let first = hashes.next();
+    if hashes.all(|h| Some(h) == first) {
+        return draw_node(canvas, node, frame, t, res, ctx);
+    }
+    if canvas.device_clip_bounds().is_none() {
+        return Ok(());
+    }
+    let bounds = motion_bounds(canvas, node, mb, frame, t, res);
+    let rec = |paint| {
+        let r = SaveLayerRec::default().paint(paint);
+        match &bounds {
+            Some(b) => r.bounds(b),
+            None => r,
+        }
+    };
+    // F16 accumulator: 8 bytes per pixel, charged as two 4-byte surfaces.
+    let acc_bytes = ctx.budget.charge_layer(canvas, bounds.as_ref(), 2)?;
+    let plain = Paint::default();
+    canvas.save_layer(&rec(&plain).flags(SaveLayerFlags::F16_COLOR_TYPE));
+    let mut add = Paint::default();
+    add.set_blend_mode(skia_safe::BlendMode::Plus);
+    add.set_alpha_f(1.0 / mb.offsets.len() as f32);
+    ctx.in_motion_blur = true;
+    let mut result = Ok(());
+    for o in &mb.offsets {
+        let bytes = match ctx.budget.charge_layer(canvas, bounds.as_ref(), 1) {
+            Ok(b) => b,
+            Err(e) => {
+                result = Err(e);
+                break;
+            }
+        };
+        canvas.save_layer(&rec(&add));
+        result = draw_node(canvas, node, frame, t + o, res, ctx);
+        canvas.restore();
+        ctx.budget.release_bytes(bytes);
+        if result.is_err() {
+            break;
+        }
+    }
+    ctx.in_motion_blur = false;
+    canvas.restore();
+    ctx.budget.release_bytes(acc_bytes);
+    result
 }
 
 /// Draw `node`'s own content in its local coordinates (no transform, no
@@ -593,7 +804,7 @@ fn draw_content(
                 canvas,
                 &geom,
                 opacity,
-                |o| fill.as_ref().and_then(|f| fill_paint(f, o)),
+                |o| fill.as_ref().and_then(|f| fill_paint(f, t, o)),
                 |o| stroke.as_ref().and_then(|s| layer_stroke_paint(s, t, o)),
             );
         }
@@ -603,7 +814,7 @@ fn draw_content(
                 canvas,
                 &geom,
                 opacity,
-                |o| fill.as_ref().and_then(|f| fill_paint(f, o)),
+                |o| fill.as_ref().and_then(|f| fill_paint(f, t, o)),
                 |o| stroke.as_ref().and_then(|s| layer_stroke_paint(s, t, o)),
             );
         }
@@ -613,7 +824,7 @@ fn draw_content(
                     canvas,
                     &Geom::Path(geom),
                     opacity,
-                    |o| fill.as_ref().and_then(|f| fill_paint(f, o)),
+                    |o| fill.as_ref().and_then(|f| fill_paint(f, t, o)),
                     |o| stroke.as_ref().and_then(|s| layer_stroke_paint(s, t, o)),
                 );
             }
@@ -649,9 +860,54 @@ fn draw_content(
                 );
             }
         }
+        NodeKind::Particles(ps) => {
+            paint.set_anti_alias(true);
+            for p in ps.at(t) {
+                if p.opacity <= 0.0 || p.size <= 0.0 {
+                    continue;
+                }
+                paint.set_color(to_skia(p.color));
+                paint.set_alpha_f(f32::from(p.color.a) / 255.0 * p.opacity as f32 * opacity);
+                let half = (p.size / 2.0) as f32;
+                let (x, y) = (p.x as f32, p.y as f32);
+                match ps.shape {
+                    ParticleShape::Circle => {
+                        canvas.draw_circle((x, y), half, &paint);
+                    }
+                    ParticleShape::Square => {
+                        canvas.save();
+                        canvas.translate((x, y));
+                        canvas.rotate(p.rotation as f32, None);
+                        canvas.draw_rect(Rect::from_ltrb(-half, -half, half, half), &paint);
+                        canvas.restore();
+                    }
+                }
+            }
+        }
+        NodeKind::Video {
+            asset, fit, looped, ..
+        } => {
+            let index = match (ctx.videos.infos.get(*asset), node.kind.video_seconds(t)) {
+                (Some(info), Some(s)) => info.frame_index(s, *looped),
+                _ => return Ok(()),
+            };
+            if let Some(image) = ctx.videos.image(*asset, index)? {
+                paint.set_alpha_f(opacity);
+                let (iw, ih) = (image.width() as f32, image.height() as f32);
+                let (src, dst) = fit_rects(*fit, iw, ih, w, h);
+                canvas.draw_image_rect_with_sampling_options(
+                    image,
+                    Some((&src, SrcRectConstraint::Strict)),
+                    dst,
+                    image_sampling(),
+                    &paint,
+                );
+            }
+        }
         NodeKind::Text { color, cluster, .. } => {
             if let Some(shaped) = text {
-                paint.set_color(to_skia(*color));
+                let color = color.sample(t);
+                paint.set_color(to_skia(color));
                 let base_alpha = f32::from(color.a) / 255.0 * opacity;
                 paint.set_alpha_f(base_alpha);
                 match cluster {

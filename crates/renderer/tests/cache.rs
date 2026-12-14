@@ -1,6 +1,8 @@
 //! M3 static raster cache: identical output with the cache on or off (any
 //! frame order), hits when an effect subtree is unchanged, bounded bytes.
 
+mod common;
+
 use std::path::PathBuf;
 
 use fluxframe_core::{compile_composition, load_composition, CompiledScene, Limits};
@@ -15,7 +17,7 @@ fn valid_dir() -> PathBuf {
 }
 
 fn frames(scene: &CompiledScene, limits: &Limits, order: &[u32]) -> Vec<Vec<u8>> {
-    let mut r = SkiaCpuRenderer::new(scene.clone(), limits).expect("renderer");
+    let mut r = common::renderer(scene.clone(), limits);
     let mut out = vec![Vec::new(); scene.frame_count as usize];
     for &i in order {
         let mut buf = vec![0u8; scene.size.rgba_byte_len()];
@@ -160,10 +162,63 @@ fn dynamic_effect_scene() -> CompiledScene {
                                      "children": [{"id": "dot", "type": "ellipse", "width": 12, "height": 12, "color": "#FFFFFF"}]}),
         ),
     ];
+    // P2.1: animated colors inside an effect subtree.
+    let c = |a: &str, b: &str| json!([{"time": 0, "value": a}, {"time": 0.6, "value": b}]);
+    layers.push(case(
+        "fillc",
+        0,
+        120,
+        json!({"id": "fillc-c", "type": "rect", "x": 10, "y": 10, "width": 20, "height": 20, "color": "#22C55E",
+               "animations": [{"property": "color", "keyframes": c("#22C55E", "#E11D48")}]}),
+    ));
+    layers.push(case(
+        "strokec",
+        45,
+        120,
+        json!({"id": "strokec-c", "type": "ellipse", "x": 10, "y": 10, "width": 20, "height": 20,
+               "stroke": {"color": "#38BDF8", "width": 3},
+               "animations": [{"property": "strokeColor", "keyframes": c("#38BDF8", "#F59E0B")}]}),
+    ));
+    layers.push(case(
+        "stopc",
+        90,
+        120,
+        json!({"id": "stopc-c", "type": "rect", "x": 5, "y": 10, "width": 30, "height": 20,
+               "fill": {"type": "linear", "from": [0, 0], "to": [30, 0],
+                        "stops": [{"offset": 0, "color": "#000000"}, {"offset": 1, "color": "#FFFFFF"}]},
+               "animations": [{"property": "stops[1].color", "keyframes": c("#FFFFFF", "#7C3AED")}]}),
+    ));
+    // P2.2: animated stroke trim inside an effect subtree.
+    layers.push(case(
+        "trim",
+        0,
+        165,
+        json!({"id": "trim-c", "type": "ellipse", "x": 10, "y": 10, "width": 20, "height": 20,
+               "stroke": {"color": "#F8FAFC", "width": 3, "trimEnd": 0.3},
+               "animations": [{"property": "trimOffset", "keyframes": k(0.0, 0.9)}]}),
+    ));
+    layers.push(case(
+        "trimend",
+        45,
+        165,
+        json!({"id": "trimend-c", "type": "rect", "x": 5, "y": 5, "width": 30, "height": 30,
+               "stroke": {"color": "#F59E0B", "width": 2},
+               "animations": [{"property": "trimEnd", "keyframes": k(0.1, 1.0)}]}),
+    ));
+    // P2.3: a motion-blurred child that stops at t = 0.6 (frame 6). Frames 6
+    // and 7 have the same state at t, but frame 6's samples still move.
+    layers.push(case(
+        "mblur",
+        90,
+        165,
+        json!({"id": "mblur-c", "type": "rect", "y": 14, "width": 10, "height": 10, "color": "#38BDF8",
+               "motionBlur": {"samples": 8, "shutter": 1},
+               "animations": [{"property": "x", "keyframes": k(2.0, 25.0)}]}),
+    ));
     // The effect node's own opacity (static subtree, changing opacity).
     layers.push(json!({"id": "own", "type": "ellipse", "x": 5, "y": 92, "width": 20, "height": 20, "color": "#A855F7",
         "effects": [{"type": "blur", "sigma": 2}], "animations": [{"property": "opacity", "keyframes": k(1.0, 0.3)}]}));
-    let v = json!({"version": 1, "width": 140, "height": 120, "fps": 10, "duration": 1, "background": "#101010",
+    let v = json!({"version": 1, "width": 140, "height": 215, "fps": 10, "duration": 1, "background": "#101010",
                    "layers": layers});
     compile_composition(&v.to_string(), &std::env::temp_dir(), &Limits::default()).expect("valid")
 }

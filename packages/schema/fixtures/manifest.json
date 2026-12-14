@@ -131,6 +131,36 @@
    "rust": "valid"
   },
   {
+   "file": "valid/color-animation.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/trim-paths.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/motion-blur.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/video-layer.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/motion-path.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/particles.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
    "file": "invalid/audio-unknown-field.json",
    "schema": false,
    "rust": "parse",
@@ -635,6 +665,150 @@
    "path": "$.layers[0].animations[0].keyframes[0].value"
   },
   {
+   "file": "invalid/color-track-number-value.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].value"
+  },
+  {
+   "file": "invalid/color-track-bad-string.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].value"
+  },
+  {
+   "file": "invalid/x-track-color-value.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].value"
+  },
+  {
+   "file": "invalid/stop-color-leading-zero.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "invalid/cluster-color-track.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.animations[0].property"
+  },
+  {
+   "file": "invalid/trim-end-above-one.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].stroke.trimEnd"
+  },
+  {
+   "file": "invalid/trim-track-value-above-one.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[1].value"
+  },
+  {
+   "file": "invalid/trim-in-cluster.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.animations[0].property"
+  },
+  {
+   "file": "invalid/motion-blur-one-sample.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].motionBlur.samples"
+  },
+  {
+   "file": "invalid/motion-blur-too-many-samples.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].motionBlur.samples"
+  },
+  {
+   "file": "invalid/motion-blur-shutter-above-one.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].motionBlur.shutter"
+  },
+  {
+   "file": "invalid/motion-blur-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].motionBlur.angle"
+  },
+  {
+   "file": "invalid/video-missing-asset.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/video-source-start-negative.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].sourceStart"
+  },
+  {
+   "file": "invalid/loop-on-rect.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].loop"
+  },
+  {
+   "file": "invalid/video-asset-family.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.assets.clip.family"
+  },
+  {
+   "file": "invalid/motion-progress-above-one.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].motionPath.progress"
+  },
+  {
+   "file": "invalid/motion-path-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].motionPath.speed"
+  },
+  {
+   "file": "invalid/particles-count-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].particles.count"
+  },
+  {
+   "file": "invalid/particles-too-many.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].particles.count"
+  },
+  {
+   "file": "invalid/particles-missing.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/particles-no-colors.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].particles.colors"
+  },
+  {
+   "file": "invalid/particles-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].particles.mass"
+  },
+  {
+   "file": "invalid/particles-width.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].width"
+  },
+  {
    "file": "semantic/audio-start-at-end.json",
    "schema": true,
    "rust": "invalid",
@@ -915,6 +1089,78 @@
    "schema": true,
    "rust": "invalid",
    "path": "$.layers[0].mask.d"
+  },
+  {
+   "file": "semantic/color-track-on-gradient.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/stroke-color-without-stroke.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/stop-color-out-of-range.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/color-track-on-image.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/trim-without-stroke.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/trim-static-and-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].stroke.trimEnd"
+  },
+  {
+   "file": "semantic/video-uses-image-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].asset"
+  },
+  {
+   "file": "semantic/video-missing-file.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.clip.src"
+  },
+  {
+   "file": "semantic/motion-progress-without-path.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/motion-path-bad-d.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].motionPath.d"
+  },
+  {
+   "file": "semantic/motion-progress-static-and-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].motionPath.progress"
+  },
+  {
+   "file": "semantic/particles-lifetime-min-above-max.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].particles.lifetime"
   }
  ]
 }

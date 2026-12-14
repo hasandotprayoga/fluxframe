@@ -1,13 +1,13 @@
 //! Vector geometry, paints and prepared SVG documents for the Skia backend.
 
 use fluxframe_core::{
-    Affine, Fill, FillRule, PathCmd, Rgba8, Stroke, StrokeCap, StrokeJoin, SvgDoc, SvgGeometry,
-    SvgNode,
+    Affine, ColorProp, Fill, FillRule, PathCmd, Rgba8, Stroke, StrokeCap, StrokeJoin, SvgDoc,
+    SvgGeometry, SvgNode,
 };
 use skia_safe::{
     gradient::{interpolation, shaders, Colors, Gradient, Interpolation},
-    paint, Canvas, Color4f, ColorSpace, Matrix, Paint, Path, PathBuilder, PathFillType, RRect,
-    Rect, TileMode,
+    paint, trim_path_effect, Canvas, Color4f, ColorSpace, Matrix, Paint, Path, PathBuilder,
+    PathDirection, PathEffect, PathFillType, RRect, Rect, TileMode,
 };
 
 pub(crate) fn color4f(c: Rgba8) -> Color4f {
@@ -70,6 +70,23 @@ impl Geom<'_> {
     }
 
     fn draw(&self, canvas: &Canvas, paint: &Paint) {
+        if paint.path_effect().is_some() {
+            // Trimmed stroke: draw an explicit contour so the start point is
+            // ours, not Skia's per-shape default. Clockwise from the top-left
+            // corner (rect), the start of the top edge (rounded rect) or
+            // 12 o'clock (ellipse).
+            let path = match self {
+                Geom::Rect(r) => Path::rect(r, PathDirection::CW),
+                Geom::RRect(r) => Path::rrect_with_start_index(r, PathDirection::CW, 0),
+                Geom::Oval(r) => Path::oval_with_start_index(r, PathDirection::CW, 0),
+                Geom::Path(p) => {
+                    canvas.draw_path(p, paint);
+                    return;
+                }
+            };
+            canvas.draw_path(&path, paint);
+            return;
+        }
         match self {
             Geom::Rect(r) => {
                 canvas.draw_rect(r, paint);
@@ -87,9 +104,9 @@ impl Geom<'_> {
     }
 }
 
-fn gradient_colors(stops: &[fluxframe_core::GradientStop]) -> (Vec<Color4f>, Vec<f32>) {
+fn gradient_colors(stops: &[fluxframe_core::GradientStop], t: f64) -> (Vec<Color4f>, Vec<f32>) {
     (
-        stops.iter().map(|s| color4f(s.color)).collect(),
+        stops.iter().map(|s| color4f(s.color.sample(t))).collect(),
         stops.iter().map(|s| s.offset as f32).collect(),
     )
 }
@@ -103,17 +120,19 @@ fn interpolation() -> Interpolation {
     }
 }
 
-/// Fill paint with node opacity applied. `None` if Skia rejects the gradient.
-pub(crate) fn fill_paint(fill: &Fill, opacity: f32) -> Option<Paint> {
+/// Fill paint at time `t` with node opacity applied. `None` if Skia rejects
+/// the gradient.
+pub(crate) fn fill_paint(fill: &Fill, t: f64, opacity: f32) -> Option<Paint> {
     let mut p = Paint::default();
     p.set_anti_alias(true);
     match fill {
         Fill::Solid(c) => {
-            p.set_color4f(color4f(*c), None);
+            let c = c.sample(t);
+            p.set_color4f(color4f(c), None);
             p.set_alpha_f(f32::from(c.a) / 255.0 * opacity);
         }
         Fill::Linear { from, to, stops } => {
-            let (colors, pos) = gradient_colors(stops);
+            let (colors, pos) = gradient_colors(stops, t);
             let grad = Gradient::new(
                 Colors::new(&colors, Some(&pos), TileMode::Clamp, ColorSpace::new_srgb()),
                 interpolation(),
@@ -134,7 +153,7 @@ pub(crate) fn fill_paint(fill: &Fill, opacity: f32) -> Option<Paint> {
             radius,
             stops,
         } => {
-            let (colors, pos) = gradient_colors(stops);
+            let (colors, pos) = gradient_colors(stops, t);
             let grad = Gradient::new(
                 Colors::new(&colors, Some(&pos), TileMode::Clamp, ColorSpace::new_srgb()),
                 interpolation(),
@@ -184,14 +203,40 @@ pub(crate) fn stroke_paint(
 }
 
 pub(crate) fn layer_stroke_paint(s: &Stroke, t: f64, opacity: f32) -> Option<Paint> {
-    stroke_paint(
-        s.color,
+    let mut p = stroke_paint(
+        s.color.sample(t),
         s.width.sample(t) as f32,
         s.cap,
         s.join,
         s.miter_limit as f32,
         opacity,
-    )
+    )?;
+    if let Some(trim) = &s.trim {
+        let (from, length) = trim.segment(t);
+        if length <= 0.0 {
+            return None; // nothing visible (not even round caps)
+        }
+        if length < 1.0 {
+            p.set_path_effect(trim_effect(from, length)?);
+        }
+    }
+    Some(p)
+}
+
+/// Path effect keeping `length` of the path starting at `from` (fractions of
+/// the total length), wrapping past the end. `0 < length < 1`.
+fn trim_effect(from: f64, length: f64) -> Option<PathEffect> {
+    let to = from + length;
+    if to <= 1.0 {
+        trim_path_effect::new(from as f32, to as f32, trim_path_effect::Mode::Normal)
+    } else {
+        // Inverted keeps `from..1` then `0..to-1`, the wrapped segment.
+        trim_path_effect::new(
+            (to - 1.0) as f32,
+            from as f32,
+            trim_path_effect::Mode::Inverted,
+        )
+    }
 }
 
 /// Draw `path` with optional fill then stroke. With both paints and opacity
@@ -344,7 +389,7 @@ pub(crate) fn draw_svg_nodes(canvas: &Canvas, nodes: &[PreparedSvgNode]) {
                     canvas,
                     &Geom::Path(path),
                     *opacity,
-                    |o| fill.and_then(|c| fill_paint(&Fill::Solid(c), o)),
+                    |o| fill.and_then(|c| fill_paint(&Fill::Solid(ColorProp::Static(c)), 0.0, o)),
                     |o| {
                         stroke.as_ref().and_then(|s| {
                             stroke_paint(

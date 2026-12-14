@@ -1,0 +1,172 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "solid",
+   "type": "rect",
+   "width": 64,
+   "height": 40,
+   "color": "#7C3AED",
+   "x": 8,
+   "y": 8,
+   "animations": [
+    {
+     "property": "color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#E11D48",
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 1,
+       "value": "#38BDF8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ring",
+   "type": "ellipse",
+   "width": 64,
+   "height": 40,
+   "x": 88,
+   "y": 8,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 4
+   },
+   "animations": [
+    {
+     "property": "strokeColor",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#F59E0B"
+      },
+      {
+       "time": 0.8,
+       "value": "#22C55E40"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grad",
+   "type": "rect",
+   "width": 144,
+   "height": 24,
+   "x": 8,
+   "y": 56,
+   "fill": {
+    "type": "linear",
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     144,
+     0
+    ],
+    "stops": [
+     {
+      "offset": 0,
+      "color": "#000000"
+     },
+     {
+      "offset": 1,
+      "color": "#FFFFFF"
+     }
+    ]
+   },
+   "animations": [
+    {
+     "property": "stops[0].color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#7C3AED"
+      },
+      {
+       "time": 1,
+       "value": "#F59E0B"
+      }
+     ]
+    },
+    {
+     "property": "stops[1].color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#22C55E",
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.3,
+        "y1": 1.6,
+        "x2": 0.6,
+        "y2": 1
+       }
+      },
+      {
+       "time": 1,
+       "value": "#E11D48"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "label",
+   "type": "text",
+   "text": "Color",
+   "fontFamily": "Noto Sans",
+   "fontSize": 16,
+   "color": "#F8FAFC",
+   "y": 88,
+   "animations": [
+    {
+     "property": "color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#F8FAFC"
+      },
+      {
+       "time": 1,
+       "value": "#F59E0B80"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

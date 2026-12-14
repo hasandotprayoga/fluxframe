@@ -10,24 +10,33 @@ mod composite;
 mod error;
 pub mod helpers;
 mod limits;
+mod motion;
+mod particles;
 mod path_data;
 mod schema;
 mod svg;
 mod text;
 mod timeline;
 mod vector;
+pub mod video;
 
 pub use assets::{resolve_local_asset, AssetPathError};
-pub use color::{parse_color, Rgba8};
+pub use color::{parse_color, ColorProp, ColorTrack, Rgba8};
+pub use compile::VideoAsset;
 pub use compile::{
     compile_composition, load_composition, Anchor, AudioClip, CompiledScene, FitMode, FontAsset,
-    ImageAsset, Node, NodeKind, NodeState, Prop, SvgAsset, AUDIO_GAIN_DB,
+    ImageAsset, MotionBlur, Node, NodeKind, NodeState, Prop, SvgAsset, AUDIO_GAIN_DB,
+    MAX_MOTION_BLUR_SAMPLES,
 };
 pub use composite::{
     BlendMode, Effect, LocalPath, Mask, MAX_EFFECTS, MAX_SHADOW_OFFSET, MAX_SIGMA,
 };
 pub use error::{Issue, IssueKind, LoadError};
 pub use limits::{FrameSize, Limits, MAX_DIMENSION, MAX_PIXELS};
+pub use motion::{MotionPath, PathPoint};
+pub use particles::{
+    Particle, ParticleShape, ParticleSystem, Range, MAX_PARTICLES, MAX_PARTICLE_COLORS,
+};
 pub use path_data::{parse_path_data, PathCmd, PathDataError};
 pub use svg::{parse_svg, Affine, SvgDoc, SvgError, SvgGeometry, SvgLimits, SvgNode, SvgStroke};
 pub use text::{
@@ -35,4 +44,5 @@ pub use text::{
     MAX_CLUSTER_STAGGER, MAX_FALLBACK_FAMILIES,
 };
 pub use timeline::{frame_count, frame_time, snap_frames, Easing, Keyframe, Track};
-pub use vector::{Fill, FillRule, GradientStop, Stroke, StrokeCap, StrokeJoin};
+pub use vector::{Fill, FillRule, GradientStop, Stroke, StrokeCap, StrokeJoin, Trim};
+pub use video::{VideoError, VideoInfo, VideoSource, VideoSourceFactory};

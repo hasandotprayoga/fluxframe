@@ -1,5 +1,56 @@
 # FluxFrame progress
 
+## P2 — motion features (owner approved 2026-12-14: "oke kerjakan p2"; GPU/M5 excluded)
+Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur · P2.4 video layers · P2.5 path following + seeded particles.
+**All five sub-gates PASSED (2026-12-14).** Not committed yet (commits need the owner's OK). Remaining owner decisions: commit/push, `blurQuality` fast option, Linux goldens, license.
+
+### P2.5 — Path following + seeded particles — status: PASSED (2026-12-14)
+- `motionPath {d, progress, autoOrient}` + `motionProgress` track on any layer (core polyline, 32 pieces per curve); `particles` layer with a closed-form, counter-hashed (SplitMix64) particle model (ADR 0016).
+- Fixtures: `motion-path` and `particles` (with motion blur) goldens, checked visually: arrow follows and orients along the arc; dot at progress 0.5 at the apex; group + child offsets; fountain with gravity; spinning square burst fading out. Also 8 invalid and 4 semantic fixtures; 199 total, parity passes.
+- Tests: path geometry (lengths, jumps, angles, closed square, quarter circle < 0.1% length error, degenerate); particle generator pinned + uniformity; candidate window = full scan; closed-form fade and order independence; SDK builders validated by the Rust CLI.
+- Timing (1080p60 3 s, 2 trials): 1k particles w1 1.17–1.22 s / w4 1.11–1.18 s; 10k particles w1 1.95–2.00 s / w4 1.74–1.80 s.
+- Evidence: fmt, clippy `-D warnings` clean; `cargo test` 133 passed / 0 failed; SDK typecheck + 7/7; `scripts/acceptance.sh` PASSED; existing goldens byte-identical.
+- Limits: no collisions/attractors/trails/sprites; the generator and slot formula are a versioned contract.
+
+### P2.4 — Video layers — status: PASSED (2026-12-14)
+- `video` asset + layer (`sourceStart`, `loop`, `fit`); core `VideoSource` trait and pure `VideoInfo::frame_index`; FFmpeg probe (`-count_frames`, demuxer allowlist mov/matroska/avi, `file:` only) and forward-only RGBA decoder in the encoder crate; one shared decoder per asset with a frame ring; CLI `validate`/`frame` gained `--ffprobe-path`/`--ffmpeg-path` (ADR 0015).
+- Fixtures: `video-layer` (AVI written by `generate.py`; plain, late start, loop wrap, hold; 3 goldens checked against the expected source indices), 4 invalid, 2 semantic; the old `unknown-asset-type` fixture used `"video"` as its unknown example and now uses `"model3d"`. 185 fixtures, parity passes.
+- Tests: frame-index unit test; decoder test (forward, repeat, restart, clamp → same bytes for the same index); shared-ring test (out-of-order, jump, restart, clamp vs a direct decoder); CLI H.264 mapping + w1/w3 byte-identical + broken asset exit 3.
+- Bug found by the tests: after a buffer swap the decoder read into an empty buffer (`read_exact` of 0 bytes); fixed by resizing per frame and covered by the decoder test.
+- Timing (M2, 5 s 1080p30 H.264 full-frame + rect, 3 interleaved trials): no video w1 1.28–1.31 s / w4 1.20 s; per-worker decoders w1 2.39–2.44 s / w4 2.58–2.61 s; shared decoders w1 2.43–2.46 s / w4 1.94 s, w1 and w4 byte-identical.
+- Evidence: fmt, clippy `-D warnings` clean; `cargo test` 127 passed / 0 failed; SDK typecheck + 6/6; `scripts/acceptance.sh` PASSED; existing goldens byte-identical.
+- Limits: YUV→RGB conversion is FFmpeg's (golden uses RGB AVI); VFR treated as CFR; video audio ignored; probe decodes the file once.
+
+### P2.3 — Motion blur — status: PASSED (2026-12-14)
+- Per-layer `motionBlur {samples 2..32, shutter 0..1 frames}`; centered slot sampling, F16 accumulation with Plus at 1/N; same-signature shortcut; nested blur ignored (ADR 0014).
+- Fixtures: 1 valid (`motion-blur`: moving rect, 720°/s star with 16 samples, static ellipse, blurred group with nested blurred child; 3 goldens), 4 invalid; 178 total, parity passes.
+- Tests (`crates/renderer/tests/motion_blur.rs`):
+  - a static layer with blur is byte-identical to no blur;
+  - a moving square keeps its ink (< 1% difference);
+  - the streak is 76–81 px for 60 px of exposure travel (31/32 slot span plus the 20 px square), centered within 1 px on the sharp position;
+  - shutter 0 equals no blur;
+  - frames are identical in forward and reverse render order.
+
+  Cache test: a blurred child stops moving at frame 6. Mutation check: with hashing only at `t`, the test fails; restored, it passes.
+- Timing (M2, w1, end-to-end incl. encode, 20 moving rounded rects 1080p60 3 s, 3 interleaved trials): none 1.14/1.14/1.20 s, 8 samples 1.38/1.38/1.49 s, 16 samples + shutter 1 1.68/1.67/1.74 s. The very first run (cold) was 3.49 s and is excluded as warm-up.
+- Evidence: fmt and clippy `-D warnings` clean; `cargo test` 121 passed / 0 failed; SDK typecheck + 6/6; `scripts/acceptance.sh` PASSED; existing goldens byte-identical.
+
+### P2.2 — Stroke trim — status: PASSED (2026-12-14)
+- `stroke.trimStart` / `trimEnd` / `trimOffset`, static or animated; Skia `trim_path_effect` (Normal, Inverted for wrap); explicit clockwise contours for rect/rrect/ellipse (ADR 0013).
+- Fixtures: 1 valid (`trim-paths`: draw-on wave, wrapping spinner, static half rect, wrapped rounded rect, two-contour path; 3 goldens checked visually against expected segments), 3 invalid, 2 semantic; 173 total, parity passes.
+- Tests: `Trim::segment` unit test (clamp, wrap both directions, empty, `from < 1`); cache test gains trimOffset/trimEnd cases inside an effect subtree; mutation check (trim hashing disabled → cache test fails; restored → passes). SDK: `Property` and `Stroke` types + test.
+- Evidence: fmt and clippy `-D warnings` clean; `cargo test` 118 passed / 0 failed; SDK 6/6 + typecheck; `scripts/acceptance.sh` PASSED; existing goldens byte-identical.
+- Limit: trim measures path length with Skia's contour measure; no compatibility with other tools is claimed.
+
+### P2.1 — Color and gradient animation — status: PASSED (2026-12-14)
+- Properties `color`, `strokeColor`, `stops[i].color` with `#RRGGBB[AA]` keyframes; unpremultiplied sRGB channel interpolation, clamped (ADR 0012).
+- Core: `ColorTrack`/`ColorProp`; `compile_tracks` type-checks values per property and enforces applicability (solid fill or text, stroke present, stop index in range, not in clusters).
+- Renderer samples paints at `t`; the raster-cache signature hashes animated sampled colors.
+- Schema: keyframe `value` is `number | string`, constrained per property. Fixtures: 1 valid (`color-animation`, 3 goldens), 5 invalid, 4 semantic; 167 fixtures in total, parity test passes.
+- SDK: `colorTrack()` + `bad_color`.
+- Evidence (this machine): `cargo fmt`, `cargo clippy --workspace --all-targets -D warnings` clean; `cargo test` 117 passed / 0 failed; SDK `npm test` 5/5 and `tsc --noEmit` OK; `scripts/acceptance.sh` PASSED. All existing goldens byte-identical. Cache test extended with fill, stroke and stop color cases inside an effect subtree; with color hashing disabled it fails (mutation check), restored it passes.
+- Deviation/limit: interpolation is not perceptual (no OKLab); documented in ADR 0012.
+
 ## Competitor benchmark (matched, owner request 2026-12-14) — `benchmarks/results/competitors-20261214-124711`
 
 Setup: Apple M2 (4P+4E, 16 GB), macOS 27.2.1, **on battery 73% → 64%, low power mode off**, FFmpeg 9.0.2, Node 24.18.1. Remotion 4.0.549, HyperFrames 0.10.43, FluxFrame (this build). Scenes are generated from the same JSON (`benchmarks/competitors/README.md`). Encoding is matched: x264 `faster`, CRF 20, yuv420p, BT.709, 1080x1920 @ 60 fps. 1 warm-up + 3 trials, tools interleaved per trial. Wall time and peak RSS are taken over the whole process tree. All outputs were checked: exact frame count, duration and dimensions for every tool and trial.

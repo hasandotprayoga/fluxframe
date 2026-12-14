@@ -5,7 +5,7 @@
 use serde_json::Value;
 
 use super::*;
-use crate::schema::KeyframeDef;
+use crate::schema::{KeyValueDef, KeyframeDef};
 
 const CASES: &str = include_str!("../../../../packages/schema/fixtures/helpers/cases.json");
 
@@ -14,7 +14,10 @@ fn kfs(v: &Value) -> Vec<Keyframe> {
     defs.into_iter()
         .map(|k| Keyframe {
             time: k.time,
-            value: k.value,
+            value: match k.value {
+                KeyValueDef::Number(v) => v,
+                KeyValueDef::Color(c) => panic!("helper fixtures are numeric, got {c:?}"),
+            },
             easing: k.easing.map(|e| e.to_easing()).unwrap_or_default(),
         })
         .collect()

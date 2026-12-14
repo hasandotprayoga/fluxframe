@@ -1,0 +1,48 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "r",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "fill": {
+    "type": "linear",
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     20,
+     0
+    ],
+    "stops": [
+     {
+      "offset": 0,
+      "color": "#000000"
+     },
+     {
+      "offset": 1,
+      "color": "#FFFFFF"
+     }
+    ]
+   },
+   "animations": [
+    {
+     "property": "color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#FFFFFF"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,15 +1,16 @@
 //! M3: workers 1 vs N give identical pre-encode pixels in frame order; the
 //! in-flight window is bounded; sink errors and cancellation stop promptly.
 
+mod common;
+
 use std::{
     path::PathBuf,
     sync::atomic::{AtomicBool, Ordering},
 };
 
 use fluxframe_core::{load_composition, CompiledScene, Limits};
-use fluxframe_renderer::{
-    parallel::{render_ordered, ParallelConfig, PipelineError},
-    SkiaCpuRenderer,
+use fluxframe_renderer::parallel::{
+    render_ordered, render_ordered_with_videos, ParallelConfig, PipelineError,
 };
 
 fn fixture(name: &str) -> PathBuf {
@@ -32,7 +33,7 @@ fn hash(b: &[u8]) -> u64 {
 }
 
 fn serial(scene: &CompiledScene) -> Vec<u64> {
-    let mut r = SkiaCpuRenderer::new(scene.clone(), &Limits::default()).expect("renderer");
+    let mut r = common::renderer(scene.clone(), &Limits::default());
     let mut buf = vec![0u8; scene.size.rgba_byte_len()];
     (0..scene.frame_count)
         .map(|i| {
@@ -50,11 +51,19 @@ fn parallel(scene: &CompiledScene, workers: u32, in_flight: usize) -> (Vec<u64>,
         workers,
         max_in_flight: in_flight,
     };
-    let stats = render_ordered::<()>(scene, &Limits::default(), cfg, &cancel, |i, b| {
-        order.push(i);
-        hashes.push(hash(b));
-        Ok(())
-    })
+    let videos = common::video_factory(scene);
+    let stats = render_ordered_with_videos::<()>(
+        scene,
+        &Limits::default(),
+        cfg,
+        videos.as_deref(),
+        &cancel,
+        |i, b| {
+            order.push(i);
+            hashes.push(hash(b));
+            Ok(())
+        },
+    )
     .expect("pipeline");
     assert_eq!(
         order,

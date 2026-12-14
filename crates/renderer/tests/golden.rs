@@ -6,10 +6,12 @@
 //! build on the same platform. Regenerate (after reviewing the change!) with:
 //!   FLUXFRAME_UPDATE_GOLDEN=1 cargo test -p fluxframe-renderer --test golden
 
+mod common;
+
 use std::path::{Path, PathBuf};
 
 use fluxframe_core::{load_composition, Limits};
-use fluxframe_renderer::{encode_png, SkiaCpuRenderer};
+use fluxframe_renderer::encode_png;
 use skia_safe::{images, AlphaType, ColorType, Data, ImageInfo};
 
 fn fixtures() -> PathBuf {
@@ -82,7 +84,7 @@ fn golden_frames_match() {
         let scene = load_composition(&fixture, &Limits::default()).expect("valid fixture");
         let size = scene.size;
         let n = scene.frame_count;
-        let mut r = SkiaCpuRenderer::new(scene, &Limits::default()).expect("renderer");
+        let mut r = common::renderer(scene, &Limits::default());
         let mut frames = vec![0, n / 2, n - 1];
         frames.dedup();
         for f in frames {
@@ -141,8 +143,8 @@ fn every_valid_fixture_supports_random_access() {
         let scene = load_composition(&fixture, &Limits::default()).expect("valid fixture");
         let n = scene.frame_count;
         let len = scene.size.rgba_byte_len();
-        let mut seq_r = SkiaCpuRenderer::new(scene.clone(), &Limits::default()).expect("renderer");
-        let mut rnd_r = SkiaCpuRenderer::new(scene, &Limits::default()).expect("renderer");
+        let mut seq_r = common::renderer(scene.clone(), &Limits::default());
+        let mut rnd_r = common::renderer(scene, &Limits::default());
         let mut seq = Vec::with_capacity(n as usize);
         for i in 0..n {
             let mut b = vec![0u8; len];

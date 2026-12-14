@@ -49,7 +49,7 @@ const kf = (time: number, value: number, easing: Easing): Keyframe =>
 export type HelperErrorCode =
   | "empty_clip" | "clip_must_start_at_zero" | "not_increasing" | "discontinuity"
   | "not_loop_closed" | "spring_not_reversible" | "bad_count" | "bad_time"
-  | "zero_duration" | "too_many_keyframes" | "duplicate_property";
+  | "zero_duration" | "too_many_keyframes" | "duplicate_property" | "bad_color";
 
 export class HelperError extends Error {
   readonly code: HelperErrorCode;
@@ -206,6 +206,7 @@ export function parallel(tracks: ReadonlyArray<readonly [string, Keyframe[]]>): 
 
 export type Property =
   | "x" | "y" | "scale" | "scaleX" | "scaleY" | "rotation" | "opacity" | "cornerRadius" | "strokeWidth"
+  | "trimStart" | "trimEnd" | "trimOffset" | "motionProgress"
   | `effects[${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}].sigma`;
 
 export interface Track { property: Property; keyframes: Keyframe[] }
@@ -215,6 +216,22 @@ export const track = (property: Property, keyframes: Keyframe[] | Clip, offset =
   keyframes: keyframes instanceof Clip ? keyframes.at(offset) : keyframes,
 });
 
+/** Color properties (P2.1): `color` (solid fill or text), `strokeColor`,
+ * and `stops[i].color` of a gradient fill (i in 0..63). Values are
+ * `#RRGGBB` or `#RRGGBBAA`; channels interpolate in unpremultiplied sRGB. */
+export type ColorProperty = "color" | "strokeColor" | `stops[${number}].color`;
+export interface ColorKeyframe { time: number; value: string; easing?: Easing }
+export interface ColorTrack { property: ColorProperty; keyframes: ColorKeyframe[] }
+
+const COLOR = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+
+export const colorTrack = (property: ColorProperty, keyframes: ColorKeyframe[]): ColorTrack => {
+  for (const k of keyframes) {
+    if (!COLOR.test(k.value)) throw new HelperError("bad_color", `invalid color ${JSON.stringify(k.value)}; expected #RRGGBB or #RRGGBBAA`);
+  }
+  return { property, keyframes };
+};
+
 export interface GradientStop { offset: number; color: string }
 export type Fill =
   | { type: "solid"; color: string }
@@ -223,6 +240,8 @@ export type Fill =
 export interface Stroke {
   color: string; width?: number; cap?: "butt" | "round" | "square";
   join?: "miter" | "round" | "bevel"; miterLimit?: number;
+  /** Stroke trim (P2.2), fractions of the path length; trims the stroke only. */
+  trimStart?: number; trimEnd?: number; trimOffset?: number;
 }
 export type Effect =
   | { type: "blur"; sigma?: number }
@@ -231,7 +250,11 @@ export type BlendMode = "normal" | "multiply" | "screen" | "add";
 
 export interface Common {
   x?: number; y?: number; scale?: number; scaleX?: number; scaleY?: number; rotation?: number; opacity?: number;
-  start?: number; end?: number; animations?: Track[]; effects?: Effect[]; blendMode?: BlendMode;
+  start?: number; end?: number; animations?: Array<Track | ColorTrack>; effects?: Effect[]; blendMode?: BlendMode;
+  /** P2.3: average of `samples` (2..32, default 8) draws over a shutter of `shutter` frames (0..1, default 0.5), centered on the frame time. */
+  motionBlur?: { samples?: number; shutter?: number };
+  /** P2.5: position = (x, y) + point at `progress` (0..1 of the length) on `d`; animate with track("motionProgress", …). */
+  motionPath?: { d: string; progress?: number; autoOrient?: boolean };
 }
 export interface Paint { color?: string; fill?: Fill; stroke?: Stroke }
 type Anchor = { anchor?: "top-left" | "center" };
@@ -245,6 +268,19 @@ export interface ImageLayer extends Common, Anchor {
 export interface SvgLayer extends Common, Anchor {
   id: string; type: "svg"; asset: string; width: number; height: number; fit?: "contain" | "cover" | "stretch";
 }
+/** P2.4: frames of a local video asset; source time = sourceStart + (t - start). */
+export interface VideoLayer extends Common, Anchor {
+  id: string; type: "video"; asset: string; width: number; height: number; fit?: "contain" | "cover" | "stretch";
+  sourceStart?: number; loop?: boolean;
+}
+/** P2.5: seeded closed-form particles; ranges are [min, max]. */
+export interface Particles {
+  count: number; seed?: number; emitter?: { x?: number; y?: number; width?: number; height?: number };
+  emitStart?: number; emitDuration?: number; lifetime?: [number, number]; speed?: [number, number];
+  direction?: [number, number]; gravity?: [number, number]; size?: [number, number]; spin?: [number, number];
+  colors?: string[]; shape?: "circle" | "square"; fadeOut?: number;
+}
+export interface ParticlesLayer extends Common { id: string; type: "particles"; particles: Particles }
 export interface ClusterAnimation { stagger?: number; animations: Track[] }
 export interface TextLayer extends Common, Anchor {
   id: string; type: "text"; text: string; fontFamily: string; fontSize: number; color: string;
@@ -255,13 +291,15 @@ export interface PathShape { d: string; fillRule?: "nonzero" | "evenodd" }
 export interface GroupLayer extends Common {
   id: string; type: "group"; children: Layer[]; clipPath?: PathShape; mask?: PathShape & { opacity?: number };
 }
-export type Layer = RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | TextLayer | GroupLayer;
+export type Layer =
+  | RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | VideoLayer | TextLayer | GroupLayer | ParticlesLayer;
 
 export type Asset =
   | { type: "image"; src: string }
   | { type: "svg"; src: string }
   | { type: "font"; src: string; family: string }
-  | { type: "audio"; src: string };
+  | { type: "audio"; src: string }
+  | { type: "video"; src: string };
 
 export interface AudioTrack { asset: string; start?: number; trimStart?: number; duration?: number; gainDb?: number }
 
@@ -277,6 +315,8 @@ export const ellipse = (id: string, p: Props<EllipseLayer>): EllipseLayer => ({ 
 export const path = (id: string, p: Props<PathLayer>): PathLayer => ({ id, type: "path", ...p });
 export const image = (id: string, p: Props<ImageLayer>): ImageLayer => ({ id, type: "image", ...p });
 export const svg = (id: string, p: Props<SvgLayer>): SvgLayer => ({ id, type: "svg", ...p });
+export const video = (id: string, p: Props<VideoLayer>): VideoLayer => ({ id, type: "video", ...p });
+export const particles = (id: string, p: Props<ParticlesLayer>): ParticlesLayer => ({ id, type: "particles", ...p });
 export const text = (id: string, p: Props<TextLayer>): TextLayer => ({ id, type: "text", ...p });
 export const group = (id: string, children: Layer[], p: Omit<Props<GroupLayer>, "children"> = {}): GroupLayer =>
   ({ id, type: "group", ...p, children });

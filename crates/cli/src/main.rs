@@ -15,14 +15,17 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use fluxframe_core::{load_composition, CompiledScene, Limits, LoadError};
+use fluxframe_core::{
+    load_composition, CompiledScene, Limits, LoadError, VideoSource, VideoSourceFactory,
+};
 use fluxframe_encoder::{
-    probe, probe_audio_asset, probe_audio_stream, verify, verify_audio, AudioInput, AudioPlan,
-    EncodeError, EncoderConfig, FfmpegEncoder, ProbeInfo,
+    probe, probe_audio_asset, probe_audio_stream, verify, verify_audio,
+    video::{probe_video, SharedVideoDecoders},
+    AudioInput, AudioPlan, EncodeError, EncoderConfig, FfmpegEncoder, ProbeInfo,
 };
 use fluxframe_renderer::{
     encode_png,
-    parallel::{render_ordered, ParallelConfig, PipelineError, MAX_WORKERS},
+    parallel::{render_ordered_with_videos, ParallelConfig, PipelineError, MAX_WORKERS},
     RenderError, SetupError, SkiaCpuRenderer,
 };
 use output::{check_writable, TempOutput};
@@ -49,7 +52,12 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Validate a composition, including assets and fonts.
-    Validate { composition: PathBuf },
+    Validate {
+        composition: PathBuf,
+        /// Used only to probe video assets.
+        #[arg(long, default_value = "ffprobe")]
+        ffprobe_path: PathBuf,
+    },
     /// Render a single frame to PNG.
     Frame {
         composition: PathBuf,
@@ -61,8 +69,14 @@ enum Command {
         /// Replace an existing output file.
         #[arg(long)]
         force: bool,
+        /// Used only to decode video layers.
+        #[arg(long, default_value = "ffmpeg")]
+        ffmpeg_path: PathBuf,
+        /// Used only to probe video assets.
+        #[arg(long, default_value = "ffprobe")]
+        ffprobe_path: PathBuf,
     },
-    /// Render a silent H.264 MP4.
+    /// Render an H.264 MP4 (with AAC audio if the composition has audio).
     Render {
         composition: PathBuf,
         #[arg(short, long)]
@@ -107,6 +121,8 @@ enum CliError {
     Output(String),
     #[error("audio asset error: {0}")]
     AudioAsset(String),
+    #[error("video asset error: {0}")]
+    VideoAsset(String),
     #[error("interrupted; partial output removed")]
     Interrupted,
 }
@@ -116,7 +132,7 @@ impl CliError {
         match self {
             CliError::Output(_) => 1,
             CliError::Invalid(_) => 2,
-            CliError::AudioAsset(_) => 3,
+            CliError::AudioAsset(_) | CliError::VideoAsset(_) => 3,
             CliError::Load(e) if e.is_asset_error() => 3,
             CliError::Load(LoadError::Io { .. } | LoadError::TooLarge { .. }) => 2,
             CliError::Load(_) => 2,
@@ -146,13 +162,28 @@ fn main() -> ExitCode {
         eprintln!("warning: cannot install SIGINT handler: {e}");
     }
     let result = match cli.command {
-        Command::Validate { composition } => validate(&composition),
+        Command::Validate {
+            composition,
+            ffprobe_path,
+        } => validate(&composition, &ffprobe_path),
         Command::Frame {
             composition,
             frame,
             output,
             force,
-        } => render_png(&composition, frame, &output, force),
+            ffmpeg_path,
+            ffprobe_path,
+        } => render_png(
+            &composition,
+            frame,
+            &output,
+            force,
+            &Tools {
+                ffmpeg: ffmpeg_path,
+                ffprobe: ffprobe_path,
+                workers: 1,
+            },
+        ),
         Command::Render {
             composition,
             output,
@@ -191,22 +222,72 @@ fn main() -> ExitCode {
     }
 }
 
-fn load(
-    composition: &Path,
-    limits: &Limits,
-) -> Result<(SkiaCpuRenderer, Duration, Duration), CliError> {
+/// External tools for video assets.
+struct Tools {
+    ffmpeg: PathBuf,
+    ffprobe: PathBuf,
+    /// Render threads sharing the video decoders (sizes the frame ring).
+    workers: u32,
+}
+
+/// Probe the scene's video assets and return a per-thread decoder factory
+/// (`None` without video layers). Probe failures are asset errors (exit 3).
+fn video_factory(
+    scene: &CompiledScene,
+    tools: &Tools,
+) -> Result<Option<Box<VideoSourceFactory>>, CliError> {
+    if scene.videos.is_empty() {
+        return Ok(None);
+    }
+    let mut assets = Vec::with_capacity(scene.videos.len());
+    for v in &scene.videos {
+        let info = probe_video(&tools.ffprobe, &v.path).map_err(|e| match e {
+            EncodeError::Probe(msg) => {
+                CliError::VideoAsset(format!("$.assets.{}: {msg} ({})", v.id, v.path.display()))
+            }
+            other => other.into(),
+        })?;
+        assets.push((v.id.clone(), v.path.clone(), info));
+    }
+    // Frames in flight are at most 2 x workers (ParallelConfig); 2 more
+    // cover motion-blur samples around a frame.
+    let ring = 2 * tools.workers as usize + 2;
+    let shared = SharedVideoDecoders::new(&tools.ffmpeg, &assets, ring);
+    Ok(Some(Box::new(move || {
+        Ok(Box::new(shared.handle()) as Box<dyn VideoSource>)
+    })))
+}
+
+type Loaded = (
+    SkiaCpuRenderer,
+    Option<Box<VideoSourceFactory>>,
+    Duration,
+    Duration,
+);
+
+fn load(composition: &Path, limits: &Limits, tools: &Tools) -> Result<Loaded, CliError> {
     let t0 = Instant::now();
     let scene = load_composition(composition, limits)?;
     let t1 = Instant::now();
-    let renderer = SkiaCpuRenderer::new(scene, limits)?;
-    Ok((renderer, t1 - t0, t1.elapsed()))
+    let factory = video_factory(&scene, tools)?;
+    let source = match &factory {
+        Some(f) => Some(f().map_err(|e| CliError::VideoAsset(e.to_string()))?),
+        None => None,
+    };
+    let renderer = SkiaCpuRenderer::with_videos(scene, limits, source)?;
+    Ok((renderer, factory, t1 - t0, t1.elapsed()))
 }
 
-fn validate(composition: &Path) -> Result<(), CliError> {
-    let (r, _, _) = load(composition, &Limits::default())?;
+fn validate(composition: &Path, ffprobe: &Path) -> Result<(), CliError> {
+    let tools = Tools {
+        ffmpeg: PathBuf::from("ffmpeg"),
+        ffprobe: ffprobe.to_owned(),
+        workers: 1,
+    };
+    let (r, _, _, _) = load(composition, &Limits::default(), &tools)?;
     let s = r.scene();
     println!(
-        "valid: {}x{} @ {} fps, duration {} s, {} frames, {} top-level layers ({} total), {} images, {} fonts, {} svgs",
+        "valid: {}x{} @ {} fps, duration {} s, {} frames, {} top-level layers ({} total), {} images, {} fonts, {} svgs, {} videos",
         s.size.width(),
         s.size.height(),
         s.fps,
@@ -216,14 +297,21 @@ fn validate(composition: &Path) -> Result<(), CliError> {
         s.node_count,
         s.images.len(),
         s.fonts.len(),
-        s.svgs.len()
+        s.svgs.len(),
+        s.videos.len()
     );
     Ok(())
 }
 
-fn render_png(composition: &Path, frame: u32, output: &Path, force: bool) -> Result<(), CliError> {
+fn render_png(
+    composition: &Path,
+    frame: u32,
+    output: &Path,
+    force: bool,
+    tools: &Tools,
+) -> Result<(), CliError> {
     check_writable(output, force)?;
-    let (mut r, _, _) = load(composition, &Limits::default())?;
+    let (mut r, _, _, _) = load(composition, &Limits::default(), tools)?;
     let n = r.scene().frame_count;
     if frame >= n {
         return Err(CliError::Invalid(format!(
@@ -414,7 +502,12 @@ fn render_mp4(
         check_writable(p, o.force)?;
     }
     let limits = Limits::default();
-    let (mut renderer, parse_t, setup_t) = load(composition, &limits)?;
+    let tools = Tools {
+        ffmpeg: o.ffmpeg_path.clone(),
+        ffprobe: o.ffprobe_path.clone(),
+        workers: o.workers,
+    };
+    let (mut renderer, videos, parse_t, setup_t) = load(composition, &limits, &tools)?;
     let scene: CompiledScene = renderer.scene().clone();
     let (w, h) = (scene.size.width(), scene.size.height());
     let audio = audio_plan(&scene, &o.ffprobe_path)?;
@@ -477,14 +570,21 @@ fn render_mp4(
         let tp = Instant::now();
         let mut last_progress = Instant::now();
         let total_frames = scene.frame_count;
-        let res = render_ordered(&scene, &limits, cfg, &INTERRUPTED, |i, buf| {
-            encoder.write_frame(i, buf)?;
-            if last_progress.elapsed() >= Duration::from_secs(1) {
-                eprintln!("progress: {}/{} frames written", i + 1, total_frames);
-                last_progress = Instant::now();
-            }
-            Ok::<(), EncodeError>(())
-        });
+        let res = render_ordered_with_videos(
+            &scene,
+            &limits,
+            cfg,
+            videos.as_deref(),
+            &INTERRUPTED,
+            |i, buf| {
+                encoder.write_frame(i, buf)?;
+                if last_progress.elapsed() >= Duration::from_secs(1) {
+                    eprintln!("progress: {}/{} frames written", i + 1, total_frames);
+                    last_progress = Instant::now();
+                }
+                Ok::<(), EncodeError>(())
+            },
+        );
         pipeline_wall = tp.elapsed();
         match res {
             Ok(ps) => {

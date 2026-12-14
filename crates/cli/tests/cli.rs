@@ -607,3 +607,94 @@ fn audio_errors_are_reported_without_artifacts() {
     assert_dir_contents(&dir, &["audio.json", "burst.wav", "long.wav"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ---------------------------------------------------------------- video layers (P2.4)
+
+/// RGBA pixels of a PNG, decoded by FFmpeg.
+fn png_rgba(path: &Path) -> Vec<u8> {
+    let o = Command::new("ffmpeg")
+        .args(["-v", "error", "-i"])
+        .arg(path)
+        .args(["-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+        .output()
+        .expect("ffmpeg");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    o.stdout
+}
+
+/// H.264 (yuv420p, B-frames, short GOP) made from the AVI fixture: frame i
+/// has green ≈ 40 + 16 i and a white block at source x = 2 i.
+fn h264_clip(dir: &Path) -> PathBuf {
+    let avi = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packages/schema/fixtures/valid/assets/clip.avi");
+    let mp4 = dir.join("clip.mp4");
+    let o = Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-i"])
+        .arg(&avi)
+        .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "4"])
+        .args(["-g", "4", "-bf", "2"])
+        .arg(&mp4)
+        .output()
+        .expect("ffmpeg");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    mp4
+}
+
+#[test]
+fn video_layer_from_h264_maps_frames_and_is_worker_independent() {
+    let dir = tempdir("video");
+    h264_clip(&dir);
+    let comp = dir.join("comp.json");
+    let doc = serde_json::json!({"version": 1, "width": 320, "height": 240, "fps": 30, "duration": 1,
+        "background": "#000000",
+        "assets": {"clip": {"type": "video", "src": "clip.mp4"}},
+        "layers": [{"id": "v", "type": "video", "asset": "clip", "width": 320, "height": 240, "fit": "stretch"}]});
+    std::fs::write(&comp, doc.to_string()).expect("write");
+    let o = run(args!["validate", &comp]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("1 videos"));
+
+    // Frame 15 = 0.5 s → source frame floor(0.5 × 12) = 6: block at source
+    // x 12..18 → output x 120..180, rows 90..150; green ≈ 40 + 96.
+    let png = dir.join("f15.png");
+    let o = run(args!["frame", &comp, "--frame", "15", "-o", &png]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let px = png_rgba(&png);
+    let at = |x: usize, y: usize| &px[(y * 320 + x) * 4..(y * 320 + x) * 4 + 4];
+    assert!(
+        at(150, 120).iter().take(3).all(|&c| c > 225),
+        "block: {:?}",
+        at(150, 120)
+    );
+    assert!(
+        at(100, 120)[0] < 200,
+        "left of the block: {:?}",
+        at(100, 120)
+    );
+    let g = i32::from(at(50, 205)[1]);
+    assert!((g - 136).abs() <= 8, "green {g} for source frame 6");
+
+    let mut mp4s = Vec::new();
+    for w in ["1", "3"] {
+        let out = dir.join(format!("w{w}.mp4"));
+        let o = run(args!["render", &comp, "-o", &out, "--workers", w]);
+        assert_eq!(code(&o), 0, "{}", stderr(&o));
+        mp4s.push(std::fs::read(&out).expect("mp4"));
+    }
+    assert!(mp4s[0] == mp4s[1], "workers=3 MP4 differs from workers=1");
+}
+
+#[test]
+fn broken_video_asset_is_an_asset_error() {
+    let dir = tempdir("video-broken");
+    std::fs::write(dir.join("fake.mp4"), b"not a video").expect("write");
+    let comp = dir.join("comp.json");
+    let doc = serde_json::json!({"version": 1, "width": 32, "height": 32, "fps": 30, "duration": 1,
+        "background": "#000000",
+        "assets": {"clip": {"type": "video", "src": "fake.mp4"}},
+        "layers": [{"id": "v", "type": "video", "asset": "clip", "width": 32, "height": 32}]});
+    std::fs::write(&comp, doc.to_string()).expect("write");
+    let o = run(args!["validate", &comp]);
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    assert!(stderr(&o).contains("$.assets.clip"), "{}", stderr(&o));
+}
