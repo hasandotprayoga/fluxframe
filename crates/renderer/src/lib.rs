@@ -666,6 +666,12 @@ fn node_matrix(node: &Node, st: &fluxframe_core::NodeState, res: &Resources) -> 
     if st.rotation_y != 0.0 {
         let (sin, cos) = st.rotation_y.to_radians().sin_cos();
         let d = st.perspective.max(1.0);
+        // The hinge is the vertical axis through the anchor, but the viewer
+        // looks at the layer's vertical center: both horizontal edges
+        // converge, whatever the anchor (a top-left anchored door narrows at
+        // the top and the bottom alike).
+        let cy = (by + h / 2.0 - ay) * st.scale_y as f32;
+        m.pre_translate((0.0, cy));
         m.pre_concat(&Matrix::new_all(
             cos as f32,
             0.0,
@@ -677,6 +683,7 @@ fn node_matrix(node: &Node, st: &fluxframe_core::NodeState, res: &Resources) -> 
             0.0,
             1.0,
         ));
+        m.pre_translate((0.0, -cy));
     }
     m.pre_scale((st.scale_x as f32, st.scale_y as f32), None);
     m.pre_translate((-ax, -ay));

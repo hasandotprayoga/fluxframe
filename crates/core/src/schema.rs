@@ -27,7 +27,19 @@ pub(crate) struct Composition {
     pub symbols: BTreeMap<String, LayerDef>,
     #[serde(default)]
     pub audio: Vec<AudioTrackDef>,
+    /// Loudness normalization of the audio mix.
+    pub loudness: Option<LoudnessDef>,
     pub layers: Vec<LayerDef>,
+}
+
+/// Target loudness for the mixed audio (one linear gain for the whole mix).
+#[derive(Debug, Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct LoudnessDef {
+    /// Integrated loudness target in LUFS.
+    pub target: f64,
+    /// True-peak ceiling in dBTP (default -1).
+    pub true_peak: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Default, Clone, Copy)]

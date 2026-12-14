@@ -387,6 +387,24 @@ pub const MAX_LETTER_SPACING: f64 = 1000.0;
 /// Gain range for audio tracks (dB).
 pub const AUDIO_GAIN_DB: (f64, f64) = (-60.0, 24.0);
 
+/// Accepted integrated loudness targets (LUFS).
+pub const LOUDNESS_TARGET: (f64, f64) = (-70.0, -5.0);
+/// Accepted true-peak ceilings (dBTP).
+pub const LOUDNESS_TRUE_PEAK: (f64, f64) = (-9.0, 0.0);
+/// Default true-peak ceiling (dBTP).
+pub const DEFAULT_TRUE_PEAK: f64 = -1.0;
+
+/// Loudness normalization of the audio mix: the encoder measures the mix
+/// (EBU R128 integrated loudness and true peak) and applies one linear gain
+/// that reaches `target` without pushing the true peak above `true_peak`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Loudness {
+    /// Integrated loudness target, LUFS.
+    pub target: f64,
+    /// True-peak ceiling, dBTP.
+    pub true_peak: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontAsset {
     pub id: String,
@@ -401,13 +419,15 @@ pub struct CompiledScene {
     pub fps: u32,
     pub duration: f64,
     pub frame_count: u32,
-    /// Always opaque.
+    /// Opaque, or fully transparent (alpha 0) for `"transparent"`.
     pub background: Rgba8,
     pub images: Vec<ImageAsset>,
     pub fonts: Vec<FontAsset>,
     pub svgs: Vec<SvgAsset>,
     /// Audio tracks in declaration order (empty = silent output).
     pub audio: Vec<AudioClip>,
+    /// Normalize the audio mix to a loudness target (`None` = mix as is).
+    pub loudness: Option<Loudness>,
     /// Video assets referenced by video layers (by index).
     pub videos: Vec<VideoAsset>,
     /// Top-level layers, back-to-front.
@@ -770,6 +790,9 @@ impl<'a> Compiler<'a> {
             audio_index,
         } = self.compile_assets(&c.assets, root);
         let audio = self.compile_audio(&c.audio, &audio_index, c.duration);
+        let loudness = c
+            .loudness
+            .and_then(|l| self.compile_loudness(l, c.audio.is_empty()));
 
         let frames_n = frames.unwrap_or(0);
         let ctx = Ctx {
@@ -816,6 +839,7 @@ impl<'a> Compiler<'a> {
                 fonts,
                 svgs,
                 audio,
+                loudness,
                 videos,
                 nodes,
                 node_count: self.next_index,
@@ -973,6 +997,31 @@ impl<'a> Compiler<'a> {
             svg_index,
             audio_index,
         }
+    }
+
+    fn compile_loudness(&mut self, l: schema::LoudnessDef, no_audio: bool) -> Option<Loudness> {
+        let true_peak = l.true_peak.unwrap_or(DEFAULT_TRUE_PEAK);
+        let mut ok = true;
+        for (field, v, (lo, hi)) in [
+            ("target", l.target, LOUDNESS_TARGET),
+            ("truePeak", true_peak, LOUDNESS_TRUE_PEAK),
+        ] {
+            if !(v.is_finite() && (lo..=hi).contains(&v)) {
+                self.invalid(
+                    format!("$.loudness.{field}"),
+                    format!("{field} must be in {lo}..={hi}"),
+                );
+                ok = false;
+            }
+        }
+        if no_audio {
+            self.invalid("$.loudness", "loudness requires at least one audio track");
+            ok = false;
+        }
+        ok.then_some(Loudness {
+            target: l.target,
+            true_peak,
+        })
     }
 
     fn compile_audio(

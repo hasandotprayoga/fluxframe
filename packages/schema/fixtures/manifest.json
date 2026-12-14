@@ -1015,6 +1015,30 @@
    "path": "$.blurQuality"
   },
   {
+   "file": "invalid/loudness-target-too-high.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.loudness.target"
+  },
+  {
+   "file": "invalid/loudness-true-peak-positive.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.loudness.truePeak"
+  },
+  {
+   "file": "invalid/loudness-missing-target.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.loudness"
+  },
+  {
+   "file": "invalid/loudness-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.loudness.range"
+  },
+  {
    "file": "semantic/audio-start-at-end.json",
    "schema": true,
    "rust": "invalid",
@@ -1457,6 +1481,12 @@
    "schema": true,
    "rust": "invalid",
    "path": "$.layers[0].perspective"
+  },
+  {
+   "file": "semantic/loudness-without-audio.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.loudness"
   }
  ]
 }

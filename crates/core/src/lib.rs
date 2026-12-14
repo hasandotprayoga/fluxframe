@@ -25,8 +25,9 @@ pub use color::{parse_color, ColorProp, ColorTrack, Rgba8};
 pub use compile::VideoAsset;
 pub use compile::{
     compile_composition, load_composition, Anchor, AudioClip, CompiledScene, FitMode, FontAsset,
-    ImageAsset, MotionBlur, Node, NodeKind, NodeState, Prop, SvgAsset, TextSpan, AUDIO_GAIN_DB,
-    MAX_LETTER_SPACING, MAX_MOTION_BLUR_SAMPLES,
+    ImageAsset, Loudness, MotionBlur, Node, NodeKind, NodeState, Prop, SvgAsset, TextSpan,
+    AUDIO_GAIN_DB, DEFAULT_TRUE_PEAK, LOUDNESS_TARGET, LOUDNESS_TRUE_PEAK, MAX_LETTER_SPACING,
+    MAX_MOTION_BLUR_SAMPLES,
 };
 pub use composite::{
     BlendMode, BlurQuality, Effect, LocalPath, Mask, FAST_BLUR_MIN_SIGMA, MAX_EFFECTS,

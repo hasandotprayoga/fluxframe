@@ -464,6 +464,38 @@ fn rotation_y_projects_with_perspective() {
     );
 }
 
+/// First and last non-background row of column `x`.
+fn column_span(f: &[u8], x: usize) -> (usize, usize) {
+    let rows: Vec<usize> = (0..240).filter(|&y| px(f, x, y) != BG).collect();
+    (rows[0], *rows.last().unwrap())
+}
+
+#[test]
+fn rotation_y_converges_both_edges_for_a_top_left_hinge() {
+    // A door hinged on its left edge (anchor top-left at 100,70; 100x100).
+    // The viewer looks at its vertical center (y = 120), so the far edge
+    // shrinks equally at the top and the bottom.
+    let v = comp(
+        json!([{"id": "door", "type": "rect", "anchor": "top-left", "x": 100, "y": 70,
+        "width": 100, "height": 100, "color": "#FFFFFF", "rotationY": 50, "perspective": 400}]),
+    );
+    let f = frame(&mut renderer(&v), 0);
+    let lit: Vec<usize> = (0..320).filter(|&x| column_height(&f, x) > 0).collect();
+    assert!(lit[0] == 100, "the hinge stays at x = 100: {}", lit[0]);
+    let (top0, bottom0) = column_span(&f, lit[0] + 1);
+    assert!(
+        top0 <= 70 && bottom0 >= 169,
+        "hinge edge keeps full height: {top0}..{bottom0}"
+    );
+    let (top, bottom) = column_span(&f, lit[lit.len() - 2]);
+    let (shrink_top, shrink_bottom) = (top as i64 - 70, 169 - bottom as i64);
+    assert!(shrink_top >= 5, "top edge converges: {top}");
+    assert!(
+        (shrink_top - shrink_bottom).abs() <= 1,
+        "symmetric: top {shrink_top}, bottom {shrink_bottom}"
+    );
+}
+
 #[test]
 fn rotation_y_cache_matches_uncached() {
     let v = json!({"version": 1, "width": 120, "height": 80, "fps": 10, "duration": 1, "background": "#101010",

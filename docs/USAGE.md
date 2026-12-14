@@ -4,9 +4,19 @@
 cargo build --release -p fluxframe-cli          # binary: target/release/fluxframe
 fluxframe validate examples/m1_integration.json [--ffprobe-path PATH]
 fluxframe frame examples/m1_integration.json --frame 30 -o frame.png [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH]
-fluxframe render examples/product_ad_portrait.json -o ad.mp4 [--preset fast] [--crf 20] \
+fluxframe render examples/product_ad_portrait.json -o ad.mp4 [--codec h264|prores4444|vp9] [--preset fast] [--crf N] \
   [--stats-json stats.json] [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH] [--workers N]
 ```
+
+Output formats (`render`). The codec follows the output extension unless `--codec` is given; a `--codec` that contradicts a known extension is rejected (exit 2).
+
+| Extension | Codec | Pixels | Audio | Alpha |
+|---|---|---|---|---|
+| `.mp4` (and any other extension) | H.264, `--preset`, `--crf` 0–51 (default 20) | yuv420p | AAC 192 kb/s | no |
+| `.mov` | ProRes 4444 (`prores_ks`) | yuv444p10le / yuva444p10le | PCM 24-bit | yes |
+| `.webm` | VP9 (`libvpx-vp9`), `--crf` 0–63 (default 24) | yuv420p / yuva420p | Opus 192 kb/s | yes |
+
+All outputs are BT.709 limited range with color tags, verified with ffprobe (codec, size, frame count, duration, alpha). The alpha plane is written only when `background` is `"transparent"`; alpha is straight (not premultiplied). To decode VP9 alpha with FFmpeg, force the libvpx decoder (`ffmpeg -c:v libvpx-vp9 -i in.webm ...`); FFmpeg's built-in VP9 decoder drops alpha. Opus audio is not sample-exact (it was 8 ms longer than the video in tests, within the one-frame check).
 
 Exit codes: 0 ok · 1 output/IO (e.g. exists without `--force`) · 2 invalid input · 3 asset error · 4 render error · 5 encoder error · 130 interrupted.
 
@@ -123,14 +133,14 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
   - Symbol animation times are relative to the instance `start`.
   - Overrides: `color`, `opacity`, `text`, `visible`; not on animated properties.
   - Instances count toward the 10 000-layer limit. Cycles are errors.
-- **rotationY.** `"rotationY": 40, "perspective": 600` turns a layer about the vertical axis through its anchor, with perspective (default 1000 px; smaller is stronger). Animate it with a `rotationY` track for card flips or opening doors; use `anchor: "top-left"` on a door to hinge it on the left edge.
+- **rotationY.** `"rotationY": 40, "perspective": 600` turns a layer about the vertical axis through its anchor, with perspective (default 1000 px; smaller is stronger). Animate it with a `rotationY` track for card flips or opening doors; use `anchor: "top-left"` on a door to hinge it on the left edge. The viewer always looks at the layer's vertical center, so the top and bottom edges converge alike whatever the anchor.
   - Past 90° you see the mirrored back.
   - Content at or behind the viewer is not drawn.
   - This is a 2D projection only: no depth sorting, no lighting.
 - **Pattern fill.** `"fill": {"type": "pattern", "tile": "brick", "size": [24, 12], "offset": [0, 0]}`. `tile` is an `svg` or `image` asset, stretched to `size` and repeated. Animate `patternX` / `patternY` for a slow drift (an offset of one tile size equals no offset).
-- **Transparent background.** `"background": "transparent"`, then `fluxframe frame` writes an RGBA PNG for baking assets. `render` rejects it, because MP4/H.264 has no alpha.
+- **Transparent background.** `"background": "transparent"`, then `fluxframe frame` writes an RGBA PNG, and `fluxframe render -o out.mov` (ProRes 4444) or `-o out.webm` (VP9) writes video with alpha. H.264 MP4 has no alpha, so `render` to `.mp4` rejects it.
 - **Color emoji.** Register a color font (COLR, sbix or CBDT, e.g. Noto Color Emoji) and list it in `fallbackFamilies`. Emoji keep their colors and still fade with opacity. There is no system fallback. Apple Color Emoji (~180 MB) exceeds the 64 MiB asset limit.
-- **Preview.** `fluxframe preview comp.json` prints `http://127.0.0.1:8787/`. Open it to scrub and play. Saving the JSON reloads the page within about half a second, and errors are shown on the page. It is local only (127.0.0.1); use `--port 0` for a free port.
+- **Preview.** `fluxframe preview comp.json` prints `http://127.0.0.1:8787/`. Open it to scrub and play. Saving the JSON or any asset file it uses (image, font, SVG, audio, video) reloads the page within about half a second, and errors are shown on the page. It is local only (127.0.0.1); use `--port 0` for a free port.
 - Details: docs/adr/0020-production-needs-group-c.md.
 
 ## Rendering performance (M3)
@@ -159,8 +169,9 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 ]
 ```
 - Track fields: `start` (composition seconds, default 0, must be before the end), `trimStart` (seconds skipped in the source, default 0), `duration` (maximum seconds played, default: until the source or the composition ends), `gainDb` (−60…24, default 0), `fadeIn` / `fadeOut` (seconds, linear; the fade-out ends where the clip stops playing: its `duration`, the source end or the composition end, whichever comes first; both must fit in that time). Up to 64 tracks.
-- Output: AAC-LC 192 kb/s, 48 kHz stereo. Every source is resampled to 48 kHz stereo, and tracks are summed over silence. The mix is exactly `frames / fps` seconds long (rounded to the nearest sample): longer sources are cut and gaps are silent. `-shortest` is not used.
-- Positions are converted to whole samples at 48 kHz, so a sound placed at 1.25 s starts at sample 60000 (tested). Tracks are summed without normalization or a limiter, so loud overlapping tracks can clip; lower `gainDb` if needed.
+- **Loudness.** `"loudness": {"target": -14, "truePeak": -1}` at the composition root normalizes the mix. Before encoding, FFmpeg's `loudnorm` filter measures the integrated loudness (EBU R128) and true peak of the mix. One linear gain is then applied to reach `target` (LUFS, −70…−5), but never so much that the true peak rises above `truePeak` (dBTP, −9…0, default −1). Then the output is quieter than the target and `render` prints a warning. There is no compressor or limiter, so the sound is not changed apart from its level. The ceiling holds exactly for PCM (.mov); AAC and Opus can overshoot it a little (+0.9 dB was measured on an abruptly gated sine). A silent mix gets no gain. `--stats-json` reports `audio.loudness` (measured values and gain). It needs at least one audio track.
+- Output: AAC-LC 192 kb/s, 48 kHz stereo (MP4), 24-bit PCM (MOV) or Opus (WebM). Every source is resampled to 48 kHz stereo, and tracks are summed over silence. The mix is exactly `frames / fps` seconds long (rounded to the nearest sample): longer sources are cut and gaps are silent. `-shortest` is not used.
+- Positions are converted to whole samples at 48 kHz, so a sound placed at 1.25 s starts at sample 60000 (tested). Tracks are summed without a limiter, so loud overlapping tracks can clip; lower `gainDb` if needed (`loudness` only scales the whole mix).
 - Containers: WAV, MP3, FLAC, Ogg, M4A/MP4, AIFF, ADTS AAC (checked with ffprobe). The file is opened with that demuxer forced and only the `file` protocol allowed. An unreadable file or a `trimStart` past the end of the source fails with exit code 3. `fluxframe frame` ignores audio.
 - Not supported: fades/envelopes, animated gain, looping, pitch/tempo changes, audio from video files with several streams (the first audio stream is used), sample-accurate sync beyond the 48 kHz grid.
 

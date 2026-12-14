@@ -988,6 +988,18 @@ SEMANTIC.update({
     "perspective-without-rotation-y": (comp([rect("r", perspective=500)]), "invalid", "$.layers[0].perspective"),
 })
 
+# Loudness normalization of the audio mix.
+LOUD_AUDIO = [{"asset": "tone"}]
+INVALID.update({
+    "loudness-target-too-high": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"target": 0}), "invalid", "$.loudness.target"),
+    "loudness-true-peak-positive": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"target": -14, "truePeak": 1}), "invalid", "$.loudness.truePeak"),
+    "loudness-missing-target": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"truePeak": -1}), "parse", "$.loudness"),
+    "loudness-unknown-field": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"target": -14, "range": 7}), "parse", "$.loudness.range"),
+})
+SEMANTIC.update({
+    "loudness-without-audio": (comp([], loudness={"target": -14}), "invalid", "$.loudness"),
+})
+
 
 def K(t, v, e=None):
     k = {"time": t, "value": v}

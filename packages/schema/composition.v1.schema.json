@@ -47,7 +47,7 @@
      "const": "transparent"
     }
    ],
-   "description": "Opaque color, or \"transparent\" for PNG RGBA output via `fluxframe frame` (MP4 render rejects it: H.264 has no alpha)."
+   "description": "Opaque color, or \"transparent\" for output with alpha: PNG RGBA via `fluxframe frame`, or `fluxframe render` to .mov (ProRes 4444) or .webm (VP9). H.264 MP4 has no alpha and is rejected."
   },
   "blurQuality": {
    "description": "How blur and drop-shadow effects are computed. \"exact\" (default): full-resolution Gaussian, the pixel-exact reference. \"fast\": sigma >= 10 is blurred at 1/2 (sigma < 24) or 1/4 resolution and scaled back; deterministic but not pixel-identical to exact (ADR 0017).",
@@ -66,11 +66,33 @@
    }
   },
   "audio": {
-   "description": "Audio tracks mixed into the MP4 (AAC, 48 kHz stereo, exactly frames/fps long). Placement rules beyond the schema: see packages/schema/README.md.",
+   "description": "Audio tracks mixed into the output (48 kHz stereo, exactly frames/fps long; AAC in MP4, 24-bit PCM in MOV, Opus in WebM). Placement rules beyond the schema: see packages/schema/README.md.",
    "type": "array",
    "maxItems": 64,
    "items": {
     "$ref": "#/$defs/audioTrack"
+   }
+  },
+  "loudness": {
+   "description": "Normalize the audio mix: FFmpeg's loudnorm filter measures the mix (EBU R128 integrated loudness and true peak) and one linear gain is applied to reach `target` without pushing the true peak above `truePeak`. The ceiling applies before lossy encoding; AAC and Opus can overshoot it slightly. Requires at least one audio track.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "target"
+   ],
+   "properties": {
+    "target": {
+     "description": "Integrated loudness target, LUFS (e.g. -14 for most streaming platforms).",
+     "type": "number",
+     "minimum": -70,
+     "maximum": -5
+    },
+    "truePeak": {
+     "description": "True-peak ceiling, dBTP (default -1).",
+     "type": "number",
+     "minimum": -9,
+     "maximum": 0
+    }
    }
   },
   "symbols": {

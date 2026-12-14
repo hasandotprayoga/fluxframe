@@ -2,7 +2,7 @@
 // checks, and acceptance of SDK output by the Rust validator.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -187,6 +187,22 @@ test("symbols, patterns, rotationY and transparent background validate in Rust",
     const file = join(dir, "c.json");
     writeFileSync(file, toJSON(c));
     execFileSync(cli, ["validate", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("loudness validates in Rust and requires audio", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-l-"));
+  try {
+    copyFileSync(join(fixtures, "valid", "assets", "tone.wav"), join(dir, "tone.wav"));
+    const base = { width: 64, height: 64, fps: 30, duration: 1, background: "#000000", layers: [] };
+    const ok = composition({ ...base, assets: { tone: { type: "audio", src: "tone.wav" } },
+      audio: [{ asset: "tone" }], loudness: { target: -14, truePeak: -1.5 } });
+    writeFileSync(join(dir, "ok.json"), toJSON(ok));
+    execFileSync(cli, ["validate", join(dir, "ok.json")]);
+    writeFileSync(join(dir, "bad.json"), toJSON(composition({ ...base, loudness: { target: -14 } })));
+    assert.throws(() => execFileSync(cli, ["validate", join(dir, "bad.json")], { stdio: "pipe" }), /loudness/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -2,14 +2,16 @@
 //!
 //! A single-threaded HTTP/1.1 server on 127.0.0.1 only. It serves a fixed
 //! page, composition info and PNG frames, and reloads the composition when
-//! the JSON file's modification time or size changes. If a reload fails, the
+//! the modification time or size of the JSON file or of any asset file of
+//! the last good version (images, fonts, SVGs, audio, video) changes. Asset
+//! files that the new JSON adds are watched after it loads. If a reload fails, the
 //! page shows the error and keeps showing the last good version. Only `GET`
 //! of four fixed routes is accepted; there is no file serving.
 
 use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
-    path::Path,
+    path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
 
@@ -84,26 +86,64 @@ struct State<'a> {
     /// Bumped on every reload attempt (the page polls it).
     version: u64,
     error: Option<String>,
-    stamp: Option<(SystemTime, u64)>,
+    /// Asset files of the last good version.
+    assets: Vec<PathBuf>,
+    /// (mtime, size) of the composition followed by `assets`.
+    stamp: Vec<Option<(SystemTime, u64)>>,
+}
+
+type Stamp = Option<(SystemTime, u64)>;
+
+fn stamp_of(p: &Path) -> Stamp {
+    std::fs::metadata(p)
+        .ok()
+        .and_then(|m| Some((m.modified().ok()?, m.len())))
+}
+
+/// Every asset file a scene reads.
+fn asset_files(r: &SkiaCpuRenderer) -> Vec<PathBuf> {
+    let s = r.scene();
+    let mut v: Vec<PathBuf> = s
+        .images
+        .iter()
+        .map(|a| a.path.clone())
+        .chain(s.fonts.iter().map(|a| a.path.clone()))
+        .chain(s.svgs.iter().map(|a| a.path.clone()))
+        .chain(s.audio.iter().map(|a| a.path.clone()))
+        .chain(s.videos.iter().map(|a| a.path.clone()))
+        .collect();
+    v.sort();
+    v.dedup();
+    v
 }
 
 impl State<'_> {
-    /// Reload if the file's (mtime, size) changed since the last attempt.
+    fn stamps(&self) -> Vec<Stamp> {
+        std::iter::once(self.path)
+            .chain(self.assets.iter().map(PathBuf::as_path))
+            .map(stamp_of)
+            .collect()
+    }
+
+    /// Reload if any watched file's (mtime, size) changed since the last attempt.
     fn refresh(&mut self) {
-        let stamp = std::fs::metadata(self.path)
-            .ok()
-            .and_then(|m| Some((m.modified().ok()?, m.len())));
-        if stamp.is_some() && stamp == self.stamp {
+        let stamp = self.stamps();
+        if stamp[0].is_some() && stamp == self.stamp {
             return;
         }
-        self.stamp = stamp;
         self.version += 1;
         match (self.load)(self.path) {
             Ok(r) => {
+                self.assets = asset_files(&r);
                 self.renderer = Some(r);
                 self.error = None;
+                // Watch the new asset list from now on.
+                self.stamp = self.stamps();
             }
-            Err(e) => self.error = Some(e),
+            Err(e) => {
+                self.error = Some(e);
+                self.stamp = stamp;
+            }
         }
     }
 
@@ -155,7 +195,8 @@ pub(crate) fn serve(
         renderer: None,
         version: 0,
         error: None,
-        stamp: None,
+        assets: Vec::new(),
+        stamp: Vec::new(),
     };
     state.refresh();
     if let Some(e) = &state.error {

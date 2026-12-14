@@ -976,21 +976,9 @@ fn http_get(port: u16, target: &str, host: &str) -> (u16, Vec<u8>) {
     (status, buf[split..].to_vec())
 }
 
-#[test]
-fn preview_serves_frames_and_reloads_on_change() {
+/// Start `fluxframe preview` on a free port; returns the child and port.
+fn spawn_preview(comp: &Path) -> (std::process::Child, u16) {
     use std::io::{BufRead, BufReader};
-    let dir = tempdir("preview");
-    let comp = dir.join("c.json");
-    let write = |bg: &str| {
-        std::fs::write(
-            &comp,
-            serde_json::json!({"version": 1, "width": 32, "height": 24, "fps": 10, "duration": 1,
-                "background": bg, "layers": []})
-            .to_string(),
-        )
-        .expect("write");
-    };
-    write("#FF0000");
     let mut child = Command::new(bin())
         .args([
             OsStr::new("preview"),
@@ -1013,6 +1001,313 @@ fn preview_serves_frames_and_reloads_on_change() {
         .and_then(|r| r.split('/').next())
         .and_then(|p| p.parse().ok())
         .expect("port");
+    // Keep draining stderr so the server never blocks on a full pipe.
+    std::thread::spawn(move || for _ in lines.map_while(Result::ok) {});
+    (child, port)
+}
+
+#[test]
+fn preview_reloads_when_an_asset_changes() {
+    let dir = tempdir("preview-asset");
+    let svg = dir.join("box.svg");
+    let write_svg = |fill: &str| {
+        std::fs::write(
+            &svg,
+            format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="{fill}"/></svg>"#),
+        )
+        .expect("write svg");
+    };
+    write_svg("#ff0000");
+    let comp = dir.join("c.json");
+    std::fs::write(
+        &comp,
+        serde_json::json!({"version": 1, "width": 32, "height": 24, "fps": 10, "duration": 1,
+            "background": "#000000",
+            "assets": {"box": {"type": "svg", "src": "box.svg"}},
+            "layers": [{"id": "b", "type": "svg", "asset": "box", "width": 16, "height": 16}]})
+        .to_string(),
+    )
+    .expect("write comp");
+    let (mut child, port) = spawn_preview(&comp);
+    let host = format!("127.0.0.1:{port}");
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let info: serde_json::Value =
+            serde_json::from_slice(&http_get(port, "/info", &host).1).expect("json");
+        let v1 = info["version"].as_u64().expect("version");
+        let red = http_get(port, "/frame?i=0", &host).1;
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        // Only the asset changes (the size changes too, so the stamp differs
+        // even on coarse mtime file systems).
+        write_svg("#00ff00\" opacity=\"1");
+        let info: serde_json::Value =
+            serde_json::from_slice(&http_get(port, "/info", &host).1).expect("json");
+        assert!(info["version"].as_u64() > Some(v1), "{info}");
+        assert!(info["error"].is_null(), "{info}");
+        assert_ne!(http_get(port, "/frame?i=0", &host).1, red);
+        // Unchanged files: no further reload.
+        let v2 = info["version"].as_u64();
+        let again: serde_json::Value =
+            serde_json::from_slice(&http_get(port, "/info", &host).1).expect("json");
+        assert_eq!(again["version"].as_u64(), v2);
+    }));
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(&dir);
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+}
+
+/// ffprobe one entry of the first stream of `kind` ("v" or "a").
+fn probe_entry(path: &Path, kind: &str, entry: &str) -> String {
+    let o = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            &format!("{kind}:0"),
+            "-show_entries",
+            entry,
+            "-of",
+            "csv=p=0",
+        ])
+        .arg(path)
+        .output()
+        .expect("ffprobe");
+    String::from_utf8_lossy(&o.stdout).trim().to_string()
+}
+
+/// Integrated loudness (LUFS) and true peak (dBTP) of a file's audio.
+fn loudness_of(path: &Path) -> (f64, f64) {
+    let o = Command::new("ffmpeg")
+        .args(["-hide_banner", "-nostats", "-i"])
+        .arg(path)
+        .args([
+            "-map",
+            "0:a:0",
+            "-af",
+            "loudnorm=print_format=json",
+            "-f",
+            "null",
+            "-",
+        ])
+        .output()
+        .expect("ffmpeg");
+    let err = String::from_utf8_lossy(&o.stderr);
+    let get = |k: &str| -> f64 {
+        let at = err.rfind(&format!("\"{k}\"")).expect("loudnorm key");
+        err[at..]
+            .split('"')
+            .nth(3)
+            .and_then(|v| v.parse().ok())
+            .expect("number")
+    };
+    (get("input_i"), get("input_tp"))
+}
+
+#[test]
+fn alpha_video_codecs_keep_transparency() {
+    let dir = tempdir("alpha-video");
+    write_wav(&dir.join("burst.wav"), 48_000, 1, 2.0, burst(0.0, 2.0, 0.2));
+    let comp = dir.join("c.json");
+    std::fs::write(
+        &comp,
+        serde_json::json!({"version": 1, "width": 64, "height": 48, "fps": 30, "duration": 1,
+            "background": "transparent",
+            "assets": {"burst": {"type": "audio", "src": "burst.wav"}},
+            "audio": [{"asset": "burst"}],
+            "layers": [{"id": "r", "type": "rect", "x": 8, "y": 8, "width": 20, "height": 20,
+                        "color": "#FF0000", "opacity": 0.5}]})
+        .to_string(),
+    )
+    .expect("write comp");
+    for (ext, vcodec, acodec) in [("mov", "prores", "pcm_s24le"), ("webm", "vp9", "opus")] {
+        let out = dir.join(format!("o.{ext}"));
+        let stats = dir.join(format!("o.{ext}.json"));
+        let o = run(args![
+            "render",
+            comp.as_os_str(),
+            "-o",
+            out.as_os_str(),
+            "--stats-json",
+            stats.as_os_str()
+        ]);
+        assert_eq!(code(&o), 0, "{ext}: {}", stderr(&o));
+        assert_eq!(probe_entry(&out, "v", "stream=codec_name"), vcodec);
+        assert_eq!(probe_entry(&out, "a", "stream=codec_name"), acodec);
+        // Decode one frame (libvpx keeps VP9 alpha) and check alpha values.
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-v", "error"]);
+        if ext == "webm" {
+            cmd.args(["-c:v", "libvpx-vp9"]);
+        }
+        let d = cmd
+            .arg("-i")
+            .arg(&out)
+            .args(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+            .output()
+            .expect("decode");
+        assert_eq!(d.stdout.len(), 64 * 48 * 4, "{ext}");
+        let alpha = |x: usize, y: usize| d.stdout[(y * 64 + x) * 4 + 3];
+        assert!(
+            alpha(40, 40) < 4,
+            "{ext}: background alpha {}",
+            alpha(40, 40)
+        );
+        let a = i32::from(alpha(18, 18));
+        assert!((a - 128).abs() <= 6, "{ext}: half-opaque rect alpha {a}");
+        let s: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&stats).expect("stats")).expect("json");
+        assert_eq!(s["probe"]["codec"], vcodec);
+    }
+    // H.264 has no alpha; a mismatched --codec is rejected; neither leaves files.
+    let mp4 = dir.join("o.mp4");
+    let o = run(args!["render", comp.as_os_str(), "-o", mp4.as_os_str()]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert!(
+        stderr(&o).contains(".mov (ProRes 4444) or .webm (VP9)"),
+        "{}",
+        stderr(&o)
+    );
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        dir.join("x.mov").as_os_str(),
+        "--codec",
+        "vp9"
+    ]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert!(stderr(&o).contains("writes .webm files"), "{}", stderr(&o));
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        dir.join("x.mov").as_os_str(),
+        "--codec",
+        "av1"
+    ]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert!(!mp4.exists() && !dir.join("x.mov").exists());
+
+    // An opaque scene in WebM has no alpha plane.
+    let opaque = dir.join("opaque.json");
+    std::fs::write(
+        &opaque,
+        std::fs::read_to_string(&comp)
+            .expect("read")
+            .replace("\"transparent\"", "\"#102030\""),
+    )
+    .expect("write");
+    let out = dir.join("opaque.webm");
+    let o = run(args!["render", opaque.as_os_str(), "-o", out.as_os_str()]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(stderr(&o).contains("vp9 yuv420p,"), "{}", stderr(&o));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn loudness_normalizes_the_mix() {
+    let dir = tempdir("loudness");
+    write_wav(
+        &dir.join("burst.wav"),
+        48_000,
+        1,
+        3.0,
+        burst(0.0, 3.0, 0.05),
+    );
+    write_wav(&dir.join("long.wav"), 48_000, 1, 3.0, burst(0.0, 3.0, 0.9));
+    let render = |name: &str, track: &str, loudness: serde_json::Value| {
+        let mut c: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(audio_comp(
+                &dir,
+                30,
+                3.0,
+                serde_json::json!([{"asset": track}]),
+            ))
+            .expect("read"),
+        )
+        .expect("json");
+        c["loudness"] = loudness;
+        let comp = dir.join(format!("{name}.json"));
+        std::fs::write(&comp, c.to_string()).expect("write");
+        // The "loud" case checks the peak on lossless PCM (.mov): lossy AAC
+        // was seen to overshoot a gated sine's true peak by about 0.9 dB.
+        let ext = if name == "loud" { "mov" } else { "mp4" };
+        let out = dir.join(format!("{name}.{ext}"));
+        let stats = dir.join(format!("{name}.stats.json"));
+        let o = run(args![
+            "render",
+            comp.as_os_str(),
+            "-o",
+            out.as_os_str(),
+            "--stats-json",
+            stats.as_os_str()
+        ]);
+        assert_eq!(code(&o), 0, "{}", stderr(&o));
+        let s: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&stats).expect("stats")).expect("json");
+        (out, s, stderr(&o))
+    };
+    // Quiet tone raised to -20 LUFS.
+    let (out, s, _) = render("quiet", "burst", serde_json::json!({"target": -20}));
+    let (i, _) = loudness_of(&out);
+    assert!((i + 20.0).abs() < 0.5, "integrated {i}");
+    let l = &s["audio"]["loudness"];
+    assert_eq!(l["target_lufs"], -20.0);
+    assert!(
+        l["gain_db"].as_f64().is_some_and(|g| (g - 9.0).abs() < 0.5),
+        "{l}"
+    );
+
+    // A sine's loudness is close to its peak, so the -9 dBTP ceiling wins
+    // over the -5 LUFS target.
+    let (out, s, err) = render(
+        "loud",
+        "long",
+        serde_json::json!({"target": -5, "truePeak": -9}),
+    );
+    let (i, tp) = loudness_of(&out);
+    assert!(tp <= -9.0 + 0.05, "true peak {tp}");
+    assert!(i < -8.0, "integrated {i}");
+    assert!(err.contains("ceiling limits the gain"), "{err}");
+    assert!(s["audio"]["loudness"]["gain_db"].as_f64().is_some(), "{s}");
+
+    // Loudness without audio is a validation error.
+    let comp = dir.join("silent.json");
+    std::fs::write(
+        &comp,
+        serde_json::json!({"version": 1, "width": 64, "height": 64, "fps": 30, "duration": 1,
+            "background": "#000000", "loudness": {"target": -14}, "layers": []})
+        .to_string(),
+    )
+    .expect("write");
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        dir.join("s.mp4").as_os_str()
+    ]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert!(stderr(&o).contains("$.loudness"), "{}", stderr(&o));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn preview_serves_frames_and_reloads_on_change() {
+    let dir = tempdir("preview");
+    let comp = dir.join("c.json");
+    let write = |bg: &str| {
+        std::fs::write(
+            &comp,
+            serde_json::json!({"version": 1, "width": 32, "height": 24, "fps": 10, "duration": 1,
+                "background": bg, "layers": []})
+            .to_string(),
+        )
+        .expect("write");
+    };
+    write("#FF0000");
+    let (mut child, port) = spawn_preview(&comp);
     let host = format!("127.0.0.1:{port}");
     let get = |t: &str| http_get(port, t, &host);
     let json = |t: &str| -> serde_json::Value { serde_json::from_slice(&get(t).1).expect("json") };

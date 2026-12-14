@@ -1,8 +1,22 @@
 # FluxFrame progress
 
+## Production follow-ups (owner request 2026-12-14: "kerjakan 1") — status: DONE on macOS (Linux: CI pending)
+ADR 0021.
+- **Alpha video:** `render --codec h264|prores4444|vp9`, or by output extension (.mp4/.mov/.webm). Transparent backgrounds render to ProRes 4444 (`yuva444p10le` in MOV, PCM 24-bit audio) or VP9 (`yuva420p` in WebM, Opus audio). H.264 still rejects them (exit 2). A mismatched `--codec`/extension is exit 2. ffprobe verification checks codec, alpha (pix_fmt or `alpha_mode`), frame count, duration, tags and the audio codec.
+  - Evidence: CLI test `alpha_video_codecs_keep_transparency`. A half-opaque red rect decodes with alpha 128 ± 6 and the background with alpha < 4, for both codecs. An opaque scene in WebM has no alpha plane.
+  - Manual check on the `transparent` fixture: alpha PSNR against the PNG frame is 56.7 dB (MOV) and 55.8 dB (WebM).
+- **Loudness:** root `"loudness": {"target", "truePeak"}`. It is a two-pass loudnorm analysis followed by one linear master gain (no compressor).
+  - Evidence: CLI test `loudness_normalizes_the_mix`. A quiet tone at −29 LUFS reached −20 LUFS (±0.5). With a −9 dBTP ceiling, the true peak measured ≤ −8.95 on PCM, and the warning was printed. `loudness` without audio is exit 2.
+  - AAC overshot the ceiling by 0.87 dB on a gated sine; this is documented, not hidden.
+  - Fixtures: invalid/loudness-* (4) and semantic/loudness-without-audio. The total is now 255.
+- **Preview** reloads when any asset file of the composition changes (CLI test `preview_reloads_when_an_asset_changes`).
+- **rotationY fix (owner feedback):** a `top-left` door narrowed only at the bottom, because the projection was centered on the anchor. The viewer now looks at the layer's vertical center (test `rotation_y_converges_both_edges_for_a_top_left_hinge`). The `rotation-y` macOS goldens were updated after a visual check (door now converges at both edges; the center-anchored card is unchanged). The Linux goldens for `rotation-y` need new CI candidates.
+- **Bug found by the tests and fixed before commit:** the encoder rejected a negative master gain (attenuating a loud mix).
+- **Commands:** `cargo test -p fluxframe-encoder --lib` (14 pass); `cargo test -p fluxframe-cli --test cli` (24 pass); SDK 10/10.
+
 ## P2 — motion features (owner approved 2026-12-14: "oke kerjakan p2"; GPU/M5 excluded)
 Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur · P2.4 video layers · P2.5 path following + seeded particles.
-**All five sub-gates PASSED (2026-12-14).** Not committed yet (commits need the owner's OK). Remaining owner decisions: commit/push, `blurQuality` fast option, Linux goldens, license.
+**All five sub-gates PASSED (2026-12-14).** Merged to main. Remaining owner decision: license.
 
 ### Group C — production needs (owner approval 2026-12-14) — status: DONE (macOS verified; Linux CI run 49269359383: only the 27 new goldens were missing)
 ADR 0020.

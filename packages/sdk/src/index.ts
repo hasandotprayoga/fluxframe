@@ -339,15 +339,24 @@ export interface AudioTrack {
   fadeIn?: number; fadeOut?: number;
 }
 
+/**
+ * Normalize the audio mix to `target` LUFS with one linear gain, never
+ * pushing the true peak above `truePeak` dBTP (default -1). Needs audio.
+ */
+export interface Loudness { target: number; truePeak?: number }
+
 export interface Composition {
   version: 1; width: number; height: number; fps: number; duration: number;
-  /** Opaque #RRGGBB, or "transparent" (PNG RGBA via `fluxframe frame`; MP4 render rejects it). */
+  /**
+   * Opaque #RRGGBB, or "transparent": PNG RGBA via `fluxframe frame`, or a
+   * render to .mov (ProRes 4444) or .webm (VP9). H.264 MP4 rejects it.
+   */
   background?: string;
   /** Reusable layers instantiated with `use` layers. */
   symbols?: Record<string, Layer>;
   /** "exact" (default, pixel-exact) or "fast" (sigma >= 10 blurred at reduced resolution; ADR 0017). */
   blurQuality?: "exact" | "fast";
-  assets?: Record<string, Asset>; audio?: AudioTrack[]; layers: Layer[];
+  assets?: Record<string, Asset>; audio?: AudioTrack[]; loudness?: Loudness; layers: Layer[];
 }
 
 type Props<L> = L extends unknown ? Omit<L, "id" | "type"> : never;
