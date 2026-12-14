@@ -38,6 +38,8 @@ NS = 'xmlns="http://www.w3.org/2000/svg"'
 # SVG sources (written by main()). valid/assets/badge.svg exercises the whole
 # restricted subset; semantic/assets/*.svg must each be rejected by the loader.
 SVG_VALID = {
+    "tile.svg": f'<svg {NS} viewBox="0 0 10 10"><rect x="0" y="0" width="10" height="10" fill="#1E293B"/><path d="M0 10 L10 0" stroke="#F59E0B" stroke-width="1.5"/><circle cx="2.5" cy="2.5" r="1.2" fill="#E2E8F0"/></svg>\n',
+    "arc.svg": f'<svg {NS} viewBox="0 0 20 20"><path d="M2 10 A8 8 0 1 1 18 10 A8 4 0 0 1 2 10 Z" fill="#F59E0B"/></svg>\n',
     "badge.svg": f"""<?xml version="1.0" encoding="UTF-8"?>
 <!-- FluxFrame fixture: restricted SVG subset -->
 <svg {NS} version="1.1" width="80" height="40" viewBox="0 0 80 40">
@@ -61,7 +63,7 @@ SVG_INVALID = {
     "malformed.svg": f'<svg {NS} viewBox="0 0 10 10"><rect width="10" height="10"></svg>\n',
     "external-image.svg": f'<svg {NS} viewBox="0 0 10 10"><image href="https://example.test/x.png" width="10" height="10"/></svg>\n',
     "style.svg": f'<svg {NS} viewBox="0 0 10 10"><rect width="10" height="10" style="fill:red"/></svg>\n',
-    "arc.svg": f'<svg {NS} viewBox="0 0 10 10"><path d="M0 0 A5 5 0 0 1 10 10"/></svg>\n',
+    "bad-arc.svg": f'<svg {NS} viewBox="0 0 10 10"><path d="M0 0 A5 5 0 0 2 10 10"/></svg>\n',
     "gradient.svg": f'<svg {NS} viewBox="0 0 10 10"><defs><linearGradient id="g"/></defs><rect width="10" height="10" fill="url(#g)"/></svg>\n',
     "entity.svg": f'<!DOCTYPE svg [<!ENTITY x "xx">]><svg {NS} viewBox="0 0 10 10"/>\n',
 }
@@ -603,7 +605,7 @@ INVALID_P25 = {
 }
 SEMANTIC_P25 = {
     "motion-progress-without-path": (comp([rect("r", animations=[ctrack("motionProgress", (0, 0), (1, 1))])]), "invalid", "$.layers[0].animations[0].property"),
-    "motion-path-bad-d": (comp([rect("r", motionPath={"d": "M0 0 A5 5 0 0 1 10 10"})]), "invalid", "$.layers[0].motionPath.d"),
+    "motion-path-bad-d": (comp([rect("r", motionPath={"d": "M0 0 B5 5"})]), "invalid", "$.layers[0].motionPath.d"),
     "motion-progress-static-and-track": (comp([rect("r", motionPath={"d": ARC, "progress": 0.5}, animations=[ctrack("motionProgress", (0, 0), (1, 1))])]),
                                          "invalid", "$.layers[0].motionPath.progress"),
     "particles-lifetime-min-above-max": (comp([{"id": "p", "type": "particles", "particles": {"count": 5, "lifetime": [2, 1]}}]),
@@ -624,6 +626,128 @@ def blur_scene(**over):
 
 VALID["blur-fast"] = blur_scene(blurQuality="fast")
 
+# Group A: negative scale mirrors about the anchor.
+ARROW = "M0 0 L30 0 L30 7 L8 7 L8 20 L0 20 Z"  # asymmetric on both axes
+VALID["mirror"] = comp([
+    path("right", ARROW, x=20, y=10, color="#22C55E"),
+    path("left", ARROW, x=130, y=10, scaleX=-1, color="#F59E0B"),
+    {"id": "g", "type": "group", "x": 80, "y": 60, "scaleY": -1, "children": [
+        path("up", ARROW, x=-15, y=0, color="#38BDF8")]},
+    path("flip", ARROW, x=80, y=95, anchor="center", color="#F472B6",
+         animations=[ctrack("scaleY", (0, 1), (1, -1), easing="easeInOutCubic")]),
+])
+
+# Group A: arcs, smooth cubics/quads, and an SVG asset with arcs.
+VALID["path-arcs"] = comp([
+    path("pie", "M40 40 L40 12 A28 28 0 1 1 12 40 Z", color="#38BDF8"),
+    path("wave", "M84 30 C92 10 104 10 108 30 S124 50 132 30 S148 10 152 30", color=None,
+         stroke={"color": "#F472B6", "width": 3}),
+    path("zig", "M84 60 Q94 44 104 60 T124 60 T144 60", color=None, stroke={"color": "#A3E635", "width": 3}),
+    path("pill", "m20 90 h40 a10 10 0 0 1 0 20 h-40 a10 10 0 0 1 0 -20 z", color="#7C3AED",
+         animations=[ctrack("x", (0, 0), (1, 20))]),
+    svg_layer("arcsvg", asset="arc", x=100, y=78, width=40, height=40),
+], assets={"arc": {"type": "svg", "src": "assets/arc.svg"}})
+
+# Group A: dashed strokes (static, marching, odd list, with trim, on shapes).
+VALID["dash"] = comp([
+    path("line", "M10 15 H150", color=None, stroke={"color": "#F8FAFC", "width": 3, "dash": [12, 6]}),
+    path("march", "M10 35 H150", color=None, stroke={"color": "#38BDF8", "width": 3, "dash": [10, 8], "cap": "round"},
+         animations=[ctrack("dashOffset", (0, 0), (1, -36))]),
+    path("odd", "M10 55 H150", color=None, stroke={"color": "#A3E635", "width": 2, "dash": [4, 2, 10]}),
+    path("trimmed", "M10 75 C50 55 110 95 150 75", color=None,
+         stroke={"color": "#F472B6", "width": 3, "dash": [8, 5]},
+         animations=[ctrack("trimEnd", (0, 0.2), (1, 1))]),
+    ellipse("ring", x=40, y=100, width=30, height=30, anchor="center", color=None,
+            stroke={"color": "#F59E0B", "width": 3, "dash": [6, 4], "dashOffset": 3}),
+    rect("box", x=90, y=88, width=50, height=24, cornerRadius=6, color="#1E293B",
+         stroke={"color": "#7C3AED", "width": 2, "dash": [5, 3]}),
+])
+
+# Group A: elliptical radial gradients.
+def radial(center, radius, stops):
+    return {"type": "radial", "center": center, "radius": radius,
+            "stops": [{"offset": o, "color": c} for o, c in stops]}
+
+
+VALID["radial-ellipse"] = comp([
+    rect("wide", x=5, y=10, width=150, height=50, color=None,
+         fill=radial([75, 25], [75, 25], [(0, "#FDE68A"), (0.6, "#F59E0B"), (1, "#101029")])),
+    rect("tall", x=10, y=65, width=60, height=50, color=None,
+         fill=radial([30, 25], [12, 25], [(0, "#E0F2FE"), (1, "#1E3A8A")])),
+    ellipse("circle", x=90, y=65, width=50, height=50, color=None,
+            fill=radial([25, 25], 25, [(0, "#F472B6"), (1, "#4C1D95")]),
+            animations=[ctrack("stops[0].color", (0, "#F472B6"), (1, "#FFFFFF"))]),
+])
+
+# Group B: rich text runs (karaoke opacity, accent color, size, italic), and
+# layer-level letterSpacing / synthetic italic.
+def rich(id, runs, **kw):
+    return layer({"id": id, "type": "text", "runs": runs, "fontFamily": "Inter", "fontSize": 16,
+                  "color": "#F8FAFC"}, kw)
+
+
+VALID["rich-text"] = comp([
+    rich("karaoke", [{"text": "Pernah "}, {"text": "dengar ", "color": "#FFB547"}, {"text": "bisikan?", "fontStyle": "italic"}],
+         x=6, y=8, fontSize=13, animations=[
+             ctrack("runs[1].opacity", (0, 0.3), (0.5, 1)),
+             ctrack("runs[2].opacity", (0.4, 0.3), (0.9, 1)),
+             ctrack("runs[1].color", (0, "#FFB547"), (1, "#4C7DFF")),
+         ]),
+    rich("sizes", [{"text": "Big ", "fontSize": 26, "fontFamily": "Noto Sans"}, {"text": "small", "fontSize": 12, "opacity": 0.6}],
+         x=6, y=34),
+    text("spaced", "RUMAH", family="Inter", size=13, x=6, y=72, letterSpacing=5),
+    text("slant", "kenangan", family="Inter", size=18, x=6, y=92, fontStyle="italic", color="#A5B4FC"),
+    rich("wrap", [{"text": "wrapped "}, {"text": "accent ", "color": "#4C7DFF"}, {"text": "words here"}],
+         x=98, y=40, maxWidth=58, fontSize=11, lineHeight=13),
+], assets=TYPO_ASSETS)
+
+# Group C: transparent background (anti-aliased edges keep partial alpha).
+VALID["transparent"] = comp([
+    ellipse("dot", x=10, y=10, width=60, height=60, color="#FF8800", opacity=0.75),
+    rect("bar", x=40, y=60, width=80, height=20, color="#4C7DFF"),
+], background="transparent")
+
+# Group C: card flip and a door opening (rotationY + perspective).
+VALID["rotation-y"] = comp([
+    {"id": "card", "type": "group", "x": 45, "y": 60, "perspective": 300,
+     "animations": [{"property": "rotationY", "keyframes": kf((0, 0), (1.2, 180))}],
+     "children": [
+        rect("front", x=-30, y=-40, width=60, height=80, color="#4C7DFF", cornerRadius=6),
+        text("label", "R", family="Inter", size=40, x=-12, y=-26),
+    ]},
+    rect("door", x=95, y=20, width=50, height=80, color="#FFB547", rotationY=55, perspective=200,
+         stroke={"color": "#7C2D12", "width": 3}),
+], assets=TYPO_ASSETS)
+
+# Group C: pattern fills (svg tile drifting, image tile, inside a path).
+PATTERN_ASSETS = {"tile": {"type": "svg", "src": "assets/tile.svg"}, "logo": ASSETS["logo"]}
+VALID["pattern"] = comp([
+    rect("wall", x=4, y=4, width=72, height=72, color=None, cornerRadius=8,
+         fill={"type": "pattern", "tile": "tile", "size": [12, 12]},
+         animations=[ctrack("patternX", (0, 0), (1, 12)), ctrack("patternY", (0, 0), (1, 6))]),
+    ellipse("logos", x=84, y=4, width=72, height=72, color=None,
+            fill={"type": "pattern", "tile": "logo", "size": [16, 16], "offset": [4, 4]}),
+    path("stripe", "M8 84 L152 84 L144 116 L16 116 Z", color=None,
+         fill={"type": "pattern", "tile": "tile", "size": [8, 8]}, stroke={"color": "#F8FAFC", "width": 1}),
+], assets=PATTERN_ASSETS)
+
+# Group C: symbols. A figure defined once; two instances (one starts 0.5 s
+# later, mirrored, recolored, with the hat hidden) and a nested badge symbol.
+FIGURE = {"id": "fig", "type": "group", "children": [
+    rect("body", x=-10, y=0, width=20, height=34, color="#4C7DFF", cornerRadius=6),
+    ellipse("head", x=-9, y=-20, width=18, height=18, color="#FFD7B5"),
+    rect("hat", x=-11, y=-26, width=22, height=7, color="#7C2D12"),
+    rect("arm", x=8, y=4, width=18, height=5, color="#4C7DFF",
+         animations=[ctrack("rotation", (0, 0), (0.4, -60), (0.8, 0))]),
+    {"id": "tag", "type": "use", "symbol": "badge", "x": -6, "y": 10},
+]}
+BADGE = {"id": "b", "type": "group", "children": [ellipse("dot", width=12, height=12, color="#F59E0B")]}
+VALID["symbols"] = comp([
+    {"id": "a", "type": "use", "symbol": "figure", "x": 40, "y": 50},
+    {"id": "b2", "type": "use", "symbol": "figure", "x": 110, "y": 50, "scaleX": -1, "start": 0.5,
+     "overrides": {"body": {"color": "#22C55E"}, "hat": {"visible": False}, "tag/dot": {"opacity": 0.4}}},
+], symbols={"figure": FIGURE, "badge": BADGE})
+
 # name -> (composition, rust_kind, rust_path)
 INVALID = {
     "audio-unknown-field": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone", "loop": True}]), "parse", "$.audio[0].loop"),
@@ -631,7 +755,8 @@ INVALID = {
     "audio-start-negative": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone", "start": -1}]), "invalid", "$.audio[0].start"),
     "audio-duration-zero": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone", "duration": 0}]), "invalid", "$.audio[0].duration"),
     "audio-asset-family": (comp([], assets={"tone": {"type": "audio", "src": "assets/tone.wav", "family": "x"}}), "invalid", "$.assets.tone.family"),
-    "audio-too-many-tracks": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone"}] * 17), "invalid", "$.audio"),
+    "audio-too-many-tracks": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone"}] * 65), "invalid", "$.audio"),
+    "audio-fade-negative": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone", "fadeIn": -0.1}]), "invalid", "$.audio[0].fadeIn"),
     "text-align-justify": (comp([text("t", "x", align="justify")], assets=TYPO_ASSETS), "parse", "$.layers[0].align"),
     "text-direction-ttb": (comp([text("t", "x", direction="ttb")], assets=TYPO_ASSETS), "parse", "$.layers[0].direction"),
     "text-max-width-zero": (comp([text("t", "x", maxWidth=0)], assets=TYPO_ASSETS), "invalid", "$.layers[0].maxWidth"),
@@ -652,9 +777,10 @@ INVALID = {
     "duration-zero": (comp([], duration=0), "invalid", "$.duration"),
     "duration-too-long": (comp([], duration=301), "invalid", "$.duration"),
     "background-translucent": (comp([], background="#10102980"), "invalid", "$.background"),
+    "background-transparent-typo": (comp([], background="Transparent"), "invalid", "$.background"),
     "bad-color": (comp([rect("r", color="red")]), "invalid", "$.layers[0].color"),
     "opacity-out-of-range": (comp([rect("r", opacity=1.5)]), "invalid", "$.layers[0].opacity"),
-    "negative-scale": (comp([rect("r", scale=-1)]), "invalid", "$.layers[0].scale"),
+    "scale-out-of-range": (comp([rect("r", scale=-1001)]), "invalid", "$.layers[0].scale"),
     "zero-width": (comp([rect("r", width=0)]), "invalid", "$.layers[0].width"),
     "missing-rect-width": (comp([{"id": "r", "type": "rect", "height": 10, "color": "#FFFFFF"}]), "invalid", "$.layers[0]"),
     "field-not-allowed": (comp([rect("r", asset="red")]), "invalid", "$.layers[0].asset"),
@@ -696,7 +822,7 @@ INVALID = {
     "unknown-easing-type": (comp([rect("r", animations=[{"property": "x", "keyframes": [{"time": 0, "value": 0, "easing": {"type": "bounce"}}, {"time": 1, "value": 1}]}])]), "parse", "$.layers[0].animations[0].keyframes[0].easing.type"),
     "bezier-missing-control": (comp([rect("r", animations=[{"property": "x", "keyframes": [{"time": 0, "value": 0, "easing": {"type": "cubicBezier", "x1": 0, "y1": 0, "x2": 1}}, {"time": 1, "value": 1}]}])]), "parse", "$.layers[0].animations[0].keyframes[0].easing"),
     "spring-extra-field": (comp([rect("r", animations=[{"property": "x", "keyframes": [{"time": 0, "value": 0, "easing": spring(1, 100, 10) | {"velocity": 3}}, {"time": 1, "value": 1}]}])]), "parse", "$.layers[0].animations[0].keyframes[0].easing"),
-    "negative-scale-x": (comp([rect("r", scaleX=-1)]), "invalid", "$.layers[0].scaleX"),
+    "scale-x-out-of-range": (comp([rect("r", scaleX=-1001)]), "invalid", "$.layers[0].scaleX"),
     "scale-y-track-out-of-range": (comp([rect("r", animations=[{"property": "scaleY", "keyframes": kf((0, 2000))}])]), "invalid", "$.layers[0].animations[0].keyframes[0].value"),
     "clip-path-on-rect": (comp([rect("r", clipPath={"d": "M0 0 H1 V1 Z"})]), "invalid", "$.layers[0].clipPath"),
     "mask-on-ellipse": (comp([ellipse("e", mask={"d": "M0 0 H1 V1 Z"})]), "invalid", "$.layers[0].mask"),
@@ -716,6 +842,60 @@ INVALID = {
 INVALID.update(INVALID_COLOR)
 INVALID.update(INVALID_VIDEO)
 INVALID.update(INVALID_P25)
+INVALID.update({
+    "use-without-symbol": (comp([{"id": "u", "type": "use"}]), "invalid", "$.layers[0]"),
+    "symbol-error-points-into-symbols": (comp([{"id": "u", "type": "use", "symbol": "s"}],
+                                              symbols={"s": {"id": "g", "type": "group", "children": [rect("r", width=-5)]}}),
+                                         "invalid", "$.symbols.s.children[0].width"),
+    "use-with-children": (comp([{"id": "u", "type": "use", "symbol": "s", "children": []}], symbols={"s": BADGE}), "invalid", "$.layers[0].children"),
+    "id-with-slash": (comp([rect("a/b")]), "invalid", "$.layers[0].id"),
+    "override-unknown-field": (comp([{"id": "u", "type": "use", "symbol": "s", "overrides": {"dot": {"x": 3}}}], symbols={"s": BADGE}), "parse", "$.layers[0].overrides.dot.x"),
+})
+INVALID.update({
+    "pattern-size-zero": (comp([rect("r", color=None, fill={"type": "pattern", "tile": "tile", "size": [0, 4]})], assets=PATTERN_ASSETS), "invalid", "$.layers[0].fill.size[0]"),
+    "pattern-missing-size": (comp([rect("r", color=None, fill={"type": "pattern", "tile": "tile"})], assets=PATTERN_ASSETS), "parse", "$.layers[0].fill"),
+})
+INVALID.update({
+    "perspective-zero": (comp([rect("r", rotationY=10, perspective=0)]), "invalid", "$.layers[0].perspective"),
+})
+INVALID.update({
+    "text-and-runs": (comp([dict(text("t", "a", family="Inter"), runs=[{"text": "b"}])], assets=TYPO_ASSETS), "invalid", "$.layers[0].runs"),
+    "text-without-text-or-runs": (comp([{"id": "t", "type": "text", "fontFamily": "Inter", "fontSize": 10, "color": "#FFFFFF"}], assets=TYPO_ASSETS), "invalid", "$.layers[0].text"),
+    "runs-empty": (comp([rich("t", [])], assets=TYPO_ASSETS), "invalid", "$.layers[0].runs"),
+    "run-text-empty": (comp([rich("t", [{"text": ""}])], assets=TYPO_ASSETS), "invalid", "$.layers[0].runs[0].text"),
+    "run-unknown-field": (comp([rich("t", [{"text": "a", "weight": 700}])], assets=TYPO_ASSETS), "parse", "$.layers[0].runs[0].weight"),
+    "run-opacity-above-one": (comp([rich("t", [{"text": "a", "opacity": 2}])], assets=TYPO_ASSETS), "invalid", "$.layers[0].runs[0].opacity"),
+    "letter-spacing-too-large": (comp([text("t", "a", family="Inter", letterSpacing=5000)], assets=TYPO_ASSETS), "invalid", "$.layers[0].letterSpacing"),
+    "font-style-oblique": (comp([text("t", "a", family="Inter", fontStyle="oblique")], assets=TYPO_ASSETS), "parse", "$.layers[0].fontStyle"),
+    "letter-spacing-on-rect": (comp([rect("r", letterSpacing=2)]), "invalid", "$.layers[0].letterSpacing"),
+})
+SEMANTIC_RICH = {
+    "run-font-unregistered": (comp([rich("t", [{"text": "a", "fontFamily": "Nope"}])], assets=TYPO_ASSETS), "invalid", "$.layers[0].runs[0].fontFamily"),
+    "run-track-missing-run": (comp([rich("t", [{"text": "a"}], animations=[ctrack("runs[3].color", (0, "#FFFFFF"), (1, "#000000"))])], assets=TYPO_ASSETS),
+                              "invalid", "$.layers[0].animations[0].property"),
+    "run-opacity-static-and-track": (comp([rich("t", [{"text": "a", "opacity": 0.5}], animations=[ctrack("runs[0].opacity", (0, 0), (1, 1))])], assets=TYPO_ASSETS),
+                                     "invalid", "$.layers[0].runs[0].opacity"),
+}
+INVALID.update({
+    "radial-radius-zero-axis": (comp([rect("r", color=None, fill=radial([10, 10], [10, 0], [(0, "#FFFFFF"), (1, "#000000")]))]),
+                                "invalid", "$.layers[0].fill.radius[1]"),
+    "radial-radius-three": (comp([rect("r", color=None, fill=radial([10, 10], [10, 5, 1], [(0, "#FFFFFF"), (1, "#000000")]))]),
+                            "parse", "$.layers[0].fill"),
+})
+DASHED = lambda **st: path("p", "M0 0 H50", color=None, stroke={"color": "#FFFFFF", **st})
+INVALID.update({
+    "dash-empty": (comp([DASHED(dash=[])]), "invalid", "$.layers[0].stroke.dash"),
+    "dash-negative": (comp([DASHED(dash=[4, -1])]), "invalid", "$.layers[0].stroke.dash[1]"),
+    "dash-too-long": (comp([DASHED(dash=[1] * 17)]), "invalid", "$.layers[0].stroke.dash"),
+    "dash-offset-without-dash": (comp([DASHED(dashOffset=3)]), "invalid", "$.layers[0].stroke.dashOffset"),
+})
+SEMANTIC_DASH = {
+    "dash-all-zero": (comp([DASHED(dash=[0, 0])]), "invalid", "$.layers[0].stroke.dash"),
+    "dash-offset-track-without-dash": (comp([dict(DASHED(), animations=[ctrack("dashOffset", (0, 0), (1, 5))])]),
+                                       "invalid", "$.layers[0].animations[0].property"),
+    "dash-offset-static-and-track": (comp([dict(DASHED(dash=[3, 3], dashOffset=1), animations=[ctrack("dashOffset", (0, 0), (1, 5))])]),
+                                     "invalid", "$.layers[0].stroke.dashOffset"),
+}
 INVALID["blur-quality-unknown"] = (comp([rect("r")], blurQuality="draft"), "parse", "$.blurQuality")
 
 
@@ -749,7 +929,7 @@ SEMANTIC = {
     "asset-escape": (comp([], assets={"x": {"type": "image", "src": "../valid/assets/red_40x20.png"}}), "asset", "$.assets.x.src"),
     "depth-33": (comp([nest(32)]), "invalid", "$.layers[0]" + ".children[0]" * 31 + ".children"),
     "duration-below-one-frame": (comp([], duration=0.000000001), "invalid", "$.duration"),
-    "path-arc-command": (comp([path("p", "M0 0 A5 5 0 0 1 10 10")]), "invalid", "$.layers[0].d"),
+    "path-arc-bad-flag": (comp([path("p", "M0 0 A5 5 0 2 1 10 10")]), "invalid", "$.layers[0].d"),
     "path-missing-moveto": (comp([path("p", "L10 10")]), "invalid", "$.layers[0].d"),
     "path-bad-number": (comp([path("p", "M0 0 L1e999 0")]), "invalid", "$.layers[0].d"),
     "stops-not-ordered": (comp([ellipse("e", color=None, fill=linear([0, 0], [1, 0], (0.6, "#000000"), (0.4, "#FFFFFF")))]), "invalid", "$.layers[0].fill.stops[1].offset"),
@@ -765,7 +945,7 @@ SEMANTIC = {
     "svg-malformed": (comp([], assets={"v": {"type": "svg", "src": "assets/malformed.svg"}}), "asset", "$.assets.v.src"),
     "svg-external-image": (comp([], assets={"v": {"type": "svg", "src": "assets/external-image.svg"}}), "asset", "$.assets.v.src"),
     "svg-style": (comp([], assets={"v": {"type": "svg", "src": "assets/style.svg"}}), "asset", "$.assets.v.src"),
-    "svg-arc": (comp([], assets={"v": {"type": "svg", "src": "assets/arc.svg"}}), "asset", "$.assets.v.src"),
+    "svg-arc-bad-flag": (comp([], assets={"v": {"type": "svg", "src": "assets/bad-arc.svg"}}), "asset", "$.assets.v.src"),
     "svg-gradient": (comp([], assets={"v": {"type": "svg", "src": "assets/gradient.svg"}}), "asset", "$.assets.v.src"),
     "svg-entity": (comp([], assets={"v": {"type": "svg", "src": "assets/entity.svg"}}), "asset", "$.assets.v.src"),
     "spring-segment-too-short": (comp([rect("r", animations=[{"property": "x", "keyframes": [{"time": 0, "value": 0, "easing": spring(1000, 0.001, 1)}, {"time": 0.001, "value": 10}]}])]), "invalid", "$.layers[0].animations[0].keyframes[0].easing"),
@@ -773,7 +953,7 @@ SEMANTIC = {
     "effect-sigma-track-missing-effect": (comp([rect("r", effects=[{"type": "blur", "sigma": 1}], animations=[{"property": "effects[1].sigma", "keyframes": kf((0, 1))}])]), "invalid", "$.layers[0].animations[0].property"),
     "blur-without-sigma": (comp([rect("r", effects=[{"type": "blur"}])]), "invalid", "$.layers[0].effects[0].sigma"),
     "effect-sigma-static-and-track": (comp([rect("r", effects=[{"type": "blur", "sigma": 2}], animations=[{"property": "effects[0].sigma", "keyframes": kf((0, 1))}])]), "invalid", "$.layers[0].effects[0].sigma"),
-    "clip-path-arc": (comp([{"id": "g", "type": "group", "children": [], "clipPath": {"d": "M0 0 A1 1 0 0 1 2 2"}}]), "invalid", "$.layers[0].clipPath.d"),
+    "clip-path-bad-arc-flag": (comp([{"id": "g", "type": "group", "children": [], "clipPath": {"d": "M0 0 A1 1 0 0 3 2 2"}}]), "invalid", "$.layers[0].clipPath.d"),
     "mask-bad-path": (comp([{"id": "g", "type": "group", "children": [], "mask": {"d": "L5 5"}}]), "invalid", "$.layers[0].mask.d"),
 }
 
@@ -784,6 +964,29 @@ SEMANTIC = {
 SEMANTIC.update(SEMANTIC_COLOR)
 SEMANTIC.update(SEMANTIC_VIDEO)
 SEMANTIC.update(SEMANTIC_P25)
+SEMANTIC.update(SEMANTIC_DASH)
+SEMANTIC.update(SEMANTIC_RICH)
+SEMANTIC.update({
+    "use-unknown-symbol": (comp([{"id": "u", "type": "use", "symbol": "nope"}]), "invalid", "$.layers[0].symbol"),
+    "symbol-cycle": (comp([{"id": "u", "type": "use", "symbol": "x"}],
+                          symbols={"x": {"id": "gx", "type": "group", "children": [{"id": "uy", "type": "use", "symbol": "y"}]},
+                                   "y": {"id": "uy2", "type": "use", "symbol": "x"}}), "invalid", "$.symbols.x"),
+    "override-unknown-layer": (comp([{"id": "u", "type": "use", "symbol": "s", "overrides": {"nope": {"opacity": 0.5}}}], symbols={"s": BADGE}),
+                               "invalid", "$.layers[0].overrides.nope"),
+    "override-text-on-ellipse": (comp([{"id": "u", "type": "use", "symbol": "s", "overrides": {"dot": {"text": "hi"}}}], symbols={"s": BADGE}),
+                                 "invalid", "$.layers[0].overrides.dot.text"),
+    "override-nested-not-use": (comp([{"id": "u", "type": "use", "symbol": "s", "overrides": {"dot/x": {"opacity": 0.5}}}], symbols={"s": BADGE}),
+                                "invalid", "$.layers[0].overrides.dot/x"),
+})
+SEMANTIC.update({
+    "pattern-unknown-tile": (comp([rect("r", color=None, fill={"type": "pattern", "tile": "nope", "size": [4, 4]})], assets=PATTERN_ASSETS), "invalid", "$.layers[0].fill.tile"),
+    "pattern-track-without-pattern": (comp([rect("r", animations=[ctrack("patternX", (0, 0), (1, 1))])]), "invalid", "$.layers[0].animations[0].property"),
+    "pattern-offset-static-and-track": (comp([rect("r", color=None, fill={"type": "pattern", "tile": "tile", "size": [4, 4], "offset": [1, 1]},
+                                                   animations=[ctrack("patternY", (0, 0), (1, 1))])], assets=PATTERN_ASSETS), "invalid", "$.layers[0].fill.offset[1]"),
+})
+SEMANTIC.update({
+    "perspective-without-rotation-y": (comp([rect("r", perspective=500)]), "invalid", "$.layers[0].perspective"),
+})
 
 
 def K(t, v, e=None):

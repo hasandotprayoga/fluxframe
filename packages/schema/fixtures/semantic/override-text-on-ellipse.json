@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "u",
+   "type": "use",
+   "symbol": "s",
+   "overrides": {
+    "dot": {
+     "text": "hi"
+    }
+   }
+  }
+ ],
+ "symbols": {
+  "s": {
+   "id": "b",
+   "type": "group",
+   "children": [
+    {
+     "id": "dot",
+     "type": "ellipse",
+     "width": 12,
+     "height": 12,
+     "color": "#F59E0B"
+    }
+   ]
+  }
+ }
+}

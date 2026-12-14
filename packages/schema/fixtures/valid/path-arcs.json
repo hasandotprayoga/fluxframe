@@ -1,0 +1,70 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "arc": {
+   "type": "svg",
+   "src": "assets/arc.svg"
+  }
+ },
+ "layers": [
+  {
+   "id": "pie",
+   "type": "path",
+   "d": "M40 40 L40 12 A28 28 0 1 1 12 40 Z",
+   "color": "#38BDF8"
+  },
+  {
+   "id": "wave",
+   "type": "path",
+   "d": "M84 30 C92 10 104 10 108 30 S124 50 132 30 S148 10 152 30",
+   "stroke": {
+    "color": "#F472B6",
+    "width": 3
+   }
+  },
+  {
+   "id": "zig",
+   "type": "path",
+   "d": "M84 60 Q94 44 104 60 T124 60 T144 60",
+   "stroke": {
+    "color": "#A3E635",
+    "width": 3
+   }
+  },
+  {
+   "id": "pill",
+   "type": "path",
+   "d": "m20 90 h40 a10 10 0 0 1 0 20 h-40 a10 10 0 0 1 0 -20 z",
+   "color": "#7C3AED",
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "arcsvg",
+   "type": "svg",
+   "asset": "arc",
+   "width": 40,
+   "height": 40,
+   "x": 100,
+   "y": 78
+  }
+ ]
+}

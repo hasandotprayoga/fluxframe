@@ -1,0 +1,130 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "line",
+   "type": "path",
+   "d": "M10 15 H150",
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 3,
+    "dash": [
+     12,
+     6
+    ]
+   }
+  },
+  {
+   "id": "march",
+   "type": "path",
+   "d": "M10 35 H150",
+   "stroke": {
+    "color": "#38BDF8",
+    "width": 3,
+    "dash": [
+     10,
+     8
+    ],
+    "cap": "round"
+   },
+   "animations": [
+    {
+     "property": "dashOffset",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": -36
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "odd",
+   "type": "path",
+   "d": "M10 55 H150",
+   "stroke": {
+    "color": "#A3E635",
+    "width": 2,
+    "dash": [
+     4,
+     2,
+     10
+    ]
+   }
+  },
+  {
+   "id": "trimmed",
+   "type": "path",
+   "d": "M10 75 C50 55 110 95 150 75",
+   "stroke": {
+    "color": "#F472B6",
+    "width": 3,
+    "dash": [
+     8,
+     5
+    ]
+   },
+   "animations": [
+    {
+     "property": "trimEnd",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.2
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ring",
+   "type": "ellipse",
+   "width": 30,
+   "height": 30,
+   "x": 40,
+   "y": 100,
+   "anchor": "center",
+   "stroke": {
+    "color": "#F59E0B",
+    "width": 3,
+    "dash": [
+     6,
+     4
+    ],
+    "dashOffset": 3
+   }
+  },
+  {
+   "id": "box",
+   "type": "rect",
+   "width": 50,
+   "height": 24,
+   "color": "#1E293B",
+   "x": 90,
+   "y": 88,
+   "cornerRadius": 6,
+   "stroke": {
+    "color": "#7C3AED",
+    "width": 2,
+    "dash": [
+     5,
+     3
+    ]
+   }
+  }
+ ]
+}

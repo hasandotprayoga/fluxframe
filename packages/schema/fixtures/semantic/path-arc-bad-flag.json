@@ -5,11 +5,12 @@
  "fps": 30,
  "duration": 1,
  "background": "#101029",
- "assets": {
-  "v": {
-   "type": "svg",
-   "src": "assets/arc.svg"
+ "layers": [
+  {
+   "id": "p",
+   "type": "path",
+   "d": "M0 0 A5 5 0 2 1 10 10",
+   "color": "#7C3AED"
   }
- },
- "layers": []
+ ]
 }

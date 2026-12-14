@@ -11,15 +11,16 @@ use std::{
 };
 
 use fluxframe_core::{
-    Anchor, BlurQuality, CompiledScene, FitMode, FrameSize, Limits, MotionBlur, Node, NodeKind,
-    ParticleShape, Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
+    Anchor, BlurQuality, CompiledScene, Fill, FitMode, FrameSize, Limits, MotionBlur, Node,
+    NodeKind, ParticleShape, PatternTile, Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
 };
 use skia_safe::{
     canvas::{SaveLayerFlags, SaveLayerRec, SrcRectConstraint},
     codec::{codecs::Decoder, jpeg_decoder, png_decoder},
     images, png_encoder, surfaces, AlphaType, Canvas, Codec, Color, ColorSpace, ColorType, Data,
     FilterMode, FontMgr, IPoint, IRect, Image, ImageInfo, Matrix, MipmapMode, Paint,
-    Path as SkPath, Pixmap, Rect, RoundOut, SamplingOptions, Surface, Typeface,
+    Path as SkPath, PictureRecorder, Pixmap, Rect, RoundOut, SamplingOptions, Shader, Surface,
+    TileMode, Typeface,
 };
 use thiserror::Error;
 
@@ -77,6 +78,41 @@ pub struct FrameStats {
     pub readback: Duration,
 }
 
+/// Text layout metrics (`SkiaCpuRenderer::text_metrics`), in pixels of the
+/// layer's layout box.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextMetrics {
+    /// Layout box: `maxWidth` when set, else the intrinsic width (ceil).
+    pub width: f32,
+    pub height: f32,
+    /// Union of glyph outline bounds `[left, top, right, bottom]` (zeros if
+    /// no glyph has ink).
+    pub ink: [f32; 4],
+    pub lines: Vec<LineMetrics>,
+    /// Grapheme clusters in visual order (lines top to bottom, left to right).
+    pub clusters: Vec<ClusterMetrics>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LineMetrics {
+    pub text: String,
+    pub left: f32,
+    pub width: f32,
+    /// Baseline y from the top of the box; ascent/descent are positive.
+    pub baseline: f32,
+    pub ascent: f32,
+    pub descent: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClusterMetrics {
+    pub text: String,
+    pub line: usize,
+    /// Left edge and advance (including letter spacing).
+    pub x: f32,
+    pub width: f32,
+}
+
 /// Serial CPU renderer owning one raster surface (one per worker in P1).
 pub struct SkiaCpuRenderer {
     scene: CompiledScene,
@@ -91,6 +127,8 @@ pub struct SkiaCpuRenderer {
     /// Group clip and mask paths, indexed by node index.
     clips: Vec<Option<SkPath>>,
     masks: Vec<Option<SkPath>>,
+    /// Pattern fill tile shaders (offset 0), indexed by node index.
+    patterns: Vec<Option<Shader>>,
     max_offscreen_bytes: u64,
     last_offscreen_peak: u64,
     cache: cache::RasterCache,
@@ -285,10 +323,8 @@ impl SkiaCpuRenderer {
             (0..scene.node_count).map(|_| None).collect();
         for node in all_nodes {
             let NodeKind::Text {
-                text: s,
-                font,
+                spans,
                 fallbacks,
-                font_size,
                 max_width,
                 line_height,
                 align,
@@ -299,16 +335,23 @@ impl SkiaCpuRenderer {
                 continue;
             };
             let family = |i: usize| scene.fonts.get(i).map(|a| a.family.as_str());
-            let families: Vec<&str> = std::iter::once(*font)
-                .chain(fallbacks.iter().copied())
-                .filter_map(family)
+            let span_options = spans
+                .iter()
+                .map(|sp| text::SpanOptions {
+                    text: &sp.text,
+                    families: std::iter::once(sp.font)
+                        .chain(fallbacks.iter().copied())
+                        .filter_map(family)
+                        .collect(),
+                    font_size: sp.font_size as f32,
+                    italic: sp.italic,
+                    letter_spacing: sp.letter_spacing as f32,
+                })
                 .collect();
             let shaped = text::shape(
                 &collection,
                 &text::TextOptions {
-                    text: s,
-                    families,
-                    font_size: *font_size as f32,
+                    spans: span_options,
                     max_width: max_width.map(|w| w as f32),
                     line_height: line_height.map(|h| h as f32),
                     align: *align,
@@ -317,7 +360,7 @@ impl SkiaCpuRenderer {
             )
             .map_err(|message| SetupError::Content {
                 path: format!("{}.text", node.json_path),
-                message,
+                message: format!("text layer {:?}: {message}", node.id),
             })?;
             if let Some(slot) = texts.get_mut(node.index) {
                 *slot = Some(shaped);
@@ -339,7 +382,7 @@ impl SkiaCpuRenderer {
                 }
             }
         });
-        let svgs = scene.svgs.iter().map(|a| prepare_svg(&a.doc)).collect();
+        let svgs: Vec<PreparedSvg> = scene.svgs.iter().map(|a| prepare_svg(&a.doc)).collect();
         let mut clips: Vec<Option<SkPath>> = (0..scene.node_count).map(|_| None).collect();
         let mut masks: Vec<Option<SkPath>> = (0..scene.node_count).map(|_| None).collect();
         scene.visit(&mut |n| {
@@ -350,6 +393,21 @@ impl SkiaCpuRenderer {
                 if let (Some(m), Some(slot)) = (mask, masks.get_mut(n.index)) {
                     *slot = Some(build_path(&m.path.commands, m.path.fill_rule));
                 }
+            }
+        });
+
+        let mut patterns: Vec<Option<Shader>> = (0..scene.node_count).map(|_| None).collect();
+        scene.visit(&mut |n| {
+            let fill = match &n.kind {
+                NodeKind::Rect { fill, .. }
+                | NodeKind::Ellipse { fill, .. }
+                | NodeKind::Path { fill, .. } => fill.as_ref(),
+                _ => None,
+            };
+            if let (Some(Fill::Pattern { tile, size, .. }), Some(slot)) =
+                (fill, patterns.get_mut(n.index))
+            {
+                *slot = pattern_shader(*tile, *size, &images, &svgs);
             }
         });
 
@@ -375,6 +433,7 @@ impl SkiaCpuRenderer {
             svgs,
             clips,
             masks,
+            patterns,
             max_offscreen_bytes: limits.max_offscreen_bytes,
             last_offscreen_peak: 0,
             cache: cache::RasterCache::new(limits.max_raster_cache_bytes),
@@ -391,6 +450,61 @@ impl SkiaCpuRenderer {
 
     pub fn scene(&self) -> &CompiledScene {
         &self.scene
+    }
+
+    /// Layout metrics of text layer `layer_id`, from the same shaping that is
+    /// drawn. Coordinates are in the layer's layout box (before anchor and
+    /// transform). `None` if no text layer has that id.
+    pub fn text_metrics(&self, layer_id: &str) -> Option<TextMetrics> {
+        let mut found = None;
+        self.scene.visit(&mut |n| {
+            if found.is_none() && n.id == layer_id && matches!(n.kind, NodeKind::Text { .. }) {
+                found = Some(n);
+            }
+        });
+        let node = found?;
+        let NodeKind::Text { text, .. } = &node.kind else {
+            return None;
+        };
+        let shaped = self.texts.get(node.index)?.as_ref()?;
+        let slice = |(a, b): (usize, usize)| text.get(a..b).unwrap_or_default().to_string();
+        let ink = if shaped.ink.is_empty() {
+            [0.0; 4]
+        } else {
+            [
+                shaped.ink.left,
+                shaped.ink.top,
+                shaped.ink.right,
+                shaped.ink.bottom,
+            ]
+        };
+        Some(TextMetrics {
+            width: shaped.width,
+            height: shaped.height,
+            ink,
+            lines: shaped
+                .lines
+                .iter()
+                .map(|l| LineMetrics {
+                    text: slice(l.text_range).trim_end_matches('\n').to_string(),
+                    left: l.left,
+                    width: l.width,
+                    baseline: l.baseline,
+                    ascent: l.ascent,
+                    descent: l.descent,
+                })
+                .collect(),
+            clusters: shaped
+                .clusters
+                .iter()
+                .map(|c| ClusterMetrics {
+                    text: slice(c.text_range),
+                    line: c.line,
+                    x: c.x,
+                    width: c.advance,
+                })
+                .collect(),
+        })
     }
 
     pub fn decoded_asset_bytes(&self) -> u64 {
@@ -430,6 +544,7 @@ impl SkiaCpuRenderer {
             svgs: &self.svgs,
             clips: &self.clips,
             masks: &self.masks,
+            patterns: &self.patterns,
             blur: scene.blur_quality,
         };
         let mut ctx = DrawCtx {
@@ -477,7 +592,40 @@ struct Resources<'a> {
     svgs: &'a [PreparedSvg],
     clips: &'a [Option<SkPath>],
     masks: &'a [Option<SkPath>],
+    patterns: &'a [Option<Shader>],
     blur: BlurQuality,
+}
+
+/// Repeating shader of a pattern tile drawn stretched into `size` (offset 0).
+/// SVG tiles are recorded as a picture (vector, rasterized by Skia at draw
+/// scale); image tiles sample with mipmaps like image layers.
+fn pattern_shader(
+    tile: PatternTile,
+    size: [f64; 2],
+    images: &[Image],
+    svgs: &[PreparedSvg],
+) -> Option<Shader> {
+    let [w, h] = size.map(|v| v as f32);
+    let repeat = (TileMode::Repeat, TileMode::Repeat);
+    match tile {
+        PatternTile::Image(i) => {
+            let image = images.get(i)?;
+            let m = Matrix::scale((w / image.width() as f32, h / image.height() as f32));
+            image.to_shader(repeat, image_sampling(), Some(&m))
+        }
+        PatternTile::Svg(i) => {
+            let svg = svgs.get(i)?;
+            let [vx, vy, vw, vh] = svg.view_box;
+            let bounds = Rect::from_wh(w, h);
+            let mut rec = PictureRecorder::new();
+            let c = rec.begin_recording(bounds, false);
+            c.scale((w / vw, h / vh));
+            c.translate((-vx, -vy));
+            draw_svg_nodes(c, &svg.nodes);
+            let picture = rec.finish_recording_as_picture(Some(&bounds))?;
+            Some(picture.to_shader(repeat, FilterMode::Linear, None, Some(&bounds)))
+        }
+    }
 }
 
 /// Local box used for anchoring: (left, top, width, height). `None` only if
@@ -499,7 +647,10 @@ fn anchor_box(node: &Node, res: &Resources) -> Option<(f32, f32, f32, f32)> {
     })
 }
 
-/// `translate(x, y) · rotate(rotation) · scale(sx, sy) · translate(-anchor)`.
+/// `translate(x, y) · rotate(rotation) · project(rotationY) · scale(sx, sy) ·
+/// translate(-anchor)`. `project` turns the plane about its vertical axis
+/// and divides by the depth seen from `perspective` pixels away:
+/// `X = x·cos θ / w`, `Y = y / w`, `w = 1 + x·sin θ / d`.
 fn node_matrix(node: &Node, st: &fluxframe_core::NodeState, res: &Resources) -> Matrix {
     let (bx, by, w, h) = anchor_box(node, res).unwrap_or_default();
     // Path `top-left` keeps the authored coordinates (origin 0,0).
@@ -512,9 +663,44 @@ fn node_matrix(node: &Node, st: &fluxframe_core::NodeState, res: &Resources) -> 
         // Skia's positive angle is clockwise in y-down device space.
         m.pre_rotate(st.rotation as f32, None);
     }
+    if st.rotation_y != 0.0 {
+        let (sin, cos) = st.rotation_y.to_radians().sin_cos();
+        let d = st.perspective.max(1.0);
+        m.pre_concat(&Matrix::new_all(
+            cos as f32,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            (sin / d) as f32,
+            0.0,
+            1.0,
+        ));
+    }
     m.pre_scale((st.scale_x as f32, st.scale_y as f32), None);
     m.pre_translate((-ax, -ay));
     m
+}
+
+/// Smallest projective depth `w` accepted for any content corner; content at
+/// or behind the viewer (|x| ≥ perspective on the far side) is not drawn.
+const MIN_PERSPECTIVE_W: f32 = 0.05;
+
+/// True if a corner of `local` (content bounds) is at or behind the viewer.
+fn behind_viewer(m: &Matrix, local: Rect) -> bool {
+    m.has_perspective()
+        && [
+            (local.left, local.top),
+            (local.right, local.top),
+            (local.left, local.bottom),
+            (local.right, local.bottom),
+        ]
+        .iter()
+        .any(|&(x, y)| {
+            m.persp_x() * x + m.persp_y() * y + m[skia_safe::matrix::Member::Persp2]
+                < MIN_PERSPECTIVE_W
+        })
 }
 
 /// Maximum group nesting followed when computing bounds (deeper → unbounded).
@@ -566,7 +752,7 @@ fn content_bounds(node: &Node, frame: u32, t: f64, res: &Resources, depth: u32) 
                     continue;
                 }
                 let st = c.state_at(t);
-                if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
+                if st.is_invisible() {
                     continue;
                 }
                 let pad: f32 = c
@@ -638,7 +824,7 @@ fn draw_node(
     ctx: &mut DrawCtx,
 ) -> Result<(), RenderError> {
     let st = node.state_at(t);
-    if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
+    if st.is_invisible() {
         return Ok(());
     }
     let Some((_, _, w, h)) = anchor_box(node, res) else {
@@ -646,8 +832,15 @@ fn draw_node(
     };
     let opacity = st.opacity as f32;
 
+    let matrix = node_matrix(node, &st, res);
+    if matrix.has_perspective() {
+        let local = content_bounds(node, frame, t, res, 0);
+        if local.is_some_and(|b| behind_viewer(&matrix, b)) {
+            return Ok(());
+        }
+    }
     canvas.save();
-    canvas.concat(&node_matrix(node, &st, res));
+    canvas.concat(&matrix);
     if composite::cacheable(node) {
         match draw_cached(canvas, node, frame, t, opacity, res, ctx, w, h)? {
             Cached::Drawn => {
@@ -702,7 +895,7 @@ fn motion_bounds(
     for o in &mb.offsets {
         let ts = t + o;
         let st = node.state_at(ts);
-        if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
+        if st.is_invisible() {
             continue;
         }
         let pad: f32 = node
@@ -801,6 +994,7 @@ fn draw_content(
 ) -> Result<(), RenderError> {
     let text = res.texts.get(node.index).and_then(Option::as_ref);
     let path = res.paths.get(node.index).and_then(Option::as_ref);
+    let pattern = res.patterns.get(node.index).and_then(Option::as_ref);
     let mut paint = Paint::default();
     paint.set_anti_alias(true);
     match &node.kind {
@@ -815,7 +1009,7 @@ fn draw_content(
                 canvas,
                 &geom,
                 opacity,
-                |o| fill.as_ref().and_then(|f| fill_paint(f, t, o)),
+                |o| fill.as_ref().and_then(|f| fill_paint(f, t, o, pattern)),
                 |o| stroke.as_ref().and_then(|s| layer_stroke_paint(s, t, o)),
             );
         }
@@ -825,7 +1019,7 @@ fn draw_content(
                 canvas,
                 &geom,
                 opacity,
-                |o| fill.as_ref().and_then(|f| fill_paint(f, t, o)),
+                |o| fill.as_ref().and_then(|f| fill_paint(f, t, o, pattern)),
                 |o| stroke.as_ref().and_then(|s| layer_stroke_paint(s, t, o)),
             );
         }
@@ -835,7 +1029,7 @@ fn draw_content(
                     canvas,
                     &Geom::Path(geom),
                     opacity,
-                    |o| fill.as_ref().and_then(|f| fill_paint(f, t, o)),
+                    |o| fill.as_ref().and_then(|f| fill_paint(f, t, o, pattern)),
                     |o| stroke.as_ref().and_then(|s| layer_stroke_paint(s, t, o)),
                 );
             }
@@ -915,21 +1109,47 @@ fn draw_content(
                 );
             }
         }
-        NodeKind::Text { color, cluster, .. } => {
+        NodeKind::Text {
+            color,
+            spans,
+            cluster,
+            ..
+        } => {
             if let Some(shaped) = text {
-                let color = color.sample(t);
-                paint.set_color(to_skia(color));
-                let base_alpha = f32::from(color.a) / 255.0 * opacity;
-                paint.set_alpha_f(base_alpha);
+                let layer_color = color.sample(t);
+                // Per span: its color (or the layer's) x its opacity x layer opacity.
+                let base: Vec<(Rgba8, f32)> = spans
+                    .iter()
+                    .map(|sp| {
+                        let c = sp.color.as_ref().map_or(layer_color, |c| c.sample(t));
+                        let a = f32::from(c.a) / 255.0
+                            * sp.opacity.sample(t).clamp(0.0, 1.0) as f32
+                            * opacity;
+                        (c, a)
+                    })
+                    .collect();
+                let paints_at = |k: f32| -> Vec<Option<Paint>> {
+                    base.iter()
+                        .map(|&(c, a)| {
+                            let a = a * k;
+                            (a > 0.0).then(|| {
+                                let mut p = paint.clone();
+                                p.set_color(to_skia(c));
+                                p.set_alpha_f(a);
+                                p
+                            })
+                        })
+                        .collect()
+                };
                 match cluster {
-                    None => shaped.draw(canvas, &paint),
+                    None => shaped.draw(canvas, &paints_at(1.0)),
                     Some(anim) => {
                         for (i, c) in shaped.clusters.iter().enumerate() {
                             let cs = anim.state(i, t);
                             if cs.opacity <= 0.0 || cs.scale <= 0.0 {
                                 continue;
                             }
-                            paint.set_alpha_f(base_alpha * cs.opacity as f32);
+                            let paints = paints_at(cs.opacity as f32);
                             let p = c.center();
                             canvas.save();
                             canvas.translate((p.x + cs.dx as f32, p.y + cs.dy as f32));
@@ -938,7 +1158,7 @@ fn draw_content(
                             }
                             canvas.scale((cs.scale as f32, cs.scale as f32));
                             canvas.translate((-p.x, -p.y));
-                            shaped.draw_cluster(canvas, c, &paint);
+                            shaped.draw_cluster(canvas, c, &paints);
                             canvas.restore();
                         }
                     }
@@ -1096,4 +1316,78 @@ pub fn encode_png(size: FrameSize, rgba: &[u8]) -> Result<Vec<u8>, RenderError> 
         return Err(RenderError::PngEncode);
     }
     Ok(out)
+}
+
+/// Grid of frames scaled to `cell_width` (aspect kept), `cols` per row,
+/// `gap` pixels between and around cells on an opaque `background`.
+/// `frames` are RGBA buffers of `size`. Used by `fluxframe sheet`.
+pub fn contact_sheet(
+    size: FrameSize,
+    frames: &[Vec<u8>],
+    cols: u32,
+    cell_width: u32,
+    gap: u32,
+    background: Rgba8,
+) -> Result<(FrameSize, Vec<u8>), RenderError> {
+    let cols = cols.clamp(1, frames.len().max(1) as u32);
+    let rows = (frames.len() as u32).div_ceil(cols).max(1);
+    let cell_h = ((f64::from(cell_width) * f64::from(size.height()) / f64::from(size.width()))
+        .round() as u32)
+        .max(1);
+    let w = cols * cell_width + (cols + 1) * gap;
+    let h = rows * cell_h + (rows + 1) * gap;
+    let out = FrameSize::new(w, h).map_err(|_| RenderError::OffscreenAllocation {
+        width: w as i32,
+        height: h as i32,
+    })?;
+    let mut surface = surfaces::raster(&output_image_info(out), None, None).ok_or(
+        RenderError::OffscreenAllocation {
+            width: w as i32,
+            height: h as i32,
+        },
+    )?;
+    let canvas = surface.canvas();
+    canvas.clear(to_skia(background));
+    // Mipmaps keep large reductions smooth (no aliasing on thin lines).
+    let sampling = SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear);
+    for (i, px) in frames.iter().enumerate() {
+        if px.len() != size.rgba_byte_len() {
+            return Err(RenderError::BufferSize {
+                expected: size.rgba_byte_len(),
+                actual: px.len(),
+            });
+        }
+        let image = images::raster_from_data(
+            &output_image_info(size),
+            Data::new_copy(px),
+            size.width() as usize * 4,
+        )
+        .ok_or(RenderError::Readback)?
+        .with_default_mipmaps()
+        .ok_or(RenderError::Readback)?;
+        let (c, r) = (i as u32 % cols, i as u32 / cols);
+        let dst = Rect::from_xywh(
+            (gap + c * (cell_width + gap)) as f32,
+            (gap + r * (cell_h + gap)) as f32,
+            cell_width as f32,
+            cell_h as f32,
+        );
+        canvas.draw_image_rect_with_sampling_options(
+            &image,
+            None,
+            dst,
+            sampling,
+            &Paint::default(),
+        );
+    }
+    let mut buf = vec![0u8; out.rgba_byte_len()];
+    if !surface.read_pixels(
+        &output_image_info(out),
+        &mut buf,
+        out.width() as usize * 4,
+        (0, 0),
+    ) {
+        return Err(RenderError::Readback);
+    }
+    Ok((out, buf))
 }

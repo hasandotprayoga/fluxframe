@@ -25,8 +25,8 @@ pub use color::{parse_color, ColorProp, ColorTrack, Rgba8};
 pub use compile::VideoAsset;
 pub use compile::{
     compile_composition, load_composition, Anchor, AudioClip, CompiledScene, FitMode, FontAsset,
-    ImageAsset, MotionBlur, Node, NodeKind, NodeState, Prop, SvgAsset, AUDIO_GAIN_DB,
-    MAX_MOTION_BLUR_SAMPLES,
+    ImageAsset, MotionBlur, Node, NodeKind, NodeState, Prop, SvgAsset, TextSpan, AUDIO_GAIN_DB,
+    MAX_LETTER_SPACING, MAX_MOTION_BLUR_SAMPLES,
 };
 pub use composite::{
     BlendMode, BlurQuality, Effect, LocalPath, Mask, FAST_BLUR_MIN_SIGMA, MAX_EFFECTS,
@@ -45,5 +45,7 @@ pub use text::{
     MAX_CLUSTER_STAGGER, MAX_FALLBACK_FAMILIES,
 };
 pub use timeline::{frame_count, frame_time, snap_frames, Easing, Keyframe, Track};
-pub use vector::{Fill, FillRule, GradientStop, Stroke, StrokeCap, StrokeJoin, Trim};
+pub use vector::{
+    Dash, Fill, FillRule, GradientStop, PatternTile, Stroke, StrokeCap, StrokeJoin, Trim, MAX_DASH,
+};
 pub use video::{VideoError, VideoInfo, VideoSource, VideoSourceFactory};

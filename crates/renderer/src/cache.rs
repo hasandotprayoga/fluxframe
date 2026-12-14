@@ -147,6 +147,10 @@ fn paints(fill: Option<&Fill>, stroke: Option<&Stroke>, t: f64, h: &mut Fnv) {
                 color(&s.color, t, h);
             }
         }
+        Some(Fill::Pattern { offset, .. }) => {
+            prop(&offset[0], t, h);
+            prop(&offset[1], t, h);
+        }
         None => {}
     }
     if let Some(s) = stroke {
@@ -157,13 +161,28 @@ fn paints(fill: Option<&Fill>, stroke: Option<&Stroke>, t: f64, h: &mut Fnv) {
             prop(&trim.end, t, h);
             prop(&trim.offset, t, h);
         }
+        if let Some(dash) = &s.dash {
+            for v in &dash.intervals {
+                h.f64(*v);
+            }
+            prop(&dash.offset, t, h);
+        }
     }
 }
 
 /// Own state, effects and content of `node` at `t` (not its index).
 fn state(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
     let st = node.state_at(t);
-    for v in [st.x, st.y, st.scale_x, st.scale_y, st.rotation, st.opacity] {
+    for v in [
+        st.x,
+        st.y,
+        st.scale_x,
+        st.scale_y,
+        st.rotation,
+        st.rotation_y,
+        st.perspective,
+        st.opacity,
+    ] {
         h.f64(v);
     }
     for e in &node.effects {
@@ -196,12 +215,21 @@ fn content(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
             paints(fill.as_ref(), stroke.as_ref(), t, h);
         }
         NodeKind::Text {
-            cluster, color: c, ..
+            cluster,
+            color: c,
+            spans,
+            ..
         } => {
             if cluster.is_some() {
                 h.f64(t); // cluster states depend on t
             }
             color(c, t, h);
+            for sp in spans {
+                if let Some(sc) = &sp.color {
+                    color(sc, t, h);
+                }
+                prop(&sp.opacity, t, h);
+            }
         }
         NodeKind::Image { .. } | NodeKind::Svg { .. } => {}
         NodeKind::Particles(_) => h.f64(t), // every particle moves with t

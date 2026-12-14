@@ -11,7 +11,7 @@
 //! (script, style, image, use, foreignObject, defs, gradients, text, filters,
 //! masks, nested svg…), every other attribute (style, class, href/xlink:href,
 //! event handlers, preserveAspectRatio…), namespaced attributes, DTDs,
-//! processing instructions, CSS units other than unitless/px, and path arcs.
+//! processing instructions, and CSS units other than unitless/px.
 
 use roxmltree::{Document, Node, ParsingOptions};
 use thiserror::Error;
@@ -807,8 +807,8 @@ mod tests {
             "unsupported paint",
         );
         rejects(
-            r#"<path d="M0 0 A5 5 0 0 1 10 10"/>"#,
-            "unsupported path command 'A'",
+            r#"<path d="M0 0 A5 5 0 2 1 10 10"/>"#,
+            "arc flag at offset 12 must be 0 or 1",
         );
         rejects(r#"<rect width="50%" height="1"/>"#, "invalid number");
         rejects(r#"<rect width="-1" height="1"/>"#, "must not be negative");

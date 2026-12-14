@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "tile": {
+   "type": "svg",
+   "src": "assets/tile.svg"
+  },
+  "logo": {
+   "type": "image",
+   "src": "assets/logo_32.png"
+  }
+ },
+ "layers": [
+  {
+   "id": "wall",
+   "type": "rect",
+   "width": 72,
+   "height": 72,
+   "x": 4,
+   "y": 4,
+   "cornerRadius": 8,
+   "fill": {
+    "type": "pattern",
+    "tile": "tile",
+    "size": [
+     12,
+     12
+    ]
+   },
+   "animations": [
+    {
+     "property": "patternX",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 12
+      }
+     ]
+    },
+    {
+     "property": "patternY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logos",
+   "type": "ellipse",
+   "width": 72,
+   "height": 72,
+   "x": 84,
+   "y": 4,
+   "fill": {
+    "type": "pattern",
+    "tile": "logo",
+    "size": [
+     16,
+     16
+    ],
+    "offset": [
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "id": "stripe",
+   "type": "path",
+   "d": "M8 84 L152 84 L144 116 L16 116 Z",
+   "fill": {
+    "type": "pattern",
+    "tile": "tile",
+    "size": [
+     8,
+     8
+    ]
+   },
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 1
+   }
+  }
+ ]
+}

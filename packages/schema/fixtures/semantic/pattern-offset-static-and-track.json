@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "tile": {
+   "type": "svg",
+   "src": "assets/tile.svg"
+  },
+  "logo": {
+   "type": "image",
+   "src": "assets/logo_32.png"
+  }
+ },
+ "layers": [
+  {
+   "id": "r",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "fill": {
+    "type": "pattern",
+    "tile": "tile",
+    "size": [
+     4,
+     4
+    ],
+    "offset": [
+     1,
+     1
+    ]
+   },
+   "animations": [
+    {
+     "property": "patternY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

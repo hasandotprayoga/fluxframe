@@ -205,9 +205,11 @@ export function parallel(tracks: ReadonlyArray<readonly [string, Keyframe[]]>): 
 // ---------------------------------------------------------------- composition builders
 
 export type Property =
-  | "x" | "y" | "scale" | "scaleX" | "scaleY" | "rotation" | "opacity" | "cornerRadius" | "strokeWidth"
-  | "trimStart" | "trimEnd" | "trimOffset" | "motionProgress"
-  | `effects[${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}].sigma`;
+  | "x" | "y" | "scale" | "scaleX" | "scaleY" | "rotation" | "rotationY" | "opacity" | "cornerRadius" | "strokeWidth"
+  | "trimStart" | "trimEnd" | "trimOffset" | "dashOffset" | "motionProgress" | "patternX" | "patternY"
+  | `effects[${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}].sigma`
+  /** Opacity of rich-text run i (0..1; requires `runs`). */
+  | `runs[${number}].opacity`;
 
 export interface Track { property: Property; keyframes: Keyframe[] }
 
@@ -219,7 +221,7 @@ export const track = (property: Property, keyframes: Keyframe[] | Clip, offset =
 /** Color properties (P2.1): `color` (solid fill or text), `strokeColor`,
  * and `stops[i].color` of a gradient fill (i in 0..63). Values are
  * `#RRGGBB` or `#RRGGBBAA`; channels interpolate in unpremultiplied sRGB. */
-export type ColorProperty = "color" | "strokeColor" | `stops[${number}].color`;
+export type ColorProperty = "color" | "strokeColor" | `stops[${number}].color` | `runs[${number}].color`;
 export interface ColorKeyframe { time: number; value: string; easing?: Easing }
 export interface ColorTrack { property: ColorProperty; keyframes: ColorKeyframe[] }
 
@@ -236,12 +238,17 @@ export interface GradientStop { offset: number; color: string }
 export type Fill =
   | { type: "solid"; color: string }
   | { type: "linear"; from: [number, number]; to: [number, number]; stops: GradientStop[] }
-  | { type: "radial"; center: [number, number]; radius: number; stops: GradientStop[] };
+  /** `radius`: a circle, or [rx, ry] for an axis-aligned ellipse. */
+  | { type: "radial"; center: [number, number]; radius: number | [number, number]; stops: GradientStop[] }
+  /** Repeating svg/image asset tile stretched to `size`; animate the offset with patternX / patternY. */
+  | { type: "pattern"; tile: string; size: [number, number]; offset?: [number, number] };
 export interface Stroke {
   color: string; width?: number; cap?: "butt" | "round" | "square";
   join?: "miter" | "round" | "bevel"; miterLimit?: number;
   /** Stroke trim (P2.2), fractions of the path length; trims the stroke only. */
   trimStart?: number; trimEnd?: number; trimOffset?: number;
+  /** On/off lengths in px (odd lists repeat, as in SVG); applied after trim. Animate `dashOffset` to march. */
+  dash?: number[]; dashOffset?: number;
 }
 export type Effect =
   | { type: "blur"; sigma?: number }
@@ -250,6 +257,10 @@ export type BlendMode = "normal" | "multiply" | "screen" | "add";
 
 export interface Common {
   x?: number; y?: number; scale?: number; scaleX?: number; scaleY?: number; rotation?: number; opacity?: number;
+  /** Degrees about the vertical axis through the anchor (2D perspective projection). */
+  rotationY?: number;
+  /** Viewer distance in px for rotationY (default 1000; requires rotationY). */
+  perspective?: number;
   start?: number; end?: number; animations?: Array<Track | ColorTrack>; effects?: Effect[]; blendMode?: BlendMode;
   /** P2.3: average of `samples` (2..32, default 8) draws over a shutter of `shutter` frames (0..1, default 0.5), centered on the frame time. */
   motionBlur?: { samples?: number; shutter?: number };
@@ -282,17 +293,38 @@ export interface Particles {
 }
 export interface ParticlesLayer extends Common { id: string; type: "particles"; particles: Particles }
 export interface ClusterAnimation { stagger?: number; animations: Track[] }
-export interface TextLayer extends Common, Anchor {
-  id: string; type: "text"; text: string; fontFamily: string; fontSize: number; color: string;
+/** One styled span of rich text; unset fields inherit from the layer. */
+export interface TextRun {
+  text: string; color?: string; opacity?: number; fontFamily?: string; fontSize?: number;
+  fontStyle?: "normal" | "italic"; letterSpacing?: number;
+}
+interface TextBase extends Common, Anchor {
+  id: string; type: "text"; fontFamily: string; fontSize: number; color: string;
   fallbackFamilies?: string[]; maxWidth?: number; lineHeight?: number;
   align?: "left" | "center" | "right"; direction?: "auto" | "ltr" | "rtl"; clusterAnimation?: ClusterAnimation;
+  /** Extra pixels between glyphs (may be negative). */
+  letterSpacing?: number;
+  /** Registered italic face of the family, else a synthetic slant. */
+  fontStyle?: "normal" | "italic";
 }
+/** Exactly one of `text` or `runs` (rich text, animatable via `runs[i].…`). */
+export type TextLayer = TextBase & ({ text: string; runs?: never } | { runs: TextRun[]; text?: never });
 export interface PathShape { d: string; fillRule?: "nonzero" | "evenodd" }
 export interface GroupLayer extends Common {
   id: string; type: "group"; children: Layer[]; clipPath?: PathShape; mask?: PathShape & { opacity?: number };
 }
+/** Per-instance change of a layer inside the symbol, keyed by its id
+ * ("<use id>/<layer id>" reaches into a nested instance). */
+export interface SymbolOverride { color?: string; opacity?: number; text?: string; visible?: boolean }
+/** Instance of `symbols[symbol]`: a group whose child is a copy of the
+ * symbol. Ids inside become "<use id>/<layer id>"; symbol times are relative
+ * to this layer's `start`. */
+export interface UseLayer extends Common {
+  id: string; type: "use"; symbol: string; overrides?: Record<string, SymbolOverride>;
+}
 export type Layer =
-  | RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | VideoLayer | TextLayer | GroupLayer | ParticlesLayer;
+  | RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | VideoLayer | TextLayer | GroupLayer | ParticlesLayer
+  | UseLayer;
 
 export type Asset =
   | { type: "image"; src: string }
@@ -301,16 +333,24 @@ export type Asset =
   | { type: "audio"; src: string }
   | { type: "video"; src: string };
 
-export interface AudioTrack { asset: string; start?: number; trimStart?: number; duration?: number; gainDb?: number }
+export interface AudioTrack {
+  asset: string; start?: number; trimStart?: number; duration?: number; gainDb?: number;
+  /** Linear fades in seconds; the fade-out ends where the clip stops playing. */
+  fadeIn?: number; fadeOut?: number;
+}
 
 export interface Composition {
-  version: 1; width: number; height: number; fps: number; duration: number; background?: string;
+  version: 1; width: number; height: number; fps: number; duration: number;
+  /** Opaque #RRGGBB, or "transparent" (PNG RGBA via `fluxframe frame`; MP4 render rejects it). */
+  background?: string;
+  /** Reusable layers instantiated with `use` layers. */
+  symbols?: Record<string, Layer>;
   /** "exact" (default, pixel-exact) or "fast" (sigma >= 10 blurred at reduced resolution; ADR 0017). */
   blurQuality?: "exact" | "fast";
   assets?: Record<string, Asset>; audio?: AudioTrack[]; layers: Layer[];
 }
 
-type Props<L> = Omit<L, "id" | "type">;
+type Props<L> = L extends unknown ? Omit<L, "id" | "type"> : never;
 
 export const rect = (id: string, p: Props<RectLayer>): RectLayer => ({ id, type: "rect", ...p });
 export const ellipse = (id: string, p: Props<EllipseLayer>): EllipseLayer => ({ id, type: "ellipse", ...p });
@@ -320,6 +360,9 @@ export const svg = (id: string, p: Props<SvgLayer>): SvgLayer => ({ id, type: "s
 export const video = (id: string, p: Props<VideoLayer>): VideoLayer => ({ id, type: "video", ...p });
 export const particles = (id: string, p: Props<ParticlesLayer>): ParticlesLayer => ({ id, type: "particles", ...p });
 export const text = (id: string, p: Props<TextLayer>): TextLayer => ({ id, type: "text", ...p });
+/** Instance of a symbol (named `use` in the JSON). */
+export const useSymbol = (id: string, symbol: string, p: Omit<Props<UseLayer>, "symbol"> = {}): UseLayer =>
+  ({ id, type: "use", symbol, ...p });
 export const group = (id: string, children: Layer[], p: Omit<Props<GroupLayer>, "children"> = {}): GroupLayer =>
   ({ id, type: "group", ...p, children });
 

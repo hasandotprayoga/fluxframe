@@ -218,6 +218,14 @@ pub struct Track {
 }
 
 impl Track {
+    /// Smallest keyframe value (not the eased curve, which may overshoot).
+    pub fn min_value(&self) -> f64 {
+        self.keyframes
+            .iter()
+            .map(|k| k.value)
+            .fold(f64::INFINITY, f64::min)
+    }
+
     /// Returns `None` if empty, non-finite, or times not strictly increasing.
     pub fn new(keyframes: Vec<Keyframe>) -> Option<Self> {
         let finite = keyframes

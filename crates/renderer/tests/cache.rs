@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use fluxframe_core::{compile_composition, load_composition, CompiledScene, Limits};
 use fluxframe_renderer::SkiaCpuRenderer;
-use serde_json::json;
+use serde_json::{json, Value};
 
 fn valid_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -215,10 +215,19 @@ fn dynamic_effect_scene() -> CompiledScene {
                "motionBlur": {"samples": 8, "shutter": 1},
                "animations": [{"property": "x", "keyframes": k(2.0, 25.0)}]}),
     ));
+    // Group A: a marching dash (only dashOffset changes).
+    layers.push(case(
+        "dash",
+        0,
+        210,
+        json!({"id": "dash-c", "type": "path", "d": "M2 15 H38",
+               "stroke": {"color": "#F8FAFC", "width": 3, "dash": [5, 4]},
+               "animations": [{"property": "dashOffset", "keyframes": k(0.0, -27.0)}]}),
+    ));
     // The effect node's own opacity (static subtree, changing opacity).
     layers.push(json!({"id": "own", "type": "ellipse", "x": 5, "y": 92, "width": 20, "height": 20, "color": "#A855F7",
         "effects": [{"type": "blur", "sigma": 2}], "animations": [{"property": "opacity", "keyframes": k(1.0, 0.3)}]}));
-    let v = json!({"version": 1, "width": 140, "height": 215, "fps": 10, "duration": 1, "background": "#101010",
+    let v = json!({"version": 1, "width": 140, "height": 260, "fps": 10, "duration": 1, "background": "#101010",
                    "layers": layers});
     compile_composition(&v.to_string(), &std::env::temp_dir(), &Limits::default()).expect("valid")
 }
@@ -236,5 +245,36 @@ fn cache_tracks_every_subtree_change() {
         let want = frames(&s, &off, &seq);
         assert_eq!(frames(&s, &Limits::default(), &seq), want, "sequential");
         assert_eq!(frames(&s, &Limits::default(), &mixed), want, "mixed order");
+    }
+}
+
+/// Group B: a cached (blurred) group whose only change is one rich-text
+/// run's opacity, or another run's color, must be re-rendered every frame.
+#[test]
+fn cache_tracks_text_run_tracks() {
+    let k = |a: Value, b: Value| json!([{"time": 0, "value": a}, {"time": 0.9, "value": b}]);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packages/schema/fixtures/valid")
+        .canonicalize()
+        .expect("fixture dir");
+    let off = Limits {
+        max_raster_cache_bytes: 0,
+        ..Limits::default()
+    };
+    for track in [
+        json!({"property": "runs[1].opacity", "keyframes": k(json!(0.2), json!(1))}),
+        json!({"property": "runs[0].color", "keyframes": k(json!("#FFFFFF"), json!("#FF8800"))}),
+    ] {
+        let v = json!({"version": 1, "width": 120, "height": 50, "fps": 10, "duration": 1, "background": "#101010",
+            "assets": {"inter": {"type": "font", "src": "assets/Inter-Regular.ttf", "family": "Inter"}},
+            "layers": [{"id": "g", "type": "group", "effects": [{"type": "blur", "sigma": 1}], "children": [
+                {"id": "t", "type": "text", "anchor": "top-left", "x": 5, "y": 10, "fontFamily": "Inter",
+                 "fontSize": 18, "color": "#FFFFFF", "runs": [{"text": "one "}, {"text": "two"}],
+                 "animations": [track]}]}]});
+        let s = compile_composition(&v.to_string(), &root, &Limits::default()).expect("valid");
+        let seq: Vec<u32> = (0..s.frame_count).collect();
+        let want = frames(&s, &off, &seq);
+        assert_ne!(want[0], want[9], "the run animates");
+        assert_eq!(frames(&s, &Limits::default(), &seq), want);
     }
 }

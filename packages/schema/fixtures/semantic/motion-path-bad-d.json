@@ -13,7 +13,7 @@
    "height": 20,
    "color": "#7C3AED",
    "motionPath": {
-    "d": "M0 0 A5 5 0 0 1 10 10"
+    "d": "M0 0 B5 5"
    }
   }
  ]

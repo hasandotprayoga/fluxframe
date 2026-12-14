@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "card",
+   "type": "group",
+   "x": 45,
+   "y": 60,
+   "perspective": 300,
+   "animations": [
+    {
+     "property": "rotationY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1.2,
+       "value": 180
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "front",
+     "type": "rect",
+     "width": 60,
+     "height": 80,
+     "color": "#4C7DFF",
+     "x": -30,
+     "y": -40,
+     "cornerRadius": 6
+    },
+    {
+     "id": "label",
+     "type": "text",
+     "text": "R",
+     "fontFamily": "Inter",
+     "fontSize": 40,
+     "color": "#F8FAFC",
+     "x": -12,
+     "y": -26
+    }
+   ]
+  },
+  {
+   "id": "door",
+   "type": "rect",
+   "width": 50,
+   "height": 80,
+   "color": "#FFB547",
+   "x": 95,
+   "y": 20,
+   "rotationY": 55,
+   "perspective": 200,
+   "stroke": {
+    "color": "#7C2D12",
+    "width": 3
+   }
+  }
+ ]
+}

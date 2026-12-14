@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "transparent",
+ "layers": [
+  {
+   "id": "dot",
+   "type": "ellipse",
+   "width": 60,
+   "height": 60,
+   "color": "#FF8800",
+   "x": 10,
+   "y": 10,
+   "opacity": 0.75
+  },
+  {
+   "id": "bar",
+   "type": "rect",
+   "width": 80,
+   "height": 20,
+   "color": "#4C7DFF",
+   "x": 40,
+   "y": 60
+  }
+ ]
+}

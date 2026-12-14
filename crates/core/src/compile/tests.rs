@@ -67,6 +67,8 @@ fn valid_composition_compiles() {
             scale_x: 1.0,
             scale_y: 1.0,
             rotation: 0.0,
+            rotation_y: 0.0,
+            perspective: crate::compile::DEFAULT_PERSPECTIVE,
             opacity: 1.0
         }
     );
@@ -370,6 +372,8 @@ fn audio_tracks_compile_and_validate() {
             trim_start: 1.25,
             duration: Some(0.75),
             gain_db: -6.0,
+            fade_in: 0.0,
+            fade_out: 0.0,
         }
     );
     assert_eq!(
@@ -411,12 +415,24 @@ fn audio_tracks_compile_and_validate() {
     assert!(matches!(i[0].kind, IssueKind::Asset), "{i:?}");
 
     v["assets"]["music"] = json!({"type": "audio", "src": "assets/a.wav"});
-    v["audio"] = json!(vec![json!({"asset": "music"}); 17]);
+    v["audio"] = json!(vec![json!({"asset": "music"}); 65]);
     assert!(has(
         &issues(compile(&v, &dir)),
         "$.audio",
-        "exceeds limit 16"
+        "exceeds limit 64"
     ));
+    // Fades: within the playing time (duration, else composition end).
+    v["audio"] = json!([{"asset": "music", "duration": 1, "fadeIn": 0.4, "fadeOut": 0.6}]);
+    let s = compile(&v, &dir).expect("fades fit exactly");
+    assert_eq!((s.audio[0].fade_in, s.audio[0].fade_out), (0.4, 0.6));
+    v["audio"] = json!([{"asset": "music", "duration": 1, "fadeIn": 0.5, "fadeOut": 0.6}]);
+    assert!(has(
+        &issues(compile(&v, &dir)),
+        "$.audio[0].fadeOut",
+        "exceed"
+    ));
+    v["audio"] = json!([{"asset": "music", "fadeIn": -1}]);
+    assert!(has(&issues(compile(&v, &dir)), "$.audio[0].fadeIn", ">= 0"));
     v["audio"] = json!([{"asset": "music", "loop": true}]);
     assert!(matches!(compile(&v, &dir), Err(LoadError::Parse { .. })));
 }

@@ -1,0 +1,161 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "karaoke",
+   "type": "text",
+   "runs": [
+    {
+     "text": "Pernah "
+    },
+    {
+     "text": "dengar ",
+     "color": "#FFB547"
+    },
+    {
+     "text": "bisikan?",
+     "fontStyle": "italic"
+    }
+   ],
+   "fontFamily": "Inter",
+   "fontSize": 13,
+   "color": "#F8FAFC",
+   "x": 6,
+   "y": 8,
+   "animations": [
+    {
+     "property": "runs[1].opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.3
+      },
+      {
+       "time": 0.5,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "runs[2].opacity",
+     "keyframes": [
+      {
+       "time": 0.4,
+       "value": 0.3
+      },
+      {
+       "time": 0.9,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "runs[1].color",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": "#FFB547"
+      },
+      {
+       "time": 1,
+       "value": "#4C7DFF"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sizes",
+   "type": "text",
+   "runs": [
+    {
+     "text": "Big ",
+     "fontSize": 26,
+     "fontFamily": "Noto Sans"
+    },
+    {
+     "text": "small",
+     "fontSize": 12,
+     "opacity": 0.6
+    }
+   ],
+   "fontFamily": "Inter",
+   "fontSize": 16,
+   "color": "#F8FAFC",
+   "x": 6,
+   "y": 34
+  },
+  {
+   "id": "spaced",
+   "type": "text",
+   "text": "RUMAH",
+   "fontFamily": "Inter",
+   "fontSize": 13,
+   "color": "#F8FAFC",
+   "x": 6,
+   "y": 72,
+   "letterSpacing": 5
+  },
+  {
+   "id": "slant",
+   "type": "text",
+   "text": "kenangan",
+   "fontFamily": "Inter",
+   "fontSize": 18,
+   "color": "#A5B4FC",
+   "x": 6,
+   "y": 92,
+   "fontStyle": "italic"
+  },
+  {
+   "id": "wrap",
+   "type": "text",
+   "runs": [
+    {
+     "text": "wrapped "
+    },
+    {
+     "text": "accent ",
+     "color": "#4C7DFF"
+    },
+    {
+     "text": "words here"
+    }
+   ],
+   "fontFamily": "Inter",
+   "fontSize": 11,
+   "color": "#F8FAFC",
+   "x": 98,
+   "y": 40,
+   "maxWidth": 58,
+   "lineHeight": 13
+  }
+ ]
+}

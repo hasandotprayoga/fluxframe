@@ -43,7 +43,7 @@ JSON Schema: `packages/schema/composition.v1.schema.json` (structural rules; the
   ```
 - Vector shapes (`rect`, `ellipse`, `path`) take `color` (solid shorthand) **or** `fill`, and/or `stroke`; at least one is required.
   - `rect`: `width`, `height`, optional `cornerRadius` (clamped to half the shorter side). `ellipse`: `width`, `height`.
-  - `path`: `d` (SVG path data, commands M L H V C Q Z, absolute or relative; no arcs/S/T), `fillRule` (`nonzero` default | `evenodd`). `anchor: "top-left"` keeps the authored coordinates; `"center"` uses the geometry's bounds.
+  - `path`: `d` (SVG path data, all commands M L H V C S Q T A Z, absolute or relative), `fillRule` (`nonzero` default | `evenodd`). `anchor: "top-left"` keeps the authored coordinates; `"center"` uses the geometry's bounds.
   - `fill`: `{"type": "solid", "color"}`, `{"type": "linear", "from": [x,y], "to": [x,y], "stops"}`, `{"type": "radial", "center": [x,y], "radius", "stops"}`; `stops` = 2–64 `{"offset": 0..1, "color"}`, non-decreasing (equal offsets = hard stop). Coordinates are layer-local pixels; interpolation is unpremultiplied sRGB, clamped outside the stops.
   - `stroke`: `{"color", "width" (default 1, 0 = none), "cap": butt|round|square, "join": miter|round|bevel, "miterLimit" (default 4)}`, centered on the outline, drawn after the fill.
   ```json
@@ -51,10 +51,14 @@ JSON Schema: `packages/schema/composition.v1.schema.json` (structural rules; the
    "fill": {"type": "linear", "from": [0, 0], "to": [60, 60], "stops": [{"offset": 0, "color": "#22C55E"}, {"offset": 1, "color": "#7C3AED"}]},
    "stroke": {"color": "#FFFFFF", "width": 2, "join": "round"}}
   ```
-- `svg` layer: `asset` (an asset `{"type": "svg", "src": "logo.svg"}`), `width`, `height`, `fit` (`contain` default | `cover` | `stretch`); the viewBox is fitted into the box and clipped to it. Only a restricted static subset is accepted (root `viewBox` required; `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`; hex/`none`/`black`/`white` paints; `transform`, `opacity`, fill/stroke attributes). Anything else (scripts, CSS/`style`, `use`, `image`, links, gradients, text, arcs) is rejected with exit code 3 and the SVG line/column. Details: docs/adr/0005-vector-shapes-and-restricted-svg.md.
+- `svg` layer: `asset` (an asset `{"type": "svg", "src": "logo.svg"}`), `width`, `height`, `fit` (`contain` default | `cover` | `stretch`); the viewBox is fitted into the box and clipped to it. Only a restricted static subset is accepted (root `viewBox` required; `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`; hex/`none`/`black`/`white` paints; `transform`, `opacity`, fill/stroke attributes). Anything else (scripts, CSS/`style`, `use`, `image`, links, gradients, text) is rejected with exit code 3 and the SVG line/column. Details: docs/adr/0005-vector-shapes-and-restricted-svg.md.
 - Animatable: `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `opacity`, `cornerRadius` (rect), `strokeWidth` (needs `stroke`; give the static width there or animate it, not both).
 - Path following (P2.5, any layer): `"motionPath": {"d": "M0 0 C…", "progress": 0.5, "autoOrient": true}`. The position is `(x, y)` plus the point at `progress` (0–1 of the path length) in the parent's coordinates; `autoOrient` turns the layer along the path. Animate with a `motionProgress` track (then omit `progress`).
 - Particles (P2.5): `{"type": "particles", "x": 960, "y": 1000, "particles": {"count": 500, "seed": 1, "emitDuration": 2, "emitter": {"x": -100, "width": 200}, "lifetime": [1, 2], "speed": [300, 600], "direction": [-120, -60], "gravity": [0, 400], "size": [4, 10], "colors": ["#38BDF8", "#F59E0B"], "shape": "circle", "spin": [0, 0], "fadeOut": 0.25}}`. Ranges are `[min, max]`, and every particle draws seeded values from them: the same seed gives the same particles on every machine and every frame order. Directions are degrees clockwise from +x (−90 = up). Up to 10,000 particles per layer. Details: docs/adr/0016-path-following-and-particles.md.
+- Mirroring: `scale`, `scaleX`, `scaleY` accept negative values (−1000…1000); `"scaleX": -1` flips a layer left-right about its anchor. Eased overshoot below 0 (springs) is clamped to 0 unless you write a negative value yourself.
+- Dashed strokes: `"stroke": {"color": "#FFF", "width": 3, "dash": [12, 6], "dashOffset": 0}`. Animate `dashOffset` for a marching line; combine with `trimEnd` to draw a dashed line on.
+- Elliptical radial gradient: `"fill": {"type": "radial", "center": [cx, cy], "radius": [rx, ry], "stops": […]}`.
+- Contact sheet: `fluxframe sheet comp.json --at 0,1.5,4 --cols 5 --width 384 -o sheet.png` (or `--every 0.5` / `--count 10`); cell times are printed in row-major order.
 - Blur quality (composition root): `"blurQuality": "fast"` computes blurs and shadows with sigma ≥ 10 at reduced resolution. It is about 1.4–1.8× faster on blur-heavy scenes and visually indistinguishable (PSNR ≥ 44 dB), but not pixel-identical. The default `"exact"` is the reference. Details: docs/adr/0017-blur-quality.md.
 - Motion blur (P2.3, any layer): `"motionBlur": {"samples": 8, "shutter": 0.5}`. The layer is drawn at `samples` (2–32) times spread over `shutter` frames (0–1; 0.5 is like a 180° shutter), centered on the frame time, and averaged. Layers that do not change within the shutter are drawn once (identical output). Cost grows with `samples` for the blurred layers only. Motion blur nested inside a blurred layer is ignored. Details: docs/adr/0014-motion-blur.md.
 - Stroke trim (P2.2): `stroke.trimStart` / `trimEnd` (fractions 0–1 of the total path length, all contours in order) and `trimOffset` (shifts the segment, wraps). All three are animatable (`trimStart`, `trimEnd`, `trimOffset`) and need a `stroke`; trim affects the stroke only, never the fill. Trimmed strokes run clockwise from the top-left corner (rect), the start of the top edge (rounded rect) or 12 o'clock (ellipse); paths follow `d`. Draw-on: animate `trimEnd` from 0 to 1. Spinner: fixed `trimEnd` 0.3 plus `trimOffset` 0 → 1. Details: docs/adr/0013-stroke-trim.md.
@@ -91,10 +95,43 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 - `fallbackFamilies`: registered families tried in order for characters the primary font lacks. There is never a system fallback. A character no listed font covers is an error (exit 2) naming the code points.
 - `maxWidth` wraps lines and sets the box width (otherwise the box is the widest line). A word wider than `maxWidth` is broken between grapheme clusters. `lineHeight` is in pixels for every line. `align`: `left` (default) | `center` | `right`. `direction`: `auto` (default, first strong character) | `ltr` | `rtl`.
 - `clusterAnimation` applies template tracks (`x`, `y`, `scale`, `rotation`, `opacity`; values relative to each cluster) to every shaped cluster. Cluster `i` samples the template at `t − i·stagger`. Clusters are counted in visual order (top line first, left to right), also for RTL text, so Arabic/Hebrew words reveal from the left edge; use a reversed template if you need right-to-left reveal. A cluster is one grapheme, or a whole ligature (`ffi` animates as one).
-- Not supported: rich text (mixed styles), justify, vertical text, text on path, tabs and other control characters, color emoji fonts (not tested), font features/variations, hyphenation. Details: docs/adr/0008-typography.md.
+- `letterSpacing` (pixels, may be negative) adds space after every glyph. `fontStyle: "italic"` uses an italic face registered under the family, else slants the outlines by about 14°.
+- Rich text: use `runs` instead of `text`. Each run is `{text, color?, opacity?, fontFamily?, fontSize?, fontStyle?, letterSpacing?}`; unset fields inherit from the layer. Runs wrap and shape as one paragraph. Animate `runs[i].color` (color track) and `runs[i].opacity` (0..1), for example for karaoke captions:
+
+```json
+{"id": "cap", "type": "text", "fontFamily": "Inter", "fontSize": 48, "color": "#FFFFFF", "maxWidth": 900,
+ "runs": [{"text": "Pernah "}, {"text": "dengar", "color": "#FFB547"}, {"text": " bisikan?", "fontStyle": "italic"}],
+ "animations": [{"property": "runs[1].opacity", "keyframes": [{"time": 0, "value": 0.3}, {"time": 0.4, "value": 1}]}]}
+```
+
+- Measure text with the same shaping the renderer draws (JSON on stdout, pixels in the layer's layout box before anchor/transform):
+  - `fluxframe measure comp.json --layer cap` measures an existing layer.
+  - `fluxframe measure comp.json --text "Halo" --font Inter --size 48 [--max-width 900 --line-height 56 --letter-spacing 2 --italic]` measures ad-hoc text.
+  - `fluxframe measure comp.json --batch lines.jsonl` takes one text-layer object per line (`text` or `runs`, `fontFamily`, `fontSize`, …) and prints one result per line.
+  - Each result is `{width, height, ink: {left, top, right, bottom}, lines: [{text, left, width, baseline, ascent, descent}], clusters: [{text, line, x, width}]}`.
+  - Only the composition's font assets are used.
+- Not supported: per-run font weight (register bold as its own family), underline, justify, vertical text, text on path, tabs and other control characters, font features/variations, hyphenation. Details: docs/adr/0008-typography.md, docs/adr/0019-rich-text-and-measure.md.
 
 - Asset paths are relative to the composition file and must stay inside its directory. Fonts must be registered; there is no system font fallback.
 - Semantics and limits: docs/adr/0002-composition-v1-p0-semantics.md.
+
+## Symbols, rotationY, patterns, transparency, color emoji, preview (group C)
+
+- **Symbols.** Define reusable layers once in `"symbols": {"figure": {...group...}}`, then place instances: `{"id": "hero", "type": "use", "symbol": "figure", "x": 200, "start": 3, "scaleX": -1, "overrides": {"shirt": {"color": "#22C55E"}, "hat": {"visible": false}, "badge/dot": {"opacity": 0.4}}}`.
+  - An instance behaves like a group: transforms, timing, effects, blend and motion blur all apply.
+  - Ids inside become `hero/<layer id>`.
+  - Symbol animation times are relative to the instance `start`.
+  - Overrides: `color`, `opacity`, `text`, `visible`; not on animated properties.
+  - Instances count toward the 10 000-layer limit. Cycles are errors.
+- **rotationY.** `"rotationY": 40, "perspective": 600` turns a layer about the vertical axis through its anchor, with perspective (default 1000 px; smaller is stronger). Animate it with a `rotationY` track for card flips or opening doors; use `anchor: "top-left"` on a door to hinge it on the left edge.
+  - Past 90° you see the mirrored back.
+  - Content at or behind the viewer is not drawn.
+  - This is a 2D projection only: no depth sorting, no lighting.
+- **Pattern fill.** `"fill": {"type": "pattern", "tile": "brick", "size": [24, 12], "offset": [0, 0]}`. `tile` is an `svg` or `image` asset, stretched to `size` and repeated. Animate `patternX` / `patternY` for a slow drift (an offset of one tile size equals no offset).
+- **Transparent background.** `"background": "transparent"`, then `fluxframe frame` writes an RGBA PNG for baking assets. `render` rejects it, because MP4/H.264 has no alpha.
+- **Color emoji.** Register a color font (COLR, sbix or CBDT, e.g. Noto Color Emoji) and list it in `fallbackFamilies`. Emoji keep their colors and still fade with opacity. There is no system fallback. Apple Color Emoji (~180 MB) exceeds the 64 MiB asset limit.
+- **Preview.** `fluxframe preview comp.json` prints `http://127.0.0.1:8787/`. Open it to scrub and play. Saving the JSON reloads the page within about half a second, and errors are shown on the page. It is local only (127.0.0.1); use `--port 0` for a free port.
+- Details: docs/adr/0020-production-needs-group-c.md.
 
 ## Rendering performance (M3)
 - `--workers N` (1–64, default min(4, CPU threads)) renders frames on N threads. `--workers 1` is the serial reference path. Each thread has its own renderer, so assets are decoded once per worker. Frames go to FFmpeg strictly in order, at most `max_in_flight_frames` frame buffers exist at once (2×N, capped at 512 MiB), and the MP4 is byte-identical to `--workers 1`. Choose N from measurements on your own scenes (docs/PROGRESS.md, M3). More workers cost memory (one renderer, frame buffer and raster cache per worker) and stop helping once FFmpeg or memory bandwidth is the bottleneck.
@@ -121,7 +158,7 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
   {"asset": "whoosh", "start": 1.25, "trimStart": 0.1, "duration": 0.8}
 ]
 ```
-- Track fields: `start` (composition seconds, default 0, must be before the end), `trimStart` (seconds skipped in the source, default 0), `duration` (maximum seconds played, default: until the source or the composition ends), `gainDb` (−60…24, default 0). Up to 16 tracks.
+- Track fields: `start` (composition seconds, default 0, must be before the end), `trimStart` (seconds skipped in the source, default 0), `duration` (maximum seconds played, default: until the source or the composition ends), `gainDb` (−60…24, default 0), `fadeIn` / `fadeOut` (seconds, linear; the fade-out ends where the clip stops playing: its `duration`, the source end or the composition end, whichever comes first; both must fit in that time). Up to 64 tracks.
 - Output: AAC-LC 192 kb/s, 48 kHz stereo. Every source is resampled to 48 kHz stereo, and tracks are summed over silence. The mix is exactly `frames / fps` seconds long (rounded to the nearest sample): longer sources are cut and gaps are silent. `-shortest` is not used.
 - Positions are converted to whole samples at 48 kHz, so a sound placed at 1.25 s starts at sample 60000 (tested). Tracks are summed without normalization or a limiter, so loud overlapping tracks can clip; lower `gainDb` if needed.
 - Containers: WAV, MP3, FLAC, Ogg, M4A/MP4, AIFF, ADTS AAC (checked with ffprobe). The file is opened with that demuxer forced and only the `file` protocol allowed. An unreadable file or a `trimStart` past the end of the source fails with exit code 3. `fluxframe frame` ignores audio.

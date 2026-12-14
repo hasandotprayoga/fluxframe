@@ -34,7 +34,7 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             max_duration_seconds: 300.0,
-            max_nodes: 1000,
+            max_nodes: 10_000,
             max_depth: 32,
             max_total_keyframes: 100_000,
             max_text_chars: 16_384,
@@ -46,7 +46,7 @@ impl Default for Limits {
             max_svg_elements: 10_000,
             max_offscreen_bytes: 256 * 1024 * 1024,
             max_raster_cache_bytes: 128 * 1024 * 1024,
-            max_audio_tracks: 16,
+            max_audio_tracks: 64,
         }
     }
 }

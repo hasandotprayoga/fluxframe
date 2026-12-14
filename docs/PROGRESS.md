@@ -4,6 +4,63 @@
 Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur · P2.4 video layers · P2.5 path following + seeded particles.
 **All five sub-gates PASSED (2026-12-14).** Not committed yet (commits need the owner's OK). Remaining owner decisions: commit/push, `blurQuality` fast option, Linux goldens, license.
 
+### Group C — production needs (owner approval 2026-12-14) — status: DONE (macOS verified; Linux goldens pending CI)
+ADR 0020.
+- **Transparent background:** `"background": "transparent"` gives RGBA PNG via `frame`, and `render` rejects it (exit 2).
+  - Tests: `render::transparent_background_keeps_unpremultiplied_alpha`, CLI `transparent_background_frame_is_rgba_and_render_is_rejected`.
+  - Fixture `transparent`.
+- **rotationY + perspective:** a perspective projection matrix about the anchor, and a behind-viewer guard.
+  - Tests: `render::rotation_y_projects_with_perspective` checks edge x-positions and heights against the formula within 1 px. `render::rotation_y_cache_matches_uncached` uses θ and θ−180° with equal bounds; a mutation check confirmed that removing the `rotation_y` hash fails it.
+  - Fixture `rotation-y`: card flip with a mirrored back, and a door.
+- **Pattern fill:** svg or image tile, `patternX` / `patternY` tracks.
+  - Test `render::pattern_offset_is_periodic_and_cached_correctly`; a mutation check confirmed that removing the offset hash fails it.
+  - Fixture `pattern`.
+- **Symbols / `use`:** compiled to groups with prefixed ids, shifted times, overrides (including nested `a/b` keys), cycle detection and a layer-limit guard.
+  - Tests: `crates/core/tests/symbols.rs` (3).
+  - Fixture `symbols`, plus 4 invalid and 6 semantic fixtures.
+- **Color emoji:** COLR/sbix/CBDT/SVG glyphs drawn by Skia's glyph renderer.
+  - Test with the system emoji font (Apple Color Emoji, using raised test limits): color only right of the text, and the 0.5-opacity layer sums to 0.50 ± 0.05.
+  - CI Linux installs `fonts-noto-color-emoji`.
+  - Reviewed frame: 🏡 in full color, aligned to the baseline.
+- **Preview:** `fluxframe preview`.
+  - CLI test `preview_serves_frames_and_reloads_on_change` covers the page, info, PNG frames, 404s, the foreign-Host 403, reload on edit, and a broken JSON edit that keeps the last frame.
+  - Page script checked with `node --check`.
+- **SDK:** `useSymbol`, `symbols`, `UseLayer`, pattern `Fill`, `rotationY` / `perspective`, and the `patternX` / `patternY` / `rotationY` properties. Test "symbols, patterns, rotationY and transparent background validate in Rust".
+- **Not done:**
+  - alpha video codecs;
+  - system font fallback (by design);
+  - inline-layer pattern tiles (assets instead);
+  - preview reload on asset-only edits;
+  - loudnorm (group A, optional).
+- **Linux goldens:** new fixtures (dash, mirror, path-arcs, radial-ellipse, rich-text, transparent, rotation-y, pattern, symbols) need the CI golden-candidates artifact reviewed and committed.
+
+### Group B — text engine (owner approval 2026-12-14) — status: DONE
+ADR 0019.
+- Rich text `runs` (per-run color, opacity, family, size, italic, letterSpacing), one paragraph. `runs[i].color` / `runs[i].opacity` tracks.
+- `letterSpacing` and `fontStyle: "italic"` (registered italic face, else a −0.25 synthetic skew per glyph).
+- `SkiaCpuRenderer::text_metrics` + `fluxframe measure` (`--layer`, ad-hoc, `--batch` JSONL), from the drawn shaping.
+- Evidence:
+  - `typography::text_metrics_match_rendered_pixels`: ink box vs lit pixels within ±1 px for plain, spaced, italic and mixed-size runs. Cluster advances sum to the line width.
+  - `typography::run_colors_and_opacity_animate`.
+  - `cache::cache_tracks_text_run_tracks`. A mutation check confirmed that removing either run-hash line fails the test.
+  - CLI `measure_reports_layer_adhoc_and_batch_metrics`.
+  - SDK test "rich text runs validate in Rust".
+  - New valid fixture `rich-text` with a reviewed golden (macOS). 9 invalid and 3 semantic fixtures added.
+- Deviation: whitespace at a soft wrap has no glyph and is not reported as a cluster.
+
+### Group A — production needs (owner approval 2026-12-14) — status: DONE
+Source: the owner's /Users/mine/video-generator/docs/fluxframe-kebutuhan.md (HaelTech Short). ADR 0018.
+- Negative scale (mirror about the anchor). Eased overshoot stays clamped unless negatives are authored, so the `scale-axes-clamp` golden is unchanged.
+- All SVG path commands: S/T reflection; arcs to ≤ 90° cubics (midpoints within 0.03% of the radius); compact flags; degenerate arcs. SVG assets, clips, masks and motion paths gain arcs too.
+- `stroke.dash` + animatable `dashOffset`, composed after trim. Periodicity test passes. Cache mutation check: with offset hashing removed the cache test fails; restored, it passes.
+- Radial gradient `radius: [rx, ry]`.
+- Audio: 64 tracks; sample-exact `fadeIn`/`fadeOut`. The fade-out ends at the played clip end: e2e envelope 0.5 s ramp, plateau, ramp to the source end. Fades longer than the clip → exit 3.
+- `max_nodes` 10,000 (1080p60 2 s rig scene, 1k layers: 1.00 s w1 / 0.74 s w4; 10k layers: 1.70 s w1 / 1.14 s w4; 49 MB RSS for validate).
+- Missing-glyph errors name the text layer id.
+- `fluxframe sheet` contact sheets (10 cells of the 16 s P2 showcase in 1.6 s).
+- Fixtures: +`mirror`, `path-arcs`, `dash`, `radial-ellipse` goldens. The old "arc unsupported" fixtures were replaced by bad-flag / unknown-command cases.
+- Not done: audio loudness normalization (−14 LUFS). Listed as an alternative in the request; it needs a two-pass design.
+
 ### `blurQuality` fast option (owner approval 2026-12-14) — status: DONE
 - Root `"blurQuality": "exact" | "fast"`; fast = blur at 1/k for sigma ≥ 10 (k = 2 below 24, else 4); shadows keep a sharp layer (ADR 0017).
 - First thresholds (4/16) measured 38–39 dB on a worst-case disc and were rejected; the final ones give ≥ 46 dB, max delta ≤ 6.
@@ -11,8 +68,10 @@ Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur 
 - Video PSNR fast vs exact: E 55.1, product-ad 49.9, brand film 47.5 dB (worst frame 44.8, indistinguishable side by side).
 - The earlier HyperFrames GPU result on E (6.92 s) is from a different session; no new matched comparison was run, so no claim.
 
-### Linux goldens — status: IN PROGRESS
-- CI uploads a `golden-candidates-ubuntu-24.04` artifact when the platform has no reviewed set. It is reviewed against the macOS set, then committed to `golden/linux-x86_64`.
+### Linux goldens — status: DONE
+- CI (run 49251738323, ubuntu-24.04, x86_64) rendered 99 golden candidates and uploaded them as an artifact.
+- Reviewed against macos-aarch64: 21 byte-identical; 78 differ only by anti-aliasing (PSNR 50.5–88.5 dB; lowest: typography). The worst frames were compared side by side and are visually identical. Committed as `golden/linux-x86_64`.
+- From now on CI re-renders Linux goldens on every run (also after a failure) and uploads them as `golden-candidates-ubuntu-24.04` if they differ from the committed set. New fixtures get Linux goldens by reviewing that artifact.
 
 ### P2.5 — Path following + seeded particles — status: PASSED (2026-12-14)
 - `motionPath {d, progress, autoOrient}` + `motionProgress` track on any layer (core polyline, 32 pieces per curve); `particles` layer with a closed-form, counter-hashed (SplitMix64) particle model (ADR 0016).

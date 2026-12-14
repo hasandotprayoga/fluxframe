@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "u",
+   "type": "use",
+   "symbol": "s"
+  }
+ ],
+ "symbols": {
+  "s": {
+   "id": "g",
+   "type": "group",
+   "children": [
+    {
+     "id": "r",
+     "type": "rect",
+     "width": -5,
+     "height": 20,
+     "color": "#7C3AED"
+    }
+   ]
+  }
+ }
+}

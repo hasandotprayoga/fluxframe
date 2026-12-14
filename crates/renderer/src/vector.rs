@@ -5,9 +5,10 @@ use fluxframe_core::{
     SvgGeometry, SvgNode,
 };
 use skia_safe::{
+    dash_path_effect,
     gradient::{interpolation, shaders, Colors, Gradient, Interpolation},
     paint, trim_path_effect, Canvas, Color4f, ColorSpace, Matrix, Paint, Path, PathBuilder,
-    PathDirection, PathEffect, PathFillType, RRect, Rect, TileMode,
+    PathDirection, PathEffect, PathFillType, RRect, Rect, Shader, TileMode,
 };
 
 pub(crate) fn color4f(c: Rgba8) -> Color4f {
@@ -121,8 +122,14 @@ fn interpolation() -> Interpolation {
 }
 
 /// Fill paint at time `t` with node opacity applied. `None` if Skia rejects
-/// the gradient.
-pub(crate) fn fill_paint(fill: &Fill, t: f64, opacity: f32) -> Option<Paint> {
+/// the gradient. `pattern` is the layer's prepared tile shader (pattern
+/// fills only).
+pub(crate) fn fill_paint(
+    fill: &Fill,
+    t: f64,
+    opacity: f32,
+    pattern: Option<&Shader>,
+) -> Option<Paint> {
     let mut p = Paint::default();
     p.set_anti_alias(true);
     match fill {
@@ -158,12 +165,19 @@ pub(crate) fn fill_paint(fill: &Fill, t: f64, opacity: f32) -> Option<Paint> {
                 Colors::new(&colors, Some(&pos), TileMode::Clamp, ColorSpace::new_srgb()),
                 interpolation(),
             );
-            let shader = shaders::radial_gradient(
-                ((center[0] as f32, center[1] as f32), *radius as f32),
-                &grad,
-                None,
-            )?;
+            let c = (center[0] as f32, center[1] as f32);
+            let [rx, ry] = radius.map(|r| r as f32);
+            // An ellipse is the circle of radius rx scaled by ry/rx in y about
+            // the center (identity for a circle).
+            let mut m = Matrix::new_identity();
+            m.set_scale((1.0, ry / rx), Some(c.into()));
+            let shader = shaders::radial_gradient((c, rx), &grad, Some(&m))?;
             p.set_shader(shader);
+            p.set_alpha_f(opacity);
+        }
+        Fill::Pattern { offset, .. } => {
+            let [ox, oy] = [offset[0].sample(t) as f32, offset[1].sample(t) as f32];
+            p.set_shader(pattern?.with_local_matrix(&Matrix::translate((ox, oy))));
             p.set_alpha_f(opacity);
         }
     }
@@ -219,6 +233,16 @@ pub(crate) fn layer_stroke_paint(s: &Stroke, t: f64, opacity: f32) -> Option<Pai
         if length < 1.0 {
             p.set_path_effect(trim_effect(from, length)?);
         }
+    }
+    if let Some(d) = &s.dash {
+        let intervals: Vec<f32> = d.intervals.iter().map(|v| *v as f32).collect();
+        let dash = dash_path_effect::new(&intervals, d.offset.sample(t) as f32)?;
+        // Dash the trimmed stroke: compose(outer, inner) = outer(inner(path)).
+        let effect = match p.path_effect() {
+            Some(trim) => PathEffect::compose(dash, trim),
+            None => dash,
+        };
+        p.set_path_effect(effect);
     }
     Some(p)
 }
@@ -389,7 +413,11 @@ pub(crate) fn draw_svg_nodes(canvas: &Canvas, nodes: &[PreparedSvgNode]) {
                     canvas,
                     &Geom::Path(path),
                     *opacity,
-                    |o| fill.and_then(|c| fill_paint(&Fill::Solid(ColorProp::Static(c)), 0.0, o)),
+                    |o| {
+                        fill.and_then(|c| {
+                            fill_paint(&Fill::Solid(ColorProp::Static(c)), 0.0, o, None)
+                        })
+                    },
                     |o| {
                         stroke.as_ref().and_then(|s| {
                             stroke_paint(

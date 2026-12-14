@@ -7,11 +7,15 @@
  "background": "#101029",
  "layers": [
   {
-   "id": "g",
-   "type": "group",
-   "children": [],
-   "clipPath": {
-    "d": "M0 0 A1 1 0 0 1 2 2"
+   "id": "p",
+   "type": "path",
+   "d": "M0 0 H50",
+   "stroke": {
+    "color": "#FFFFFF",
+    "dash": [
+     4,
+     -1
+    ]
    }
   }
  ]

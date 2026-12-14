@@ -7,10 +7,12 @@
  "background": "#101029",
  "layers": [
   {
-   "id": "p",
-   "type": "path",
-   "d": "M0 0 A5 5 0 0 1 10 10",
-   "color": "#7C3AED"
+   "id": "r",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "scaleX": -1001
   }
  ]
 }
