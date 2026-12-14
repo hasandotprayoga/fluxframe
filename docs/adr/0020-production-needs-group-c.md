@@ -9,7 +9,8 @@ Status: accepted (2026-12-14, owner approval for all items of the HaelTech featu
   - Alpha video (ProRes 4444, VP9 alpha) is not implemented: it needs its own encoder settings and verification path.
 - **rotationY.**
   - Any layer may set `rotationY` (degrees, animatable) and `perspective` (viewer distance, default 1000 px).
-  - The node matrix becomes `translate · rotate · P · scale · translate(−anchor)`, with `P = [[cos θ, 0, 0], [0, 1, 0], [sin θ / d, 0, 1]]`. This is a 2D projection of the plane turned about the vertical axis through the anchor; there is no z-buffer and no lighting.
+  - The node matrix becomes `translate · rotate · T(0, c) · P · T(0, −c) · scale · translate(−anchor)`, with `P = [[cos θ, 0, 0], [0, 1, 0], [sin θ / d, 0, 1]]` and `c` the layer's vertical center relative to the anchor (scaled). This is a 2D projection of the plane turned about the vertical axis through the anchor, seen from the layer's vertical center; there is no z-buffer and no lighting.
+  - Amended 2026-12-14 after owner feedback: at first the projection was centered on the anchor, so a `top-left` door kept a straight top edge and narrowed only at the bottom. Now both edges converge for any anchor. Center-anchored layers are unchanged.
   - Past 90° the layer shows mirrored, like a card's back. At exactly ±90° it is skipped, being seen edge-on.
   - Content whose projective depth `w` would be ≤ 0.05 (at or behind the viewer) is not drawn for that frame. This rule needs known content bounds, so groups with unknown bounds are drawn anyway.
   - The cache hashes `rotationY` and `perspective` with the other state.

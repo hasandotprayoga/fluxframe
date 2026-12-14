@@ -22,7 +22,8 @@ use fluxframe_core::{
 use fluxframe_encoder::{
     probe, probe_audio_asset, probe_audio_stream, verify, verify_audio,
     video::{probe_video, SharedVideoDecoders},
-    AudioInput, AudioPlan, EncodeError, EncoderConfig, FfmpegEncoder, ProbeInfo,
+    AudioInput, AudioPlan, EncodeError, EncoderConfig, Expected, FfmpegEncoder, ProbeInfo,
+    VideoCodec,
 };
 use fluxframe_renderer::{
     encode_png,
@@ -151,22 +152,29 @@ enum Command {
         #[arg(long, default_value = "ffprobe")]
         ffprobe_path: PathBuf,
     },
-    /// Render an H.264 MP4 (with AAC audio if the composition has audio).
+    /// Render a video: H.264 MP4 (AAC audio), ProRes 4444 MOV (PCM audio)
+    /// or VP9 WebM (Opus audio). The codec follows the output extension
+    /// (.mp4, .mov, .webm) unless `--codec` is given. Transparent
+    /// backgrounds need .mov or .webm.
     Render {
         composition: PathBuf,
         #[arg(short, long)]
         output: PathBuf,
+        /// h264, prores4444 or vp9 (default: from the output extension, else h264).
+        #[arg(long)]
+        codec: Option<String>,
         /// Render threads (1 = serial reference path; 2..=64 = bounded parallel
         /// pipeline with in-order delivery; output is pixel-identical).
         /// Default: min(4, available CPU threads).
         #[arg(long)]
         workers: Option<u32>,
-        /// x264 preset.
+        /// x264 preset (H.264 only).
         #[arg(long, default_value = "fast")]
         preset: String,
-        /// x264 constant rate factor (0-51).
-        #[arg(long, default_value_t = 20)]
-        crf: u8,
+        /// Constant rate factor: H.264 0-51 (default 20), VP9 0-63 (default 24).
+        /// ProRes has none.
+        #[arg(long)]
+        crf: Option<u8>,
         /// Write machine-readable timing statistics as JSON.
         #[arg(long)]
         stats_json: Option<PathBuf>,
@@ -339,6 +347,7 @@ fn main() -> ExitCode {
         Command::Render {
             composition,
             output,
+            codec,
             workers,
             preset,
             crf,
@@ -353,15 +362,21 @@ fn main() -> ExitCode {
                     "--workers must be between 1 and {MAX_WORKERS} (got {workers})"
                 )))
             } else {
-                let opts = RenderOptions {
-                    workers,
-                    preset,
-                    crf,
-                    force,
-                    ffmpeg_path,
-                    ffprobe_path,
-                };
-                render_mp4(&composition, &output, stats_json.as_deref(), &opts)
+                match pick_codec(codec.as_deref(), &output) {
+                    Err(e) => Err(e),
+                    Ok(codec) => {
+                        let opts = RenderOptions {
+                            codec,
+                            workers,
+                            preset,
+                            crf,
+                            force,
+                            ffmpeg_path,
+                            ffprobe_path,
+                        };
+                        render_mp4(&composition, &output, stats_json.as_deref(), &opts)
+                    }
+                }
             }
         }
     };
@@ -742,10 +757,35 @@ fn render_sheet(
     Ok(())
 }
 
+/// `--codec`, else the output extension, else H.264. A `--codec` that
+/// disagrees with a known extension is rejected.
+fn pick_codec(flag: Option<&str>, output: &Path) -> Result<VideoCodec, CliError> {
+    let by_ext = VideoCodec::for_extension(output);
+    let Some(name) = flag else {
+        return Ok(by_ext.unwrap_or(VideoCodec::H264));
+    };
+    let codec = VideoCodec::parse(name).ok_or_else(|| {
+        CliError::Invalid(format!(
+            "--codec {name:?}: expected one of {}",
+            VideoCodec::ALL.map(VideoCodec::name).join(", ")
+        ))
+    })?;
+    match by_ext {
+        Some(e) if e != codec => Err(CliError::Invalid(format!(
+            "--codec {} writes .{} files, but the output ends in .{}",
+            codec.name(),
+            codec.extension(),
+            e.extension()
+        ))),
+        _ => Ok(codec),
+    }
+}
+
 struct RenderOptions {
+    codec: VideoCodec,
     workers: u32,
     preset: String,
-    crf: u8,
+    crf: Option<u8>,
     force: bool,
     ffmpeg_path: PathBuf,
     ffprobe_path: PathBuf,
@@ -804,6 +844,7 @@ struct Stats {
     frames: u32,
     duration_seconds: f64,
     workers: u32,
+    codec: &'static str,
     preset: String,
     crf: u8,
     timings: Timings,
@@ -835,6 +876,19 @@ struct AudioStats {
     sample_rate: u32,
     channels: u32,
     duration_seconds: f64,
+    /// Present when the composition sets `loudness`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    loudness: Option<LoudnessStats>,
+}
+
+#[derive(Serialize, Clone, Copy)]
+struct LoudnessStats {
+    target_lufs: f64,
+    true_peak_ceiling_dbtp: f64,
+    /// Mix before the gain (FFmpeg loudnorm analysis); null for silence.
+    measured_lufs: Option<f64>,
+    measured_true_peak_dbtp: Option<f64>,
+    gain_db: f64,
 }
 
 /// Probe every audio asset used by the scene and build the mix plan
@@ -905,7 +959,46 @@ fn audio_plan(scene: &CompiledScene, ffprobe: &Path) -> Result<Option<AudioPlan>
     Ok(Some(AudioPlan {
         tracks,
         frames: scene.frame_count,
+        master_gain_db: 0.0,
     }))
+}
+
+/// Measure the mix and set the plan's master gain to reach the target.
+fn normalize_loudness(
+    plan: &mut AudioPlan,
+    l: fluxframe_core::Loudness,
+    fps: u32,
+    ffmpeg: &Path,
+) -> Result<LoudnessStats, CliError> {
+    let m = fluxframe_encoder::measure_loudness(ffmpeg, plan, fps)?;
+    let gain = fluxframe_encoder::loudness_gain(m, l.target, l.true_peak);
+    plan.master_gain_db = gain;
+    let finite = |v: f64| v.is_finite().then_some(v);
+    match finite(m.integrated).filter(|i| *i > -70.0) {
+        None => eprintln!("warning: loudness: the audio mix is silent; no gain applied"),
+        Some(i) => {
+            eprintln!(
+                "loudness: mix {i:.1} LUFS, true peak {:.1} dBTP; gain {gain:+.2} dB",
+                m.true_peak
+            );
+            if gain < l.target - i - 0.05 {
+                eprintln!(
+                    "warning: loudness: the {:.1} dBTP true-peak ceiling limits the gain; \
+                     the mix reaches {:.1} LUFS instead of {:.1}",
+                    l.true_peak,
+                    i + gain,
+                    l.target
+                );
+            }
+        }
+    }
+    Ok(LoudnessStats {
+        target_lufs: l.target,
+        true_peak_ceiling_dbtp: l.true_peak,
+        measured_lufs: finite(m.integrated),
+        measured_true_peak_dbtp: finite(m.true_peak),
+        gain_db: gain,
+    })
 }
 
 fn ms(d: Duration) -> f64 {
@@ -930,25 +1023,33 @@ fn render_mp4(
         workers: o.workers,
     };
     let (mut renderer, videos, parse_t, setup_t) = load(composition, &limits, &tools)?;
-    if renderer.scene().background.a < 255 {
+    let alpha = renderer.scene().background.a < 255;
+    if alpha && !o.codec.supports_alpha() {
         return Err(CliError::Invalid(
-            "$.background: \"transparent\" needs an alpha output, and H.264 MP4 has none; render PNG RGBA frames with `fluxframe frame`".to_string(),
+            "$.background: \"transparent\" needs an alpha output, and H.264 MP4 has none; render to .mov (ProRes 4444) or .webm (VP9), or PNG RGBA frames with `fluxframe frame`".to_string(),
         ));
     }
     let scene: CompiledScene = renderer.scene().clone();
     let (w, h) = (scene.size.width(), scene.size.height());
-    let audio = audio_plan(&scene, &o.ffprobe_path)?;
+    let mut audio = audio_plan(&scene, &o.ffprobe_path)?;
     if audio.is_some() {
         warn_old_ffmpeg(&o.ffmpeg_path);
     }
+    let loudness = match (&mut audio, scene.loudness) {
+        (Some(plan), Some(l)) => Some(normalize_loudness(plan, l, scene.fps, &o.ffmpeg_path)?),
+        _ => None,
+    };
     let audio_tracks = audio.as_ref().map_or(0, |p| p.tracks.len());
+    let crf = o.crf.unwrap_or(o.codec.default_crf());
     let config = EncoderConfig {
         ffmpeg: o.ffmpeg_path.clone(),
         width: w,
         height: h,
         fps: scene.fps,
+        codec: o.codec,
+        alpha,
         preset: o.preset.clone(),
-        crf: o.crf,
+        crf,
         audio,
     };
     config.validate()?;
@@ -1044,10 +1145,10 @@ fn render_mp4(
 
     let tp = Instant::now();
     let info: ProbeInfo = probe(&o.ffprobe_path, tmp.path())?;
-    verify(&info, w, h, scene.fps, scene.frame_count)?;
+    verify(&info, &Expected::of(&config, scene.frame_count))?;
     let audio_info = probe_audio_stream(&o.ffprobe_path, tmp.path())?;
     match (&audio_info, audio_tracks) {
-        (Some(a), n) if n > 0 => verify_audio(a, scene.fps, scene.frame_count)?,
+        (Some(a), n) if n > 0 => verify_audio(a, o.codec, scene.fps, scene.frame_count)?,
         (None, 0) => {}
         (Some(_), _) => {
             return Err(EncodeError::Validation("unexpected audio stream".into()).into())
@@ -1060,14 +1161,16 @@ fn render_mp4(
     let total = start.elapsed();
 
     eprintln!(
-        "wrote {}: {} frames, {}x{} @ {} fps, {:.3} s, H.264 {}, {} bytes in {:.2} s ({:.1} fps end-to-end)",
+        "wrote {}: {} frames, {}x{} @ {} fps, {:.3} s, {} {}{}, {} bytes in {:.2} s ({:.1} fps end-to-end)",
         output.display(),
         info.frames,
         w,
         h,
         scene.fps,
         info.duration,
+        o.codec.name(),
         info.pix_fmt,
+        if info.alpha { " with alpha" } else { "" },
         output_bytes,
         total.as_secs_f64(),
         f64::from(scene.frame_count) / total.as_secs_f64()
@@ -1084,8 +1187,9 @@ fn render_mp4(
             frames: scene.frame_count,
             duration_seconds: f64::from(scene.frame_count) / f64::from(scene.fps),
             workers: o.workers,
+            codec: o.codec.name(),
             preset: o.preset.clone(),
-            crf: o.crf,
+            crf,
             timings: Timings {
                 total_ms: ms(total),
                 parse_validate_ms: ms(parse_t),
@@ -1121,6 +1225,7 @@ fn render_mp4(
                 sample_rate: a.sample_rate,
                 channels: a.channels,
                 duration_seconds: a.duration,
+                loudness,
             }),
             probe: ProbeStats {
                 codec: info.codec_name,

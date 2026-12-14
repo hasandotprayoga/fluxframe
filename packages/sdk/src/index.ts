@@ -207,6 +207,8 @@ export function parallel(tracks: ReadonlyArray<readonly [string, Keyframe[]]>): 
 export type Property =
   | "x" | "y" | "scale" | "scaleX" | "scaleY" | "rotation" | "rotationY" | "opacity" | "cornerRadius" | "strokeWidth"
   | "trimStart" | "trimEnd" | "trimOffset" | "dashOffset" | "motionProgress" | "patternX" | "patternY"
+  /** 3D layers only (`threeD: true`). */
+  | "z" | "rotationX"
   | `effects[${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}].sigma`
   /** Opacity of rich-text run i (0..1; requires `runs`). */
   | `runs[${number}].opacity`;
@@ -259,8 +261,19 @@ export interface Common {
   x?: number; y?: number; scale?: number; scaleX?: number; scaleY?: number; rotation?: number; opacity?: number;
   /** Degrees about the vertical axis through the anchor (2D perspective projection). */
   rotationY?: number;
-  /** Viewer distance in px for rotationY (default 1000; requires rotationY). */
+  /** 2D layers: viewer distance in px for rotationY (default 1000; requires rotationY). */
   perspective?: number;
+  /**
+   * 3D layer, seen through the composition `camera` and drawn far to near
+   * with its 3D siblings. Top level or inside a `preserve3d` group only.
+   */
+  threeD?: boolean;
+  /** 3D layers: depth in px, positive away from the viewer. */
+  z?: number;
+  /** 3D layers: degrees about the horizontal axis; positive tilts the top away. */
+  rotationX?: number;
+  /** 3D layers: draw the mirrored back side (default true). */
+  backfaceVisible?: boolean;
   start?: number; end?: number; animations?: Array<Track | ColorTrack>; effects?: Effect[]; blendMode?: BlendMode;
   /** P2.3: average of `samples` (2..32, default 8) draws over a shutter of `shutter` frames (0..1, default 0.5), centered on the frame time. */
   motionBlur?: { samples?: number; shutter?: number };
@@ -312,6 +325,8 @@ export type TextLayer = TextBase & ({ text: string; runs?: never } | { runs: Tex
 export interface PathShape { d: string; fillRule?: "nonzero" | "evenodd" }
 export interface GroupLayer extends Common {
   id: string; type: "group"; children: Layer[]; clipPath?: PathShape; mask?: PathShape & { opacity?: number };
+  /** 3D groups: children stay in the 3D space (each depth-sorted) instead of being flattened. */
+  preserve3d?: boolean;
 }
 /** Per-instance change of a layer inside the symbol, keyed by its id
  * ("<use id>/<layer id>" reaches into a nested instance). */
@@ -321,10 +336,61 @@ export interface SymbolOverride { color?: string; opacity?: number; text?: strin
  * to this layer's `start`. */
 export interface UseLayer extends Common {
   id: string; type: "use"; symbol: string; overrides?: Record<string, SymbolOverride>;
+  preserve3d?: boolean;
 }
+
+export type CameraProperty = "x" | "y" | "z" | "targetX" | "targetY" | "targetZ" | "fov" | "roll";
+/**
+ * Camera for 3D layers (world: x right, y down, z away). Defaults: centered
+ * on the frame, looking at targetZ 0 with fov 40, z where z = 0 shows at 1:1.
+ */
+export interface Camera {
+  x?: number; y?: number; z?: number; targetX?: number; targetY?: number; targetZ?: number;
+  /** Vertical field of view, degrees (1..170). */
+  fov?: number;
+  /** Degrees; positive turns the image clockwise. */
+  roll?: number;
+  animations?: CameraTrack[];
+}
+export interface CameraTrack { property: CameraProperty; keyframes: Keyframe[] }
+export const cameraTrack = (property: CameraProperty, keyframes: Keyframe[] | Clip, offset = 0): CameraTrack => ({
+  property,
+  keyframes: keyframes instanceof Clip ? keyframes.at(offset) : keyframes,
+});
+/** Geometry of a mesh, centered on the layer origin (x right, y down, z away). */
+export type MeshShape =
+  | { type: "box"; width: number; height: number; depth: number }
+  | { type: "sphere"; radius: number; segments?: number }
+  /** Axis along y. */
+  | { type: "cylinder"; radius: number; height: number; segments?: number }
+  /** Two-sided rectangle in the x/y plane (rotationX 90 for a floor). */
+  | { type: "plane"; width: number; height: number }
+  /** Extrude SVG path data along z. */
+  | { type: "extrude"; d: string; fillRule?: "nonzero" | "evenodd"; depth: number }
+  /** Extrude one line of text (font asset family) along z. */
+  | { type: "extrude"; text: string; fontFamily: string; fontSize: number; letterSpacing?: number; depth: number };
+export interface Material {
+  color?: string;
+  /** 0 = sharp highlight, 1 = matte (default 0.5). */
+  roughness?: number;
+  emissive?: string;
+  /** Box only: front, back, left, right, top, bottom. */
+  faceColors?: [string, string, string, string, string, string];
+}
+/** 3D.2: solid object, always 3D (top level or in a preserve3d group). No anchor. */
+export interface MeshLayer extends Omit<Common, "perspective" | "backfaceVisible" | "threeD"> {
+  id: string; type: "mesh"; shape: MeshShape; material?: Material; threeD?: true;
+}
+export type Light =
+  | { type: "ambient"; color?: string; intensity?: number }
+  /** `direction`: where the light travels (world axes). */
+  | { type: "directional"; color?: string; intensity?: number; direction: [number, number, number]; castShadow?: boolean }
+  /** `range`: distance at which it fades to 0 (none = no falloff). */
+  | { type: "point"; color?: string; intensity?: number; x: number; y: number; z: number; range?: number };
+
 export type Layer =
   | RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | VideoLayer | TextLayer | GroupLayer | ParticlesLayer
-  | UseLayer;
+  | UseLayer | MeshLayer;
 
 export type Asset =
   | { type: "image"; src: string }
@@ -339,15 +405,26 @@ export interface AudioTrack {
   fadeIn?: number; fadeOut?: number;
 }
 
+/**
+ * Normalize the audio mix to `target` LUFS with one linear gain, never
+ * pushing the true peak above `truePeak` dBTP (default -1). Needs audio.
+ */
+export interface Loudness { target: number; truePeak?: number }
+
 export interface Composition {
   version: 1; width: number; height: number; fps: number; duration: number;
-  /** Opaque #RRGGBB, or "transparent" (PNG RGBA via `fluxframe frame`; MP4 render rejects it). */
+  /**
+   * Opaque #RRGGBB, or "transparent": PNG RGBA via `fluxframe frame`, or a
+   * render to .mov (ProRes 4444) or .webm (VP9). H.264 MP4 rejects it.
+   */
   background?: string;
   /** Reusable layers instantiated with `use` layers. */
   symbols?: Record<string, Layer>;
   /** "exact" (default, pixel-exact) or "fast" (sigma >= 10 blurred at reduced resolution; ADR 0017). */
   blurQuality?: "exact" | "fast";
-  assets?: Record<string, Asset>; audio?: AudioTrack[]; layers: Layer[];
+  assets?: Record<string, Asset>; audio?: AudioTrack[]; loudness?: Loudness; camera?: Camera;
+  /** Lights of mesh layers (default: soft ambient + shadow-casting key light). */
+  lights?: Light[]; layers: Layer[];
 }
 
 type Props<L> = L extends unknown ? Omit<L, "id" | "type"> : never;

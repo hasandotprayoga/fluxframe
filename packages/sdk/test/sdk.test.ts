@@ -2,7 +2,7 @@
 // checks, and acceptance of SDK output by the Rust validator.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   Clip, HelperError, reverse, sequence, repeat, stagger, parallel, tween, track, colorTrack,
-  composition, ellipse, rect, text, group, particles, toJSON, cubicBezier, CompositionError, useSymbol,
+  composition, ellipse, rect, text, group, particles, toJSON, cubicBezier, CompositionError, useSymbol, cameraTrack,
   type Keyframe,
 } from "../src/index.ts";
 
@@ -183,6 +183,63 @@ test("symbols, patterns, rotationY and transparent background validate in Rust",
         useSymbol("b", "fig", { x: 30, start: 0.5, animations: [track("rotationY", tween(0, 180, 0.5))] }),
         rect("p", { width: 20, height: 20, fill: { type: "pattern", tile: "t", size: [4, 4] },
           animations: [track("patternX", tween(0, 4, 1))] }),
+      ] });
+    const file = join(dir, "c.json");
+    writeFileSync(file, toJSON(c));
+    execFileSync(cli, ["validate", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("loudness validates in Rust and requires audio", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-l-"));
+  try {
+    copyFileSync(join(fixtures, "valid", "assets", "tone.wav"), join(dir, "tone.wav"));
+    const base = { width: 64, height: 64, fps: 30, duration: 1, background: "#000000", layers: [] };
+    const ok = composition({ ...base, assets: { tone: { type: "audio", src: "tone.wav" } },
+      audio: [{ asset: "tone" }], loudness: { target: -14, truePeak: -1.5 } });
+    writeFileSync(join(dir, "ok.json"), toJSON(ok));
+    execFileSync(cli, ["validate", join(dir, "ok.json")]);
+    writeFileSync(join(dir, "bad.json"), toJSON(composition({ ...base, loudness: { target: -14 } })));
+    assert.throws(() => execFileSync(cli, ["validate", join(dir, "bad.json")], { stdio: "pipe" }), /loudness/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("3D layers and camera validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-3d-"));
+  try {
+    const face = (id: string, color: string, p: object) => rect(id, { width: 40, height: 40, anchor: "center", color, ...p });
+    const c = composition({ width: 160, height: 120, fps: 30, duration: 1, background: "#000000",
+      camera: { y: 30, targetX: 80, targetY: 60, animations: [cameraTrack("x", tween(40, 120, 1)), cameraTrack("fov", tween(50, 40, 1))] },
+      layers: [
+        rect("floor", { threeD: true, anchor: "center", x: 80, y: 90, rotationX: 90, width: 400, height: 400, color: "#334155" }),
+        { ...group("cube", [face("front", "#F97316", { z: -20 }), face("back", "#FACC15", { z: 20, rotationY: 180 })]),
+          threeD: true, preserve3d: true, x: 80, y: 60, animations: [track("rotationY", tween(0, 90, 1))] },
+        rect("card", { threeD: true, width: 20, height: 30, color: "#E11D48", backfaceVisible: false,
+          animations: [track("z", tween(40, 0, 1))] }),
+      ] });
+    const file = join(dir, "c.json");
+    writeFileSync(file, toJSON(c));
+    execFileSync(cli, ["validate", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("meshes and lights validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-mesh-"));
+  try {
+    const c = composition({ width: 160, height: 120, fps: 30, duration: 1, background: "#000000",
+      lights: [{ type: "ambient", intensity: 0.3 }, { type: "directional", direction: [0.4, 1, 0.5], castShadow: true }],
+      layers: [
+        { id: "floor", type: "mesh", x: 80, y: 100, rotationX: 90, shape: { type: "plane", width: 400, height: 400 } },
+        { id: "box", type: "mesh", x: 80, y: 80, shape: { type: "box", width: 30, height: 30, depth: 30 },
+          material: { roughness: 0.3, faceColors: ["#F97316", "#FACC15", "#38BDF8", "#A855F7", "#4ADE80", "#F43F5E"] },
+          animations: [track("rotationY", tween(0, 90, 1))] },
+        { id: "ring", type: "mesh", x: 80, y: 30, shape: { type: "extrude", d: "M0 0 H40 V20 H0 Z M10 5 H30 V15 H10 Z", fillRule: "evenodd", depth: 6 } },
       ] });
     const file = join(dir, "c.json");
     writeFileSync(file, toJSON(c));

@@ -4,9 +4,19 @@
 cargo build --release -p fluxframe-cli          # binary: target/release/fluxframe
 fluxframe validate examples/m1_integration.json [--ffprobe-path PATH]
 fluxframe frame examples/m1_integration.json --frame 30 -o frame.png [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH]
-fluxframe render examples/product_ad_portrait.json -o ad.mp4 [--preset fast] [--crf 20] \
+fluxframe render examples/product_ad_portrait.json -o ad.mp4 [--codec h264|prores4444|vp9] [--preset fast] [--crf N] \
   [--stats-json stats.json] [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH] [--workers N]
 ```
+
+Output formats (`render`). The codec follows the output extension unless `--codec` is given; a `--codec` that contradicts a known extension is rejected (exit 2).
+
+| Extension | Codec | Pixels | Audio | Alpha |
+|---|---|---|---|---|
+| `.mp4` (and any other extension) | H.264, `--preset`, `--crf` 0–51 (default 20) | yuv420p | AAC 192 kb/s | no |
+| `.mov` | ProRes 4444 (`prores_ks`) | yuv444p10le / yuva444p10le | PCM 24-bit | yes |
+| `.webm` | VP9 (`libvpx-vp9`), `--crf` 0–63 (default 24) | yuv420p / yuva420p | Opus 192 kb/s | yes |
+
+All outputs are BT.709 limited range with color tags, verified with ffprobe (codec, size, frame count, duration, alpha). The alpha plane is written only when `background` is `"transparent"`; alpha is straight (not premultiplied). To decode VP9 alpha with FFmpeg, force the libvpx decoder (`ffmpeg -c:v libvpx-vp9 -i in.webm ...`); FFmpeg's built-in VP9 decoder drops alpha. Opus audio is not sample-exact (it was 8 ms longer than the video in tests, within the one-frame check).
 
 Exit codes: 0 ok · 1 output/IO (e.g. exists without `--force`) · 2 invalid input · 3 asset error · 4 render error · 5 encoder error · 130 interrupted.
 
@@ -115,6 +125,80 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 - Asset paths are relative to the composition file and must stay inside its directory. Fonts must be registered; there is no system font fallback.
 - Semantics and limits: docs/adr/0002-composition-v1-p0-semantics.md.
 
+## 3D layers and camera (3D.1)
+```json
+"camera": {"y": 200, "targetX": 960, "targetY": 540, "fov": 45,
+           "animations": [{"property": "x", "keyframes": [{"time": 0, "value": 400}, {"time": 6, "value": 1500, "easing": "easeInOutCubic"}]}]},
+"layers": [
+  {"id": "floor", "type": "rect", "threeD": true, "anchor": "center", "x": 960, "y": 800, "rotationX": 90,
+   "width": 4000, "height": 4000, "color": "#1E293B"},
+  {"id": "cube", "type": "group", "threeD": true, "preserve3d": true, "x": 960, "y": 540,
+   "animations": [{"property": "rotationY", "keyframes": [{"time": 0, "value": 0}, {"time": 6, "value": 360}]}],
+   "children": [
+     {"id": "front", "type": "rect", "anchor": "center", "z": -100, "width": 200, "height": 200, "color": "#F97316"},
+     {"id": "back", "type": "rect", "anchor": "center", "z": 100, "rotationY": 180, "width": 200, "height": 200, "color": "#FACC15"}]}
+]
+```
+- **World and camera:**
+  - World axes are x right, y down, z away from the viewer (pixels).
+  - A layer with `"threeD": true` is a flat plane in that world. It uses `x`, `y`, `z`, `rotation` (about z), `rotationY`, `rotationX` (positive tilts the top away), `scale` and `anchor`, and it is seen through the `camera`.
+  - Rotation order is X, then Y, then Z, like After Effects 3D layers (this is no compatibility claim).
+  - **Default camera:** at the frame center, looking along +z with `fov` 40. Its distance is chosen so that `z: 0` appears at exactly 1:1. A 3D layer with no z or rotations looks the same as the 2D layer (tested).
+- **`camera`:**
+  - Fields: `x`, `y`, `z` (position), `targetX/Y/Z` (the point it looks at), `fov` (vertical, 1–170°) and `roll` (degrees, clockwise).
+  - All of them are animatable with `camera.animations`. Moving `x`/`z` while the target stays put orbits around it; moving `z` toward the target dollies in.
+  - It is only allowed when the scene has 3D layers.
+- **`preserve3d` groups:** a 3D group with `"preserve3d": true` keeps its children in 3D, which is how you build boxes and card stacks. Its children are always 3D.
+  - It cannot have effects, mask, clipPath, blendMode or motionBlur.
+  - Its opacity multiplies into each child, so overlapping children are not composited as one layer.
+- **2D groups flatten:** a 3D group without `preserve3d` is one plane with its 2D children drawn on it.
+- **Where 3D layers may appear:** at the top level or inside a `preserve3d` group.
+- **Draw order:** consecutive 3D layers (with the children of their `preserve3d` groups) are drawn far to near. Planes that do not cross are ordered by which side of each other they lie on, so a floor stays under the objects standing on it. Crossing planes fall back to their center depth and can show the wrong one in front; split them if that happens. 2D layers keep their place in the list (a 2D title after 3D layers stays on top).
+- **`backfaceVisible: false`** hides a plane seen from behind. Use it for two-sided cards: put two layers at the same spot, one turned 180°.
+- **Near plane:** the part of a plane closer than 5 % of the focal length (or behind the camera) is cut off, so a camera can fly over a large floor.
+- **Other features:** effects, masks, text, images, video, motion blur and the raster cache all work on 3D layers. Motion blur also follows camera motion.
+- **Limits:** there is no lighting, shadows or depth of field yet, and no solid objects (planned in 3D.2). `perspective` is for 2D `rotationY` only and is rejected on 3D layers.
+- Details: docs/adr/0022-three-d-layers-and-camera.md.
+
+## Solid objects and lights (3D.2)
+```json
+"lights": [
+  {"type": "ambient", "intensity": 0.3},
+  {"type": "directional", "direction": [0.4, 1, 0.5], "intensity": 0.9, "castShadow": true},
+  {"type": "point", "color": "#60A5FA", "x": 1500, "y": 500, "z": 0, "range": 2000}
+],
+"layers": [
+  {"id": "floor", "type": "mesh", "x": 960, "y": 800, "rotationX": 90,
+   "shape": {"type": "plane", "width": 4000, "height": 4000}, "material": {"color": "#334155", "roughness": 0.9}},
+  {"id": "ball", "type": "mesh", "x": 960, "y": 680, "shape": {"type": "sphere", "radius": 120},
+   "material": {"color": "#E11D48", "roughness": 0.2}},
+  {"id": "logo", "type": "mesh", "x": 960, "y": 300,
+   "shape": {"type": "extrude", "text": "FLUX", "fontFamily": "Inter", "fontSize": 200, "depth": 40}}
+]
+```
+- **`mesh` layers** are solid objects, always 3D (top level or in a `preserve3d` group).
+  - Shapes: `box` (width, height, depth), `sphere` (radius, `segments` default 48), `cylinder` (radius, height, axis along y), `plane` (two-sided; `rotationX: 90` makes a floor) and `extrude`.
+  - `extrude` takes either `d` (SVG path data, holes via `fillRule`) or `text` (one line in a font asset), pushed `depth` pixels along z.
+  - The shape is centered on `x`, `y`, `z`; there is no `anchor`. `scale` also scales depth.
+  - They use the same transforms, animations, camera, effects, motion blur and blend modes as other 3D layers.
+- **`material`:**
+  - `color` (default light gray);
+  - `roughness` 0–1 (0 = sharp highlight, 1 = matte; default 0.5);
+  - `emissive` (glows without light);
+  - `faceColors` (box only: front, back, left, right, top, bottom).
+- **`lights`** (up to 8) light meshes only. 3D.1 planes are not lit.
+  - `ambient` lights everything evenly.
+  - `directional` travels along `direction` (world axes: x right, y down, z away). With `castShadow: true`, meshes cast shadows on meshes. A `plane` mesh receives shadows but casts none, so a large floor does not blur them.
+  - `point` sits at x, y, z and fades to 0 at `range`.
+  - Without `lights`, meshes get a soft ambient plus a shadow-casting key light from the upper left front.
+- **Rendering:**
+  - Each mesh is rasterized on the CPU with its own depth buffer and 2×2 supersampling, then composited.
+  - Meshes are ordered with planes the same way 3D layers are: a floor `plane` stays under the objects on it.
+  - Two solids that interpenetrate can show the wrong one in front; keep them apart.
+- **Speed:** a 1920×1080 scene with five meshes, shadows and a moving camera rendered 120 frames in 8.1 s end to end on an Apple-silicon Mac (one measurement, `/tmp` test scene; not a benchmark).
+- **Not supported:** textures on meshes, bevels, glTF models, lit 3D.1 planes, depth of field.
+- Details: docs/adr/0023-solid-meshes-and-lights.md.
+
 ## Symbols, rotationY, patterns, transparency, color emoji, preview (group C)
 
 - **Symbols.** Define reusable layers once in `"symbols": {"figure": {...group...}}`, then place instances: `{"id": "hero", "type": "use", "symbol": "figure", "x": 200, "start": 3, "scaleX": -1, "overrides": {"shirt": {"color": "#22C55E"}, "hat": {"visible": false}, "badge/dot": {"opacity": 0.4}}}`.
@@ -123,14 +207,14 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
   - Symbol animation times are relative to the instance `start`.
   - Overrides: `color`, `opacity`, `text`, `visible`; not on animated properties.
   - Instances count toward the 10 000-layer limit. Cycles are errors.
-- **rotationY.** `"rotationY": 40, "perspective": 600` turns a layer about the vertical axis through its anchor, with perspective (default 1000 px; smaller is stronger). Animate it with a `rotationY` track for card flips or opening doors; use `anchor: "top-left"` on a door to hinge it on the left edge.
+- **rotationY.** `"rotationY": 40, "perspective": 600` turns a layer about the vertical axis through its anchor, with perspective (default 1000 px; smaller is stronger). Animate it with a `rotationY` track for card flips or opening doors; use `anchor: "top-left"` on a door to hinge it on the left edge. The viewer always looks at the layer's vertical center, so the top and bottom edges converge alike whatever the anchor.
   - Past 90° you see the mirrored back.
   - Content at or behind the viewer is not drawn.
   - This is a 2D projection only: no depth sorting, no lighting.
 - **Pattern fill.** `"fill": {"type": "pattern", "tile": "brick", "size": [24, 12], "offset": [0, 0]}`. `tile` is an `svg` or `image` asset, stretched to `size` and repeated. Animate `patternX` / `patternY` for a slow drift (an offset of one tile size equals no offset).
-- **Transparent background.** `"background": "transparent"`, then `fluxframe frame` writes an RGBA PNG for baking assets. `render` rejects it, because MP4/H.264 has no alpha.
+- **Transparent background.** `"background": "transparent"`, then `fluxframe frame` writes an RGBA PNG, and `fluxframe render -o out.mov` (ProRes 4444) or `-o out.webm` (VP9) writes video with alpha. H.264 MP4 has no alpha, so `render` to `.mp4` rejects it.
 - **Color emoji.** Register a color font (COLR, sbix or CBDT, e.g. Noto Color Emoji) and list it in `fallbackFamilies`. Emoji keep their colors and still fade with opacity. There is no system fallback. Apple Color Emoji (~180 MB) exceeds the 64 MiB asset limit.
-- **Preview.** `fluxframe preview comp.json` prints `http://127.0.0.1:8787/`. Open it to scrub and play. Saving the JSON reloads the page within about half a second, and errors are shown on the page. It is local only (127.0.0.1); use `--port 0` for a free port.
+- **Preview.** `fluxframe preview comp.json` prints `http://127.0.0.1:8787/`. Open it to scrub and play. Saving the JSON or any asset file it uses (image, font, SVG, audio, video) reloads the page within about half a second, and errors are shown on the page. It is local only (127.0.0.1); use `--port 0` for a free port.
 - Details: docs/adr/0020-production-needs-group-c.md.
 
 ## Rendering performance (M3)
@@ -159,8 +243,9 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 ]
 ```
 - Track fields: `start` (composition seconds, default 0, must be before the end), `trimStart` (seconds skipped in the source, default 0), `duration` (maximum seconds played, default: until the source or the composition ends), `gainDb` (−60…24, default 0), `fadeIn` / `fadeOut` (seconds, linear; the fade-out ends where the clip stops playing: its `duration`, the source end or the composition end, whichever comes first; both must fit in that time). Up to 64 tracks.
-- Output: AAC-LC 192 kb/s, 48 kHz stereo. Every source is resampled to 48 kHz stereo, and tracks are summed over silence. The mix is exactly `frames / fps` seconds long (rounded to the nearest sample): longer sources are cut and gaps are silent. `-shortest` is not used.
-- Positions are converted to whole samples at 48 kHz, so a sound placed at 1.25 s starts at sample 60000 (tested). Tracks are summed without normalization or a limiter, so loud overlapping tracks can clip; lower `gainDb` if needed.
+- **Loudness.** `"loudness": {"target": -14, "truePeak": -1}` at the composition root normalizes the mix. Before encoding, FFmpeg's `loudnorm` filter measures the integrated loudness (EBU R128) and true peak of the mix. One linear gain is then applied to reach `target` (LUFS, −70…−5), but never so much that the true peak rises above `truePeak` (dBTP, −9…0, default −1). Then the output is quieter than the target and `render` prints a warning. There is no compressor or limiter, so the sound is not changed apart from its level. The ceiling holds exactly for PCM (.mov); AAC and Opus can overshoot it a little (+0.9 dB was measured on an abruptly gated sine). A silent mix gets no gain. `--stats-json` reports `audio.loudness` (measured values and gain). It needs at least one audio track.
+- Output: AAC-LC 192 kb/s, 48 kHz stereo (MP4), 24-bit PCM (MOV) or Opus (WebM). Every source is resampled to 48 kHz stereo, and tracks are summed over silence. The mix is exactly `frames / fps` seconds long (rounded to the nearest sample): longer sources are cut and gaps are silent. `-shortest` is not used.
+- Positions are converted to whole samples at 48 kHz, so a sound placed at 1.25 s starts at sample 60000 (tested). Tracks are summed without a limiter, so loud overlapping tracks can clip; lower `gainDb` if needed (`loudness` only scales the whole mix).
 - Containers: WAV, MP3, FLAC, Ogg, M4A/MP4, AIFF, ADTS AAC (checked with ffprobe). The file is opened with that demuxer forced and only the `file` protocol allowed. An unreadable file or a `trimStart` past the end of the source fails with exit code 3. `fluxframe frame` ignores audio.
 - Not supported: fades/envelopes, animated gain, looping, pitch/tempo changes, audio from video files with several streams (the first audio stream is used), sample-accurate sync beyond the 48 kHz grid.
 

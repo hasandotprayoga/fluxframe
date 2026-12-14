@@ -27,7 +27,117 @@ pub(crate) struct Composition {
     pub symbols: BTreeMap<String, LayerDef>,
     #[serde(default)]
     pub audio: Vec<AudioTrackDef>,
+    /// Loudness normalization of the audio mix.
+    pub loudness: Option<LoudnessDef>,
+    /// Camera for `threeD` layers (default: a camera that shows the z = 0
+    /// plane at 1:1 from the frame center).
+    pub camera: Option<CameraDef>,
+    /// Lights of `mesh` layers (default: a soft ambient plus a key light).
+    pub lights: Option<Vec<LightDef>>,
     pub layers: Vec<LayerDef>,
+}
+
+/// A light for `mesh` layers. Colors are `#RRGGBB`; intensity scales it.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum LightDef {
+    Ambient {
+        color: Option<String>,
+        intensity: Option<f64>,
+    },
+    /// Parallel light travelling along `direction` (world axes).
+    Directional {
+        color: Option<String>,
+        intensity: Option<f64>,
+        direction: [f64; 3],
+        #[serde(rename = "castShadow")]
+        cast_shadow: Option<bool>,
+    },
+    /// Light at a point; `range` (pixels) fades it to 0 linearly.
+    Point {
+        color: Option<String>,
+        intensity: Option<f64>,
+        x: f64,
+        y: f64,
+        z: f64,
+        range: Option<f64>,
+    },
+}
+
+/// Geometry of a `mesh` layer, centered on the layer origin.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum MeshShapeDef {
+    Box {
+        width: f64,
+        height: f64,
+        depth: f64,
+    },
+    Sphere {
+        radius: f64,
+        segments: Option<u32>,
+    },
+    Cylinder {
+        radius: f64,
+        height: f64,
+        segments: Option<u32>,
+    },
+    /// Flat two-sided rectangle in the layer's x/y plane.
+    Plane {
+        width: f64,
+        height: f64,
+    },
+    /// SVG path data or text outlines extruded along z.
+    #[serde(rename_all = "camelCase")]
+    Extrude {
+        d: Option<String>,
+        fill_rule: Option<FillRuleDef>,
+        text: Option<String>,
+        font_family: Option<String>,
+        font_size: Option<f64>,
+        letter_spacing: Option<f64>,
+        depth: f64,
+    },
+}
+
+#[derive(Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct MaterialDef {
+    pub color: Option<String>,
+    /// 0 = mirror-like highlight, 1 = matte.
+    pub roughness: Option<f64>,
+    /// Added light the surface gives off (not lit by lights).
+    pub emissive: Option<String>,
+    /// Per-face colors of a box: front, back, left, right, top, bottom.
+    pub face_colors: Option<Vec<String>>,
+}
+
+/// Two-node camera (position and point of interest), all animatable.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct CameraDef {
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub z: Option<f64>,
+    pub target_x: Option<f64>,
+    pub target_y: Option<f64>,
+    pub target_z: Option<f64>,
+    /// Vertical field of view in degrees.
+    pub fov: Option<f64>,
+    /// Degrees about the viewing direction (clockwise on screen).
+    pub roll: Option<f64>,
+    #[serde(default)]
+    pub animations: Vec<TrackDef>,
+}
+
+/// Target loudness for the mixed audio (one linear gain for the whole mix).
+#[derive(Debug, Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct LoudnessDef {
+    /// Integrated loudness target in LUFS.
+    pub target: f64,
+    /// True-peak ceiling in dBTP (default -1).
+    pub true_peak: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Default, Clone, Copy)]
@@ -115,6 +225,8 @@ pub(crate) enum LayerType {
     Particles,
     /// An instance of a symbol (compiles to a group).
     Use,
+    /// Solid 3D object (3D.2).
+    Mesh,
 }
 
 impl LayerType {
@@ -130,6 +242,7 @@ impl LayerType {
             LayerType::Video => "video",
             LayerType::Particles => "particles",
             LayerType::Use => "use",
+            LayerType::Mesh => "mesh",
         }
     }
 }
@@ -150,6 +263,16 @@ pub(crate) struct LayerDef {
     pub rotation: Option<f64>,
     pub rotation_y: Option<f64>,
     pub perspective: Option<f64>,
+    /// 3D layer: placed in the camera's space (`z`, `rotationX`, `rotationY`).
+    #[serde(rename = "threeD")]
+    pub three_d: Option<bool>,
+    pub z: Option<f64>,
+    pub rotation_x: Option<f64>,
+    /// 3D group: children share the parent's 3D space (no flattening).
+    #[serde(rename = "preserve3d")]
+    pub preserve_3d: Option<bool>,
+    /// Draw the back of a 3D layer (mirrored); default true.
+    pub backface_visible: Option<bool>,
     pub opacity: Option<f64>,
     pub anchor: Option<AnchorDef>,
     pub start: Option<f64>,
@@ -203,6 +326,9 @@ pub(crate) struct LayerDef {
     pub motion_path: Option<MotionPathDef>,
     // particles (P2.5)
     pub particles: Option<ParticlesDef>,
+    // mesh (3D.2)
+    pub shape: Option<MeshShapeDef>,
+    pub material: Option<MaterialDef>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -281,6 +407,16 @@ pub(crate) enum PropertyDef {
     Rotation,
     /// Turn about the vertical axis through the anchor, with perspective.
     RotationY,
+    /// 3D layers and the camera: depth (positive is away from the viewer).
+    Z,
+    /// 3D layers: turn about the horizontal axis (positive tilts the top away).
+    RotationX,
+    /// Camera point of interest and lens.
+    TargetX,
+    TargetY,
+    TargetZ,
+    Fov,
+    Roll,
     /// Pattern fill offset (`fill.offset[0]` / `[1]`).
     PatternX,
     PatternY,
@@ -317,7 +453,7 @@ pub(crate) const MAX_RUNS: usize = 128;
 /// `maxItems` for stops).
 pub(crate) const MAX_STOPS: usize = 64;
 
-const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
+const NAMED_PROPERTIES: [(&str, PropertyDef); 26] = [
     ("x", PropertyDef::X),
     ("y", PropertyDef::Y),
     ("scale", PropertyDef::Scale),
@@ -325,6 +461,13 @@ const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
     ("scaleY", PropertyDef::ScaleY),
     ("rotation", PropertyDef::Rotation),
     ("rotationY", PropertyDef::RotationY),
+    ("z", PropertyDef::Z),
+    ("rotationX", PropertyDef::RotationX),
+    ("targetX", PropertyDef::TargetX),
+    ("targetY", PropertyDef::TargetY),
+    ("targetZ", PropertyDef::TargetZ),
+    ("fov", PropertyDef::Fov),
+    ("roll", PropertyDef::Roll),
     ("patternX", PropertyDef::PatternX),
     ("patternY", PropertyDef::PatternY),
     ("opacity", PropertyDef::Opacity),
@@ -340,6 +483,33 @@ const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
 ];
 
 impl PropertyDef {
+    /// Properties of the camera (`$.camera.animations`).
+    pub fn is_camera(self) -> bool {
+        matches!(
+            self,
+            PropertyDef::X
+                | PropertyDef::Y
+                | PropertyDef::Z
+                | PropertyDef::TargetX
+                | PropertyDef::TargetY
+                | PropertyDef::TargetZ
+                | PropertyDef::Fov
+                | PropertyDef::Roll
+        )
+    }
+
+    /// Properties that only the camera has.
+    pub fn is_camera_only(self) -> bool {
+        matches!(
+            self,
+            PropertyDef::TargetX
+                | PropertyDef::TargetY
+                | PropertyDef::TargetZ
+                | PropertyDef::Fov
+                | PropertyDef::Roll
+        )
+    }
+
     /// Color properties take `#RRGGBB[AA]` keyframe values.
     pub fn is_color(self) -> bool {
         matches!(

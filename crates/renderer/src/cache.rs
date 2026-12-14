@@ -181,6 +181,8 @@ fn state(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
         st.rotation,
         st.rotation_y,
         st.perspective,
+        st.z,
+        st.rotation_x,
         st.opacity,
     ] {
         h.f64(v);
@@ -194,14 +196,21 @@ fn state(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
 /// Hash of everything `node` would draw at `t`, including its transform.
 /// Equal hashes at two times mean identical pixels (the same completeness
 /// the raster cache relies on).
-pub(crate) fn sample_hash(node: &Node, frame: u32, t: f64) -> u64 {
+/// `extra` holds further values that decide the pixels (the projected matrix
+/// of a 3D layer).
+pub(crate) fn sample_hash_with(node: &Node, frame: u32, t: f64, extra: &[f64]) -> u64 {
     let mut h = Fnv::new();
     state(node, frame, t, &mut h);
+    for v in extra {
+        h.f64(*v);
+    }
     h.finish()
 }
 
 fn content(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
     match &node.kind {
+        // Lit by scene lights and shadows: treat every time as different.
+        NodeKind::Mesh { .. } => h.f64(t),
         NodeKind::Rect {
             corner_radius,
             fill,

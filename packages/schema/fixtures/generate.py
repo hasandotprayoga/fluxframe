@@ -988,6 +988,123 @@ SEMANTIC.update({
     "perspective-without-rotation-y": (comp([rect("r", perspective=500)]), "invalid", "$.layers[0].perspective"),
 })
 
+# 3D.1: 3D layers and the camera.
+def face3d(id, color, **kw):
+    return rect(id, width=40, height=40, anchor="center", color=color, **kw)
+
+
+CUBE = {"id": "cube", "type": "group", "threeD": True, "preserve3d": True, "x": 80, "y": 66,
+        "rotationX": -20, "animations": [ctrack("rotationY", (0, 20), (1, 110))],
+        "children": [face3d("front", "#F97316", z=-20), face3d("back", "#FACC15", z=20, rotationY=180),
+                     face3d("left", "#38BDF8", x=-20, rotationY=90), face3d("right", "#A855F7", x=20, rotationY=-90),
+                     face3d("top", "#4ADE80", y=-20, rotationX=-90), face3d("bottom", "#F43F5E", y=20, rotationX=90)]}
+CAMERA_3D = {"y": 30, "targetX": 80, "targetY": 66, "fov": 50,
+             "animations": [ctrack("x", (0, 40), (1, 120), easing="easeInOutCubic")]}
+VALID.update({
+    "three-d": comp([
+        rect("floor", threeD=True, anchor="center", x=80, y=90, z=20, rotationX=90, width=400, height=400,
+             color=None, fill={"type": "linear", "from": [0, 0], "to": [0, 400],
+                               "stops": [{"offset": 0, "color": "#1E293B"}, {"offset": 1, "color": "#475569"}]}),
+        rect("card-front", threeD=True, anchor="center", x=30, y=40, z=60, width=24, height=34, cornerRadius=4,
+             color="#E11D48", backfaceVisible=False, animations=[ctrack("rotationY", (0, 0), (1, 180))]),
+        rect("card-back", threeD=True, anchor="center", x=30, y=40, z=60, width=24, height=34, cornerRadius=4,
+             color="#0EA5E9", backfaceVisible=False, animations=[ctrack("rotationY", (0, 180), (1, 360))]),
+        CUBE,
+        rect("hud", x=6, y=6, width=40, height=8, color="#F8FAFC"),
+    ], camera=CAMERA_3D),
+})
+INVALID.update({
+    "camera-fov-zero": (comp([rect("r", threeD=True)], camera={"fov": 0}), "invalid", "$.camera.fov"),
+    "camera-unknown-field": (comp([rect("r", threeD=True)], camera={"zoom": 2}), "parse", "$.camera.zoom"),
+    "camera-track-rotation": (comp([rect("r", threeD=True)], camera={"animations": [ctrack("rotation", (0, 0), (1, 90))]}),
+                              "invalid", "$.camera.animations[0].property"),
+    "layer-track-fov": (comp([rect("r", threeD=True, animations=[ctrack("fov", (0, 30), (1, 60))])]),
+                        "invalid", "$.layers[0].animations[0].property"),
+    "three-d-not-boolean": (comp([rect("r", threeD=1)]), "parse", "$.layers[0].threeD"),
+    "preserve3d-on-rect": (comp([rect("r", threeD=True, preserve3d=True)]), "invalid", "$.layers[0].preserve3d"),
+})
+SEMANTIC.update({
+    "camera-without-3d-layers": (comp([rect("r")], camera={"fov": 30}), "invalid", "$.camera"),
+    "z-on-2d-layer": (comp([rect("r", z=10)]), "invalid", "$.layers[0].z"),
+    "z-track-on-2d-layer": (comp([rect("r", animations=[ctrack("z", (0, 0), (1, 10))])]), "invalid", "$.layers[0].animations[0].property"),
+    "three-d-inside-2d-group": (comp([{"id": "g", "type": "group", "children": [rect("r", threeD=True)]}]),
+                                "invalid", "$.layers[0].children[0].threeD"),
+    "preserve3d-without-three-d": (comp([{"id": "g", "type": "group", "preserve3d": True, "children": [rect("r")]}]),
+                                   "invalid", "$.layers[0].preserve3d"),
+    "preserve3d-with-effects": (comp([{"id": "g", "type": "group", "threeD": True, "preserve3d": True,
+                                       "effects": [{"type": "blur", "sigma": 2}], "children": [rect("r")]}]),
+                                "invalid", "$.layers[0].effects"),
+    "preserve3d-child-not-3d": (comp([{"id": "g", "type": "group", "threeD": True, "preserve3d": True,
+                                       "children": [rect("r", threeD=False)]}]),
+                                "invalid", "$.layers[0].children[0].threeD"),
+    "perspective-on-3d-layer": (comp([rect("r", threeD=True, rotationY=30, perspective=500)]), "invalid", "$.layers[0].perspective"),
+})
+
+# 3D.2: solid meshes and lights.
+def mesh(id, shape, **kw):
+    return layer({"id": id, "type": "mesh", "shape": shape}, kw)
+
+
+VALID.update({
+    "three-d-solids": comp([
+        mesh("floor", {"type": "plane", "width": 600, "height": 600}, x=80, y=96, z=40, rotationX=90,
+             material={"color": "#475569", "roughness": 0.9}),
+        mesh("box", {"type": "box", "width": 34, "height": 34, "depth": 34}, x=40, y=79, z=40,
+             material={"faceColors": ["#F97316", "#FACC15", "#38BDF8", "#A855F7", "#4ADE80", "#F43F5E"]},
+             animations=[ctrack("rotationY", (0, 0), (1, 90))]),
+        mesh("ball", {"type": "sphere", "radius": 18, "segments": 32}, x=82, y=78, z=50,
+             material={"color": "#E11D48", "roughness": 0.2}),
+        mesh("can", {"type": "cylinder", "radius": 12, "height": 36, "segments": 24}, x=122, y=78, z=30,
+             material={"color": "#10B981", "emissive": "#022C22"}),
+        mesh("logo", {"type": "extrude", "text": "3D", "fontFamily": "Inter", "fontSize": 30, "depth": 8}, x=80, y=28, z=60,
+             material={"color": "#F8FAFC"}, effects=[{"type": "shadow", "dx": 0, "dy": 2, "sigma": 2, "color": "#00000099"}],
+             animations=[ctrack("rotationY", (0, -25), (1, 25))]),
+        rect("hud", x=6, y=6, width=30, height=5, color="#F8FAFC"),
+    ], assets={"inter": ASSETS["inter"]},
+       camera={"y": 20, "targetX": 80, "targetY": 70, "targetZ": 40, "fov": 50,
+               "animations": [ctrack("x", (0, 50), (1, 110), easing="easeInOutCubic")]},
+       lights=[{"type": "ambient", "intensity": 0.3},
+               {"type": "directional", "direction": [0.4, 1, 0.5], "intensity": 0.9, "castShadow": True},
+               {"type": "point", "color": "#60A5FA", "intensity": 0.7, "x": 150, "y": 60, "z": 0, "range": 300}]),
+})
+INVALID.update({
+    "mesh-unknown-shape": (comp([mesh("m", {"type": "torus", "radius": 5})]), "parse", "$.layers[0].shape.type"),
+    "mesh-missing-shape": (comp([layer({"id": "m", "type": "mesh"}, {})]), "invalid", "$.layers[0]"),
+    "mesh-segments-too-many": (comp([mesh("m", {"type": "sphere", "radius": 5, "segments": 1000})]), "invalid", "$.layers[0].shape.segments"),
+    "mesh-zero-size": (comp([mesh("m", {"type": "box", "width": 0, "height": 5, "depth": 5})]), "invalid", "$.layers[0].shape.width"),
+    "mesh-color-field": (comp([mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5}, color="#FF0000")]), "invalid", "$.layers[0].color"),
+    "mesh-roughness-out-of-range": (comp([mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5}, material={"roughness": 2})]),
+                                    "invalid", "$.layers[0].material.roughness"),
+    "light-unknown-type": (comp([mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5})], lights=[{"type": "spot"}]), "parse", "$.lights[0].type"),
+    "light-intensity-negative": (comp([mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5})], lights=[{"type": "ambient", "intensity": -1}]),
+                                 "invalid", "$.lights[0].intensity"),
+})
+SEMANTIC.update({
+    "lights-without-mesh": (comp([rect("r")], lights=[{"type": "ambient"}]), "invalid", "$.lights"),
+    "mesh-not-3d": (comp([mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5}, threeD=False)]), "invalid", "$.layers[0].threeD"),
+    "mesh-inside-2d-group": (comp([{"id": "g", "type": "group", "children": [mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5})]}]),
+                             "invalid", "$.layers[0].children[0].type"),
+    "mesh-face-colors-not-box": (comp([mesh("m", {"type": "sphere", "radius": 5}, material={"faceColors": ["#FFFFFF"] * 6})]),
+                                 "invalid", "$.layers[0].material.faceColors"),
+    "light-direction-zero": (comp([mesh("m", {"type": "box", "width": 5, "height": 5, "depth": 5})],
+                                  lights=[{"type": "directional", "direction": [0, 0, 0]}]), "invalid", "$.lights[0].direction"),
+    "extrude-needs-one-source": (comp([mesh("m", {"type": "extrude", "depth": 5})]), "invalid", "$.layers[0].shape"),
+    "extrude-unknown-font": (comp([mesh("m", {"type": "extrude", "text": "A", "fontFamily": "Nope", "fontSize": 20, "depth": 5})]),
+                             "invalid", "$.layers[0].shape.fontFamily"),
+})
+
+# Loudness normalization of the audio mix.
+LOUD_AUDIO = [{"asset": "tone"}]
+INVALID.update({
+    "loudness-target-too-high": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"target": 0}), "invalid", "$.loudness.target"),
+    "loudness-true-peak-positive": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"target": -14, "truePeak": 1}), "invalid", "$.loudness.truePeak"),
+    "loudness-missing-target": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"truePeak": -1}), "parse", "$.loudness"),
+    "loudness-unknown-field": (comp([], assets=AUDIO_ASSETS, audio=LOUD_AUDIO, loudness={"target": -14, "range": 7}), "parse", "$.loudness.range"),
+})
+SEMANTIC.update({
+    "loudness-without-audio": (comp([], loudness={"target": -14}), "invalid", "$.loudness"),
+})
+
 
 def K(t, v, e=None):
     k = {"time": t, "value": v}

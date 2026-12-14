@@ -1,0 +1,203 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  }
+ },
+ "layers": [
+  {
+   "id": "floor",
+   "type": "mesh",
+   "shape": {
+    "type": "plane",
+    "width": 600,
+    "height": 600
+   },
+   "x": 80,
+   "y": 96,
+   "z": 40,
+   "rotationX": 90,
+   "material": {
+    "color": "#475569",
+    "roughness": 0.9
+   }
+  },
+  {
+   "id": "box",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 34,
+    "height": 34,
+    "depth": 34
+   },
+   "x": 40,
+   "y": 79,
+   "z": 40,
+   "material": {
+    "faceColors": [
+     "#F97316",
+     "#FACC15",
+     "#38BDF8",
+     "#A855F7",
+     "#4ADE80",
+     "#F43F5E"
+    ]
+   },
+   "animations": [
+    {
+     "property": "rotationY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ball",
+   "type": "mesh",
+   "shape": {
+    "type": "sphere",
+    "radius": 18,
+    "segments": 32
+   },
+   "x": 82,
+   "y": 78,
+   "z": 50,
+   "material": {
+    "color": "#E11D48",
+    "roughness": 0.2
+   }
+  },
+  {
+   "id": "can",
+   "type": "mesh",
+   "shape": {
+    "type": "cylinder",
+    "radius": 12,
+    "height": 36,
+    "segments": 24
+   },
+   "x": 122,
+   "y": 78,
+   "z": 30,
+   "material": {
+    "color": "#10B981",
+    "emissive": "#022C22"
+   }
+  },
+  {
+   "id": "logo",
+   "type": "mesh",
+   "shape": {
+    "type": "extrude",
+    "text": "3D",
+    "fontFamily": "Inter",
+    "fontSize": 30,
+    "depth": 8
+   },
+   "x": 80,
+   "y": 28,
+   "z": 60,
+   "material": {
+    "color": "#F8FAFC"
+   },
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 0,
+     "dy": 2,
+     "sigma": 2,
+     "color": "#00000099"
+    }
+   ],
+   "animations": [
+    {
+     "property": "rotationY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": -25
+      },
+      {
+       "time": 1,
+       "value": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hud",
+   "type": "rect",
+   "width": 30,
+   "height": 5,
+   "color": "#F8FAFC",
+   "x": 6,
+   "y": 6
+  }
+ ],
+ "camera": {
+  "y": 20,
+  "targetX": 80,
+  "targetY": 70,
+  "targetZ": 40,
+  "fov": 50,
+  "animations": [
+   {
+    "property": "x",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": 50,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 1,
+      "value": 110
+     }
+    ]
+   }
+  ]
+ },
+ "lights": [
+  {
+   "type": "ambient",
+   "intensity": 0.3
+  },
+  {
+   "type": "directional",
+   "direction": [
+    0.4,
+    1,
+    0.5
+   ],
+   "intensity": 0.9,
+   "castShadow": true
+  },
+  {
+   "type": "point",
+   "color": "#60A5FA",
+   "intensity": 0.7,
+   "x": 150,
+   "y": 60,
+   "z": 0,
+   "range": 300
+  }
+ ]
+}

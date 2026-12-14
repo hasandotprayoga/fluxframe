@@ -1,8 +1,68 @@
 # FluxFrame progress
 
+## 3D.2 — Solid meshes and lights (owner approval 2026-12-14) — status: DONE on macOS (Linux goldens: CI pending)
+ADR 0023.
+- **Implemented:**
+  - `mesh` layers: box, sphere, cylinder, plane, and `extrude` of path data or text. Triangulation uses lyon_tessellation; it is the new dependency.
+  - `material`: color, roughness, emissive, faceColors.
+  - Root `lights`: ambient, directional with shadow maps, point.
+  - CPU rasterizer with a depth buffer and 2×2 supersampling, plus Lambert and Blinn-Phong lighting.
+  - Meshes are sorted together with 3D planes.
+- **Tests:**
+  - `three_d.rs` has 7 new tests:
+    - the sphere silhouette area is within 3 % of the analytic projection;
+    - the nearer mesh wins whatever the list order;
+    - a box face lit head-on equals its color (±2), and ambient-only matches the linear-light formula;
+    - a box casts a shadow on a floor plane, and the far floor is unchanged;
+    - effects, motion blur and the cache give identical frames;
+    - extruded text renders, and an evenodd ring keeps its hole;
+    - meshes behind the camera are skipped.
+  - `solid.rs` unit tests: signed volume of box, sphere and cylinder is exact or within 1 %, including an extruded ring with a hole; curve flattening stays within 0.05 px of a circle.
+- **Fixtures:** valid/three-d-solids (+3 macOS goldens, checked visually), invalid/mesh-* (6) and light-* (2), semantic/ (7). The total is now 286.
+- **Speed:** a 1920×1080 test scene (5 meshes, shadows, point light, moving camera) rendered 120 frames in 8.06 s end to end (14.9 fps) on this Mac. This is one measurement, not a benchmark.
+- **Change to 3D.1:** the uniform `scale` now also scales depth (z) in 3D transforms, so a scaled `preserve3d` group of planes keeps its proportions. Existing goldens are unchanged.
+- **Sample film:** `examples/cinematic_3d.py` generates `examples/cinematic_3d.json` and a synthesized score. Rendering it gives `out/cinematic-3d.mp4`: 14 s, 1920×1080, 30 fps.
+  - It shows 3D.1 cards and text, an extruded title, pillars, orbiting spheres, three lights with shadows, and an orbit/crane/push-in camera.
+  - Render time: 420 frames in 41.05 s (10.2 fps end to end).
+  - Audio: loudness −16.0 LUFS integrated by ebur128, true peak −2.1 dBFS.
+  - Making it led to one fix: `plane` meshes no longer cast shadows.
+- **Known limits:** interpenetrating solids are not resolved across meshes (each mesh has its own depth buffer); no textures, bevels, glTF, or lit 3D.1 planes.
+
+## 3D.1 — 3D layers and camera (owner approval 2026-12-14: 3D before the studio) — status: DONE on macOS (Linux goldens: CI pending)
+ADR 0022; contract amended in MOTION_GRAPHICS.md.
+- **Implemented:**
+  - `threeD` layers (`z`, `rotationX`, `rotationY`, `rotation`, `scale`, `anchor`) and the root `camera` (`x/y/z`, `targetX/Y/Z`, `fov`, `roll`, all animatable).
+  - `preserve3d` groups, `backfaceVisible`.
+  - Plane-side painter ordering, a near-plane clip, and motion blur that follows the camera.
+- **Tests:** `crates/renderer/tests/three_d.rs` (7) and `three.rs` unit tests (5):
+  - a 3D layer with no z or rotations is pixel-identical to its 2D version;
+  - doubling the distance halves the size (±1 px); the camera dolly doubles it;
+  - back faces hide; `preserve3d` faces are sorted (front face wins, a 180° turn swaps them);
+  - a floor reaching behind the camera is clipped, not dropped;
+  - 2D layers keep their place between 3D layers;
+  - cache on/off are identical under camera animation with blur and motion blur;
+  - camera motion alone is motion-blurred. Mutation-checked: hashing without the projected matrix fails this test.
+- **Fixtures:** valid/three-d (+3 macOS goldens, checked visually); invalid/camera-* (3), layer-track-fov, three-d-not-boolean, preserve3d-on-rect; semantic/ (8). The total is now 270.
+- **SDK:** `threeD`, `z`, `rotationX`, `backfaceVisible`, `preserve3d`, `Camera`, `cameraTrack()`; the SDK test passes in Rust.
+- **Known limits:** crossing planes are not split; no lighting, shadows or depth of field; no solids (3D.2).
+
+## Production follow-ups (owner request 2026-12-14: "kerjakan 1") — status: DONE on macOS (Linux: CI pending)
+ADR 0021.
+- **Alpha video:** `render --codec h264|prores4444|vp9`, or by output extension (.mp4/.mov/.webm). Transparent backgrounds render to ProRes 4444 (`yuva444p10le` in MOV, PCM 24-bit audio) or VP9 (`yuva420p` in WebM, Opus audio). H.264 still rejects them (exit 2). A mismatched `--codec`/extension is exit 2. ffprobe verification checks codec, alpha (pix_fmt or `alpha_mode`), frame count, duration, tags and the audio codec.
+  - Evidence: CLI test `alpha_video_codecs_keep_transparency`. A half-opaque red rect decodes with alpha 128 ± 6 and the background with alpha < 4, for both codecs. An opaque scene in WebM has no alpha plane.
+  - Manual check on the `transparent` fixture: alpha PSNR against the PNG frame is 56.7 dB (MOV) and 55.8 dB (WebM).
+- **Loudness:** root `"loudness": {"target", "truePeak"}`. It is a two-pass loudnorm analysis followed by one linear master gain (no compressor).
+  - Evidence: CLI test `loudness_normalizes_the_mix`. A quiet tone at −29 LUFS reached −20 LUFS (±0.5). With a −9 dBTP ceiling, the true peak measured ≤ −8.95 on PCM, and the warning was printed. `loudness` without audio is exit 2.
+  - AAC overshot the ceiling by 0.87 dB on a gated sine; this is documented, not hidden.
+  - Fixtures: invalid/loudness-* (4) and semantic/loudness-without-audio. The total is now 255.
+- **Preview** reloads when any asset file of the composition changes (CLI test `preview_reloads_when_an_asset_changes`).
+- **rotationY fix (owner feedback):** a `top-left` door narrowed only at the bottom, because the projection was centered on the anchor. The viewer now looks at the layer's vertical center (test `rotation_y_converges_both_edges_for_a_top_left_hinge`). The `rotation-y` macOS goldens were updated after a visual check (door now converges at both edges; the center-anchored card is unchanged). The Linux goldens for `rotation-y` need new CI candidates.
+- **Bug found by the tests and fixed before commit:** the encoder rejected a negative master gain (attenuating a loud mix).
+- **Commands:** `cargo test -p fluxframe-encoder --lib` (14 pass); `cargo test -p fluxframe-cli --test cli` (24 pass); SDK 10/10.
+
 ## P2 — motion features (owner approved 2026-12-14: "oke kerjakan p2"; GPU/M5 excluded)
 Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur · P2.4 video layers · P2.5 path following + seeded particles.
-**All five sub-gates PASSED (2026-12-14).** Not committed yet (commits need the owner's OK). Remaining owner decisions: commit/push, `blurQuality` fast option, Linux goldens, license.
+**All five sub-gates PASSED (2026-12-14).** Merged to main. Remaining owner decision: license.
 
 ### Group C — production needs (owner approval 2026-12-14) — status: DONE (macOS verified; Linux CI run 49269359383: only the 27 new goldens were missing)
 ADR 0020.

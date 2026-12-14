@@ -459,6 +459,18 @@ fn utf8_to_utf16_offsets(text: &str) -> Vec<usize> {
 }
 
 impl ShapedText {
+    /// All glyph outlines in layout coordinates (nonzero fill). Color
+    /// glyphs have no outline and are left out.
+    pub(crate) fn outline(&self) -> Path {
+        let mut b = skia_safe::PathBuilder::new();
+        for run in &self.runs {
+            for p in run.paths.iter().flatten() {
+                b.add_path(p, None);
+            }
+        }
+        b.detach()
+    }
+
     /// Draw all glyphs; `paints[span]` is the paint of each span (`None` =
     /// invisible).
     pub(crate) fn draw(&self, canvas: &Canvas, paints: &[Option<Paint>]) {

@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "m",
+   "type": "mesh",
+   "shape": {
+    "type": "sphere",
+    "radius": 5
+   },
+   "material": {
+    "faceColors": [
+     "#FFFFFF",
+     "#FFFFFF",
+     "#FFFFFF",
+     "#FFFFFF",
+     "#FFFFFF",
+     "#FFFFFF"
+    ]
+   }
+  }
+ ]
+}

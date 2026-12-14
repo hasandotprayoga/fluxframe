@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "m",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 0,
+    "height": 5,
+    "depth": 5
+   }
+  }
+ ]
+}

@@ -14,13 +14,18 @@ use crate::{
     },
     error::{Issue, LoadError},
     limits::{FrameSize, Limits},
+    mesh::{
+        light_color, ExtrudeSource, Light, Material, MeshShape, DEFAULT_SEGMENTS, MAX_LIGHTS,
+        MAX_LIGHT_INTENSITY, MESH_SEGMENTS,
+    },
     motion::MotionPath,
     particles::{ParticleShape, ParticleSystem, Range, MAX_PARTICLES, MAX_PARTICLE_COLORS},
     path_data::{parse_path_data, PathCmd},
     schema::{
         self, AlignDef, AnchorDef, AssetType, BlendDef, CapDef, DirectionDef, EasingDef,
         EasingObject, EffectDef, FillDef, FillRuleDef, FitDef, FontStyleDef, JoinDef, KeyValueDef,
-        LayerDef, LayerType, PropertyDef, StopDef, StrokeDef, TrackDef, MAX_RUNS,
+        LayerDef, LayerType, LightDef, MaterialDef, MeshShapeDef, PropertyDef, StopDef, StrokeDef,
+        TrackDef, MAX_RUNS,
     },
     svg::{parse_svg, SvgDoc, SvgLimits},
     text::{
@@ -161,6 +166,11 @@ pub enum NodeKind {
         direction: TextDirection,
         cluster: Option<ClusterAnimation>,
     },
+    /// Solid 3D object (3D.2), always a 3D layer, lit by the scene lights.
+    Mesh {
+        shape: MeshShape,
+        material: Material,
+    },
     /// Children are drawn back-to-front in the group's local coordinates.
     /// Group opacity composites the children as one isolated layer.
     Group {
@@ -192,8 +202,21 @@ pub struct Node {
     /// Degrees about the vertical axis through the anchor; positive turns
     /// the right side away from the viewer.
     pub rotation_y: Prop,
-    /// Viewer distance in pixels for `rotation_y` (2D projection).
+    /// Viewer distance in pixels for `rotation_y` (2D projection; unused
+    /// by 3D layers, which are seen through the camera).
     pub perspective: f64,
+    /// 3D layer (`threeD`, or a child of a `preserve3d` group): drawn
+    /// through the scene camera, depth-sorted with its 3D siblings.
+    pub three_d: bool,
+    /// 3D depth (positive is away from the viewer), 3D layers only.
+    pub z: Prop,
+    /// Degrees about the horizontal axis through the anchor (positive tilts
+    /// the top away), 3D layers only.
+    pub rotation_x: Prop,
+    /// 3D group whose children share its parent's 3D space.
+    pub preserve_3d: bool,
+    /// Draw the back side of a 3D layer (mirrored).
+    pub backface_visible: bool,
     pub opacity: Prop,
     /// Applied in list order to the isolated node (see `composite`).
     pub effects: Vec<Effect>,
@@ -248,10 +271,15 @@ pub struct NodeState {
     /// about its anchor.
     pub scale_x: f64,
     pub scale_y: f64,
+    /// Depth scale of meshes: the uniform `scale` only.
+    pub scale_z: f64,
     pub rotation: f64,
     /// Degrees about the vertical axis (see `Node::rotation_y`).
     pub rotation_y: f64,
     pub perspective: f64,
+    pub three_d: bool,
+    pub z: f64,
+    pub rotation_x: f64,
     pub opacity: f64,
 }
 
@@ -262,7 +290,74 @@ impl NodeState {
         self.opacity <= 0.0
             || self.scale_x == 0.0
             || self.scale_y == 0.0
-            || self.rotation_y.to_radians().cos().abs() < 1e-9
+            // Edge-on 2D projection (3D layers depend on the camera).
+            || (!self.three_d && self.rotation_y.to_radians().cos().abs() < 1e-9)
+    }
+}
+
+/// Default vertical field of view of the camera (degrees).
+pub const DEFAULT_FOV: f64 = 40.0;
+/// Accepted field of view range (degrees).
+pub const FOV_RANGE: (f64, f64) = (1.0, 170.0);
+
+/// The scene camera for 3D layers: a position looking at a target point.
+/// World axes: x right, y down, z away from the viewer (pixels).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Camera {
+    pub x: Prop,
+    pub y: Prop,
+    /// `None` = the distance at which the z = 0 plane appears at 1:1.
+    pub z: Option<Prop>,
+    pub target_x: Prop,
+    pub target_y: Prop,
+    pub target_z: Prop,
+    pub fov: Prop,
+    pub roll: Prop,
+}
+
+/// Camera values at one time.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraState {
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    /// Vertical field of view, degrees.
+    pub fov: f64,
+    pub roll: f64,
+    /// Focal length in pixels: `height / 2 / tan(fov / 2)`.
+    pub zoom: f64,
+}
+
+impl Camera {
+    /// The default camera of a `width`x`height` scene: centered, looking
+    /// along +z at the z = 0 plane, which it shows at 1:1.
+    pub fn default_for(width: f64, height: f64) -> Self {
+        Camera {
+            x: Prop::Static(width / 2.0),
+            y: Prop::Static(height / 2.0),
+            z: None,
+            target_x: Prop::Static(width / 2.0),
+            target_y: Prop::Static(height / 2.0),
+            target_z: Prop::Static(0.0),
+            fov: Prop::Static(DEFAULT_FOV),
+            roll: Prop::Static(0.0),
+        }
+    }
+
+    pub fn state_at(&self, t: f64, height: f64) -> CameraState {
+        let fov = self.fov.sample(t).clamp(FOV_RANGE.0, FOV_RANGE.1);
+        let zoom = height / 2.0 / (fov.to_radians() / 2.0).tan();
+        let z = self.z.as_ref().map_or(-zoom, |z| z.sample(t));
+        CameraState {
+            position: [self.x.sample(t), self.y.sample(t), z],
+            target: [
+                self.target_x.sample(t),
+                self.target_y.sample(t),
+                self.target_z.sample(t),
+            ],
+            fov,
+            roll: self.roll.sample(t),
+            zoom,
+        }
     }
 }
 
@@ -310,9 +405,13 @@ impl Node {
             y,
             scale_x: s * self.scale_x.sample_signed(t),
             scale_y: s * self.scale_y.sample_signed(t),
+            scale_z: s,
             rotation,
             rotation_y: self.rotation_y.sample(t),
             perspective: self.perspective,
+            three_d: self.three_d,
+            z: self.z.sample(t),
+            rotation_x: self.rotation_x.sample(t),
             opacity: self.opacity.sample(t).clamp(0.0, 1.0),
         }
     }
@@ -387,6 +486,24 @@ pub const MAX_LETTER_SPACING: f64 = 1000.0;
 /// Gain range for audio tracks (dB).
 pub const AUDIO_GAIN_DB: (f64, f64) = (-60.0, 24.0);
 
+/// Accepted integrated loudness targets (LUFS).
+pub const LOUDNESS_TARGET: (f64, f64) = (-70.0, -5.0);
+/// Accepted true-peak ceilings (dBTP).
+pub const LOUDNESS_TRUE_PEAK: (f64, f64) = (-9.0, 0.0);
+/// Default true-peak ceiling (dBTP).
+pub const DEFAULT_TRUE_PEAK: f64 = -1.0;
+
+/// Loudness normalization of the audio mix: the encoder measures the mix
+/// (EBU R128 integrated loudness and true peak) and applies one linear gain
+/// that reaches `target` without pushing the true peak above `true_peak`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Loudness {
+    /// Integrated loudness target, LUFS.
+    pub target: f64,
+    /// True-peak ceiling, dBTP.
+    pub true_peak: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FontAsset {
     pub id: String,
@@ -401,13 +518,15 @@ pub struct CompiledScene {
     pub fps: u32,
     pub duration: f64,
     pub frame_count: u32,
-    /// Always opaque.
+    /// Opaque, or fully transparent (alpha 0) for `"transparent"`.
     pub background: Rgba8,
     pub images: Vec<ImageAsset>,
     pub fonts: Vec<FontAsset>,
     pub svgs: Vec<SvgAsset>,
     /// Audio tracks in declaration order (empty = silent output).
     pub audio: Vec<AudioClip>,
+    /// Normalize the audio mix to a loudness target (`None` = mix as is).
+    pub loudness: Option<Loudness>,
     /// Video assets referenced by video layers (by index).
     pub videos: Vec<VideoAsset>,
     /// Top-level layers, back-to-front.
@@ -416,6 +535,10 @@ pub struct CompiledScene {
     pub node_count: usize,
     /// How blur and shadow effects are computed (`blurQuality`).
     pub blur_quality: BlurQuality,
+    /// Camera of the 3D layers (the default camera if none is authored).
+    pub camera: Camera,
+    /// Lights of mesh layers (`default_lights()` if none are authored).
+    pub lights: Vec<Light>,
 }
 
 impl CompiledScene {
@@ -510,6 +633,10 @@ struct Compiler<'a> {
     ids: HashSet<String>,
     next_index: usize,
     total_keyframes: usize,
+    /// 3D layers compiled so far.
+    three_d_layers: usize,
+    /// Mesh layers compiled so far.
+    mesh_layers: usize,
     /// Symbol definitions (`$.symbols`); cyclic ones are moved to
     /// `cyclic_symbols` (reported once, never expanded).
     symbols: BTreeMap<String, LayerDef>,
@@ -531,6 +658,8 @@ struct Ctx<'m> {
     video_index: &'m BTreeMap<String, usize>,
     /// Prepended to layer ids inside symbol instances (`"<use id>/"`).
     id_prefix: &'m str,
+    /// Inside a `preserve3d` group: every layer is a 3D layer.
+    in_3d_space: bool,
 }
 
 impl<'a> Compiler<'a> {
@@ -541,6 +670,8 @@ impl<'a> Compiler<'a> {
             ids: HashSet::new(),
             next_index: 0,
             total_keyframes: 0,
+            three_d_layers: 0,
+            mesh_layers: 0,
             symbols: BTreeMap::new(),
             cyclic_symbols: BTreeSet::new(),
         }
@@ -770,6 +901,9 @@ impl<'a> Compiler<'a> {
             audio_index,
         } = self.compile_assets(&c.assets, root);
         let audio = self.compile_audio(&c.audio, &audio_index, c.duration);
+        let loudness = c
+            .loudness
+            .and_then(|l| self.compile_loudness(l, c.audio.is_empty()));
 
         let frames_n = frames.unwrap_or(0);
         let ctx = Ctx {
@@ -783,9 +917,30 @@ impl<'a> Compiler<'a> {
             svg_index: &svg_index,
             video_index: &video_index,
             id_prefix: "",
+            in_3d_space: false,
         };
         self.take_symbols(c.symbols);
         let nodes = self.compile_layers(&c.layers, "$.layers", ctx);
+        let camera =
+            self.compile_camera(c.camera.as_ref(), f64::from(c.width), f64::from(c.height));
+        if c.camera.is_some() && self.three_d_layers == 0 {
+            self.invalid(
+                "$.camera",
+                "the camera only affects `threeD` layers, and there are none",
+            );
+        }
+        let lights = match &c.lights {
+            Some(defs) => {
+                if self.mesh_layers == 0 {
+                    self.invalid(
+                        "$.lights",
+                        "lights only affect `mesh` layers, and there are none",
+                    );
+                }
+                self.compile_lights(defs)
+            }
+            None => crate::mesh::default_lights(),
+        };
         if self.next_index > self.limits.max_nodes {
             self.invalid(
                 "$.layers",
@@ -816,6 +971,7 @@ impl<'a> Compiler<'a> {
                 fonts,
                 svgs,
                 audio,
+                loudness,
                 videos,
                 nodes,
                 node_count: self.next_index,
@@ -823,6 +979,8 @@ impl<'a> Compiler<'a> {
                     schema::BlurQualityDef::Exact => BlurQuality::Exact,
                     schema::BlurQualityDef::Fast => BlurQuality::Fast,
                 },
+                camera,
+                lights,
             }),
             _ => Err(LoadError::Invalid(self.issues)),
         }
@@ -973,6 +1131,367 @@ impl<'a> Compiler<'a> {
             svg_index,
             audio_index,
         }
+    }
+
+    fn compile_lights(&mut self, defs: &[LightDef]) -> Vec<Light> {
+        if defs.len() > MAX_LIGHTS {
+            self.invalid("$.lights", format!("at most {MAX_LIGHTS} lights"));
+        }
+        let mut out = Vec::new();
+        for (i, d) in defs.iter().enumerate() {
+            let base = format!("$.lights[{i}]");
+            let color = |c: &mut Self, col: &Option<String>, int: Option<f64>| {
+                let rgb = match col {
+                    Some(s) => {
+                        let v = c.parse_color_at(&format!("{base}.color"), s);
+                        if v.a != 255 {
+                            c.invalid(format!("{base}.color"), "light colors must be opaque");
+                        }
+                        v
+                    }
+                    None => Rgba8::rgb(255, 255, 255),
+                };
+                let intensity = int.unwrap_or(1.0);
+                c.check_num(
+                    &format!("{base}.intensity"),
+                    intensity,
+                    0.0,
+                    MAX_LIGHT_INTENSITY,
+                    false,
+                );
+                light_color(rgb, intensity)
+            };
+            out.push(match d {
+                LightDef::Ambient {
+                    color: c,
+                    intensity,
+                } => Light::Ambient {
+                    color: color(self, c, *intensity),
+                },
+                LightDef::Directional {
+                    color: c,
+                    intensity,
+                    direction,
+                    cast_shadow,
+                } => {
+                    let col = color(self, c, *intensity);
+                    let ok = direction.iter().enumerate().all(|(k, v)| {
+                        self.check_num(
+                            &format!("{base}.direction[{k}]"),
+                            *v,
+                            -MAX_COORD,
+                            MAX_COORD,
+                            false,
+                        )
+                    });
+                    let n = direction.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    if ok && (n.is_nan() || n <= 1e-9) {
+                        self.invalid(format!("{base}.direction"), "direction must not be zero");
+                    }
+                    let n = if n > 1e-9 { n } else { 1.0 };
+                    Light::Directional {
+                        color: col,
+                        direction: direction.map(|v| v / n),
+                        cast_shadow: cast_shadow.unwrap_or(false),
+                    }
+                }
+                LightDef::Point {
+                    color: c,
+                    intensity,
+                    x,
+                    y,
+                    z,
+                    range,
+                } => {
+                    let col = color(self, c, *intensity);
+                    for (k, v) in [("x", x), ("y", y), ("z", z)] {
+                        self.check_num(&format!("{base}.{k}"), *v, -MAX_COORD, MAX_COORD, false);
+                    }
+                    if let Some(r) = range {
+                        self.check_num(&format!("{base}.range"), *r, 0.0, MAX_COORD, true);
+                    }
+                    Light::Point {
+                        color: col,
+                        position: [*x, *y, *z],
+                        range: *range,
+                    }
+                }
+            });
+        }
+        out
+    }
+
+    fn mesh_shape(
+        &mut self,
+        def: &MeshShapeDef,
+        path: &str,
+        font_index: &BTreeMap<String, usize>,
+    ) -> MeshShape {
+        let size = |c: &mut Self, name: &str, v: f64| {
+            c.check_num(&format!("{path}.{name}"), v, 0.0, MAX_COORD, true);
+            v
+        };
+        let segments = |c: &mut Self, v: Option<u32>| {
+            let s = v.unwrap_or(DEFAULT_SEGMENTS);
+            if !(MESH_SEGMENTS.0..=MESH_SEGMENTS.1).contains(&s) {
+                c.invalid(
+                    format!("{path}.segments"),
+                    format!("must be {} to {}", MESH_SEGMENTS.0, MESH_SEGMENTS.1),
+                );
+            }
+            s.clamp(MESH_SEGMENTS.0, MESH_SEGMENTS.1)
+        };
+        match def {
+            MeshShapeDef::Box {
+                width,
+                height,
+                depth,
+            } => MeshShape::Box {
+                width: size(self, "width", *width),
+                height: size(self, "height", *height),
+                depth: size(self, "depth", *depth),
+            },
+            MeshShapeDef::Sphere {
+                radius,
+                segments: n,
+            } => MeshShape::Sphere {
+                radius: size(self, "radius", *radius),
+                segments: segments(self, *n),
+            },
+            MeshShapeDef::Cylinder {
+                radius,
+                height,
+                segments: n,
+            } => MeshShape::Cylinder {
+                radius: size(self, "radius", *radius),
+                height: size(self, "height", *height),
+                segments: segments(self, *n),
+            },
+            MeshShapeDef::Plane { width, height } => MeshShape::Plane {
+                width: size(self, "width", *width),
+                height: size(self, "height", *height),
+            },
+            MeshShapeDef::Extrude {
+                d,
+                fill_rule,
+                text,
+                font_family,
+                font_size,
+                letter_spacing,
+                depth,
+            } => {
+                let depth = size(self, "depth", *depth);
+                let text_fields =
+                    font_family.is_some() || font_size.is_some() || letter_spacing.is_some();
+                let source = match (d, text) {
+                    (Some(d), None) => {
+                        if text_fields {
+                            self.invalid(
+                                path.to_string(),
+                                "`fontFamily`, `fontSize` and `letterSpacing` are for `text` extrusion",
+                            );
+                        }
+                        ExtrudeSource::Path(self.local_path(path, d, *fill_rule))
+                    }
+                    (None, Some(t)) => {
+                        if fill_rule.is_some() {
+                            self.invalid(
+                                format!("{path}.fillRule"),
+                                "`fillRule` is for `d` extrusion",
+                            );
+                        }
+                        if t.is_empty() || t.chars().any(char::is_control) {
+                            self.invalid(
+                                format!("{path}.text"),
+                                "must be one non-empty line without control characters",
+                            );
+                        }
+                        let font = match font_family {
+                            Some(f) => match font_index.get(f) {
+                                Some(&i) => i,
+                                None => {
+                                    self.invalid(
+                                        format!("{path}.fontFamily"),
+                                        format!("unknown font family {f:?} (declare a font asset)"),
+                                    );
+                                    0
+                                }
+                            },
+                            None => {
+                                self.invalid(
+                                    path.to_string(),
+                                    "text extrusion requires `fontFamily`",
+                                );
+                                0
+                            }
+                        };
+                        let size_px = match font_size {
+                            Some(v) => size(self, "fontSize", *v),
+                            None => {
+                                self.invalid(
+                                    path.to_string(),
+                                    "text extrusion requires `fontSize`",
+                                );
+                                1.0
+                            }
+                        };
+                        let ls = letter_spacing.unwrap_or(0.0);
+                        self.check_num(
+                            &format!("{path}.letterSpacing"),
+                            ls,
+                            -MAX_LETTER_SPACING,
+                            MAX_LETTER_SPACING,
+                            false,
+                        );
+                        ExtrudeSource::Text {
+                            text: t.clone(),
+                            font,
+                            size: size_px,
+                            letter_spacing: ls,
+                        }
+                    }
+                    _ => {
+                        self.invalid(
+                            path.to_string(),
+                            "extrude needs exactly one of `d` or `text`",
+                        );
+                        ExtrudeSource::Path(LocalPath {
+                            commands: Vec::new(),
+                            fill_rule: FillRule::NonZero,
+                        })
+                    }
+                };
+                MeshShape::Extrude { source, depth }
+            }
+        }
+    }
+
+    fn material(&mut self, def: Option<&MaterialDef>, path: &str, is_box: bool) -> Material {
+        let mut m = Material::default();
+        let Some(d) = def else {
+            return m;
+        };
+        if let Some(c) = &d.color {
+            m.color = self.parse_color_at(&format!("{path}.color"), c);
+        }
+        if let Some(r) = d.roughness {
+            self.check_num(&format!("{path}.roughness"), r, 0.0, 1.0, false);
+            m.roughness = r.clamp(0.0, 1.0);
+        }
+        if let Some(c) = &d.emissive {
+            m.emissive = self.parse_color_at(&format!("{path}.emissive"), c);
+        }
+        if let Some(fc) = &d.face_colors {
+            if !is_box {
+                self.invalid(
+                    format!("{path}.faceColors"),
+                    "`faceColors` is for box shapes only",
+                );
+            } else if fc.len() != 6 {
+                self.invalid(
+                    format!("{path}.faceColors"),
+                    "needs 6 colors: front, back, left, right, top, bottom",
+                );
+            } else {
+                let mut out = [m.color; 6];
+                for (i, c) in fc.iter().enumerate() {
+                    out[i] = self.parse_color_at(&format!("{path}.faceColors[{i}]"), c);
+                }
+                m.face_colors = Some(out);
+            }
+        }
+        m
+    }
+
+    fn compile_camera(
+        &mut self,
+        def: Option<&schema::CameraDef>,
+        width: f64,
+        height: f64,
+    ) -> Camera {
+        let mut cam = Camera::default_for(width, height);
+        let Some(d) = def else {
+            return cam;
+        };
+        let base = "$.camera";
+        let (mut tracks, _) = self.compile_tracks(&d.animations, base, &|p| {
+            if p.is_camera() {
+                Ok(())
+            } else {
+                Err(
+                    "is not a camera property (x, y, z, targetX, targetY, targetZ, fov, roll)"
+                        .to_string(),
+                )
+            }
+        });
+        let mut prop = |c: &mut Self, p: PropertyDef, stat: Option<f64>| -> Option<Prop> {
+            let field = p.name();
+            match (stat, tracks.remove(&p)) {
+                (Some(_), Some(_)) => {
+                    c.invalid(
+                        format!("{base}.{field}"),
+                        format!("`{field}` has both a static value and an animation track"),
+                    );
+                    None
+                }
+                (None, Some(t)) => Some(Prop::Animated(t)),
+                (Some(v), None) => c
+                    .check_property_value(p, &format!("{base}.{field}"), v)
+                    .then_some(Prop::Static(v)),
+                (None, None) => None,
+            }
+        };
+        let fields = [
+            (PropertyDef::X, d.x),
+            (PropertyDef::Y, d.y),
+            (PropertyDef::Z, d.z),
+            (PropertyDef::TargetX, d.target_x),
+            (PropertyDef::TargetY, d.target_y),
+            (PropertyDef::TargetZ, d.target_z),
+            (PropertyDef::Fov, d.fov),
+            (PropertyDef::Roll, d.roll),
+        ];
+        for (p, v) in fields {
+            let Some(value) = prop(self, p, v) else {
+                continue;
+            };
+            match p {
+                PropertyDef::X => cam.x = value,
+                PropertyDef::Y => cam.y = value,
+                PropertyDef::Z => cam.z = Some(value),
+                PropertyDef::TargetX => cam.target_x = value,
+                PropertyDef::TargetY => cam.target_y = value,
+                PropertyDef::TargetZ => cam.target_z = value,
+                PropertyDef::Fov => cam.fov = value,
+                _ => cam.roll = value,
+            }
+        }
+        cam
+    }
+
+    fn compile_loudness(&mut self, l: schema::LoudnessDef, no_audio: bool) -> Option<Loudness> {
+        let true_peak = l.true_peak.unwrap_or(DEFAULT_TRUE_PEAK);
+        let mut ok = true;
+        for (field, v, (lo, hi)) in [
+            ("target", l.target, LOUDNESS_TARGET),
+            ("truePeak", true_peak, LOUDNESS_TRUE_PEAK),
+        ] {
+            if !(v.is_finite() && (lo..=hi).contains(&v)) {
+                self.invalid(
+                    format!("$.loudness.{field}"),
+                    format!("{field} must be in {lo}..={hi}"),
+                );
+                ok = false;
+            }
+        }
+        if no_audio {
+            self.invalid("$.loudness", "loudness requires at least one audio track");
+            ok = false;
+        }
+        ok.then_some(Loudness {
+            target: l.target,
+            true_peak,
+        })
     }
 
     fn compile_audio(
@@ -1152,7 +1671,9 @@ impl<'a> Compiler<'a> {
         // Type-specific field presence.
         use LayerType as T;
         // (field, present, allowed on, required on)
-        let fields: [(&str, bool, &[LayerType], &[LayerType]); 31] = [
+        let fields: [(&str, bool, &[LayerType], &[LayerType]); 33] = [
+            ("shape", l.shape.is_some(), &[T::Mesh], &[T::Mesh]),
+            ("material", l.material.is_some(), &[T::Mesh], &[]),
             (
                 "width",
                 l.width.is_some(),
@@ -1284,6 +1805,88 @@ impl<'a> Compiler<'a> {
             }
         }
 
+        // 3D placement: `threeD` layers live at the top level or inside a
+        // `preserve3d` group, whose children are all 3D.
+        // Meshes are always 3D.
+        let mesh = ty == T::Mesh;
+        let three_d = ctx.in_3d_space || l.three_d == Some(true) || mesh;
+        if ctx.in_3d_space && l.three_d == Some(false) {
+            self.invalid(
+                format!("{path}.threeD"),
+                "children of a `preserve3d` group are always 3D layers",
+            );
+        } else if mesh && l.three_d == Some(false) {
+            self.invalid(format!("{path}.threeD"), "mesh layers are always 3D layers");
+        } else if (l.three_d == Some(true) || mesh) && ctx.depth > 1 && !ctx.in_3d_space {
+            let field = if mesh { "type" } else { "threeD" };
+            self.invalid(
+                format!("{path}.{field}"),
+                "3D layers must be top-level or inside a `preserve3d` group (a 2D group flattens its children)",
+            );
+        }
+        if mesh {
+            self.mesh_layers += 1;
+            if l.backface_visible.is_some() {
+                self.invalid(
+                    format!("{path}.backfaceVisible"),
+                    "field `backfaceVisible` is not allowed on mesh layers (solids hide their own back faces)",
+                );
+            }
+        }
+        let preserve_3d = l.preserve_3d == Some(true);
+        if l.preserve_3d.is_some() {
+            if !matches!(ty, T::Group | T::Use) {
+                self.invalid(
+                    format!("{path}.preserve3d"),
+                    format!("field `preserve3d` is not allowed on {} layers", ty.name()),
+                );
+            } else if preserve_3d && !three_d {
+                self.invalid(
+                    format!("{path}.preserve3d"),
+                    "`preserve3d` requires a 3D group (`threeD: true`)",
+                );
+            } else if preserve_3d {
+                // The children are drawn one by one into the scene: nothing
+                // can isolate them as a whole.
+                for (field, present) in [
+                    ("effects", l.effects.as_ref().is_some_and(|e| !e.is_empty())),
+                    ("mask", l.mask.is_some()),
+                    ("clipPath", l.clip_path.is_some()),
+                    ("blendMode", l.blend_mode.is_some()),
+                    ("motionBlur", l.motion_blur.is_some()),
+                ] {
+                    if present {
+                        self.invalid(
+                            format!("{path}.{field}"),
+                            format!("`{field}` is not allowed on a `preserve3d` group (its children are composited individually)"),
+                        );
+                    }
+                }
+            }
+        }
+        if !three_d {
+            for (field, present) in [
+                ("z", l.z.is_some()),
+                ("rotationX", l.rotation_x.is_some()),
+                ("backfaceVisible", l.backface_visible.is_some()),
+            ] {
+                if present {
+                    self.invalid(
+                        format!("{path}.{field}"),
+                        format!("`{field}` requires a 3D layer (`threeD: true`)"),
+                    );
+                }
+            }
+        } else {
+            self.three_d_layers += 1;
+            if l.perspective.is_some() {
+                self.invalid(
+                    format!("{path}.perspective"),
+                    "3D layers are seen through the camera; `perspective` is for 2D `rotationY` only",
+                );
+            }
+        }
+
         // Animation tracks.
         let n_effects = l.effects.as_ref().map_or(0, Vec::len);
         let has_stroke = l.stroke.is_some();
@@ -1335,6 +1938,12 @@ impl<'a> Compiler<'a> {
             PropertyDef::EffectSigma(i) if usize::from(i) >= n_effects => Err(format!(
                 "refers to a missing effect (the layer has {n_effects})"
             )),
+            p if p.is_camera_only() => {
+                Err("is a camera property (use `$.camera.animations`)".to_string())
+            }
+            PropertyDef::Z | PropertyDef::RotationX if !three_d => {
+                Err("requires a 3D layer (`threeD: true`)".to_string())
+            }
             _ => Ok(()),
         });
         let tracked: Vec<PropertyDef> = tracks.keys().copied().collect();
@@ -1368,8 +1977,10 @@ impl<'a> Compiler<'a> {
         let scale_y = prop(self, PropertyDef::ScaleY, l.scale_y, 1.0);
         let rotation = prop(self, PropertyDef::Rotation, l.rotation, 0.0);
         let rotation_y = prop(self, PropertyDef::RotationY, l.rotation_y, 0.0);
+        let z = prop(self, PropertyDef::Z, l.z, 0.0);
+        let rotation_x = prop(self, PropertyDef::RotationX, l.rotation_x, 0.0);
         let perspective = l.perspective.unwrap_or(DEFAULT_PERSPECTIVE);
-        if l.perspective.is_some() {
+        if l.perspective.is_some() && !three_d {
             self.check_num(
                 &format!("{path}.perspective"),
                 perspective,
@@ -1644,6 +2255,21 @@ impl<'a> Compiler<'a> {
                         FitDef::Stretch => FitMode::Stretch,
                     },
                 }
+            }
+            LayerType::Mesh => {
+                let shape = match &l.shape {
+                    Some(def) => self.mesh_shape(def, &format!("{path}.shape"), font_index),
+                    None => MeshShape::Plane {
+                        width: 1.0,
+                        height: 1.0,
+                    }, // missing field already reported
+                };
+                let material = self.material(
+                    l.material.as_ref(),
+                    &format!("{path}.material"),
+                    matches!(shape, MeshShape::Box { .. }),
+                );
+                NodeKind::Mesh { shape, material }
             }
             LayerType::Particles => match &l.particles {
                 Some(def) => self.particles(def, &format!("{path}.particles")),
@@ -1925,6 +2551,7 @@ impl<'a> Compiler<'a> {
                     let child_ctx = Ctx {
                         parent_range: (first_frame, end_frame),
                         depth: ctx.depth + 1,
+                        in_3d_space: preserve_3d && three_d,
                         ..ctx
                     };
                     self.compile_layers(children, &format!("{path}.children"), child_ctx)
@@ -1968,6 +2595,7 @@ impl<'a> Compiler<'a> {
                                 parent_range: (first_frame, end_frame),
                                 depth: ctx.depth + 1,
                                 id_prefix: &prefix,
+                                in_3d_space: preserve_3d && three_d,
                                 ..ctx
                             };
                             self.compile_one(&def, &format!("$.symbols.{name}"), child_ctx)
@@ -2034,6 +2662,11 @@ impl<'a> Compiler<'a> {
             rotation,
             rotation_y,
             perspective,
+            three_d,
+            z,
+            rotation_x,
+            preserve_3d: preserve_3d && three_d,
+            backface_visible: l.backface_visible.unwrap_or(true),
             opacity,
             effects,
             blend,
@@ -2578,9 +3211,14 @@ impl<'a> Compiler<'a> {
                 self.check_num(path, v, -MAX_SCALE, MAX_SCALE, false)
             }
             PropertyDef::Opacity => self.check_num(path, v, 0.0, 1.0, false),
-            PropertyDef::Rotation | PropertyDef::RotationY => {
+            PropertyDef::Rotation
+            | PropertyDef::RotationY
+            | PropertyDef::RotationX
+            | PropertyDef::Roll => self.check_num(path, v, -MAX_COORD, MAX_COORD, false),
+            PropertyDef::Z | PropertyDef::TargetX | PropertyDef::TargetY | PropertyDef::TargetZ => {
                 self.check_num(path, v, -MAX_COORD, MAX_COORD, false)
             }
+            PropertyDef::Fov => self.check_num(path, v, FOV_RANGE.0, FOV_RANGE.1, false),
             PropertyDef::CornerRadius => self.check_num(path, v, 0.0, MAX_COORD, false),
             PropertyDef::StrokeWidth => self.check_num(path, v, 0.0, MAX_STROKE_WIDTH, false),
             PropertyDef::TrimStart | PropertyDef::TrimEnd | PropertyDef::MotionProgress => {

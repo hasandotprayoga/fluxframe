@@ -11,8 +11,9 @@ use std::{
 };
 
 use fluxframe_core::{
-    Anchor, BlurQuality, CompiledScene, Fill, FitMode, FrameSize, Limits, MotionBlur, Node,
-    NodeKind, ParticleShape, PatternTile, Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
+    Anchor, BlurQuality, Camera, CompiledScene, Fill, FitMode, FrameSize, Limits, MotionBlur, Node,
+    NodeKind, NodeState, ParticleShape, PatternTile, Rgba8, VideoError, VideoInfo, VideoSource,
+    MAX_DIMENSION,
 };
 use skia_safe::{
     canvas::{SaveLayerFlags, SaveLayerRec, SrcRectConstraint},
@@ -28,7 +29,10 @@ mod cache;
 pub use cache::CacheStats;
 mod composite;
 pub mod parallel;
+mod raster;
+mod solid;
 mod text;
+mod three;
 mod vector;
 use vector::{
     build_path, draw_shape, draw_svg_nodes, fill_paint, layer_stroke_paint, prepare_svg, Geom,
@@ -129,6 +133,8 @@ pub struct SkiaCpuRenderer {
     masks: Vec<Option<SkPath>>,
     /// Pattern fill tile shaders (offset 0), indexed by node index.
     patterns: Vec<Option<Shader>>,
+    /// Triangle meshes of mesh layers, indexed by node index.
+    meshes: Vec<Option<solid::Geometry>>,
     max_offscreen_bytes: u64,
     last_offscreen_peak: u64,
     cache: cache::RasterCache,
@@ -411,6 +417,67 @@ impl SkiaCpuRenderer {
             }
         });
 
+        // Mesh geometry (3D.2), with extrusion outlines from path data or
+        // shaped text.
+        let mut meshes: Vec<Option<solid::Geometry>> =
+            (0..scene.node_count).map(|_| None).collect();
+        let mut mesh_nodes: Vec<&Node> = Vec::new();
+        scene.visit(&mut |n| {
+            if matches!(n.kind, NodeKind::Mesh { .. }) {
+                mesh_nodes.push(n);
+            }
+        });
+        for node in mesh_nodes {
+            let NodeKind::Mesh { shape, .. } = &node.kind else {
+                continue;
+            };
+            let shape_path = format!("{}.shape", node.json_path);
+            let content_err = |message: String| SetupError::Content {
+                path: shape_path.clone(),
+                message: format!("mesh layer {:?}: {message}", node.id),
+            };
+            let outline = match shape {
+                fluxframe_core::MeshShape::Extrude { source, .. } => Some(match source {
+                    fluxframe_core::ExtrudeSource::Path(p) => build_path(&p.commands, p.fill_rule),
+                    fluxframe_core::ExtrudeSource::Text {
+                        text: s,
+                        font,
+                        size,
+                        letter_spacing,
+                    } => {
+                        let family = scene
+                            .fonts
+                            .get(*font)
+                            .map(|a| a.family.as_str())
+                            .ok_or_else(|| content_err("unknown font".into()))?;
+                        let shaped = text::shape(
+                            &collection,
+                            &text::TextOptions {
+                                spans: vec![text::SpanOptions {
+                                    text: s,
+                                    families: vec![family],
+                                    font_size: *size as f32,
+                                    italic: false,
+                                    letter_spacing: *letter_spacing as f32,
+                                }],
+                                max_width: None,
+                                line_height: None,
+                                align: fluxframe_core::TextAlign::Left,
+                                direction: fluxframe_core::TextDirection::Ltr,
+                            },
+                        )
+                        .map_err(content_err)?;
+                        shaped.outline()
+                    }
+                }),
+                _ => None,
+            };
+            let geom = solid::build(shape, outline.as_ref()).map_err(content_err)?;
+            if let Some(slot) = meshes.get_mut(node.index) {
+                *slot = Some(geom);
+            }
+        }
+
         let size = scene.size;
         let surface_info = ImageInfo::new(
             (size.width() as i32, size.height() as i32),
@@ -434,6 +501,7 @@ impl SkiaCpuRenderer {
             clips,
             masks,
             patterns,
+            meshes,
             max_offscreen_bytes: limits.max_offscreen_bytes,
             last_offscreen_peak: 0,
             cache: cache::RasterCache::new(limits.max_raster_cache_bytes),
@@ -545,9 +613,12 @@ impl SkiaCpuRenderer {
             clips: &self.clips,
             masks: &self.masks,
             patterns: &self.patterns,
+            meshes: &self.meshes,
             blur: scene.blur_quality,
         };
         let mut ctx = DrawCtx {
+            scene,
+            shadows: None,
             budget: composite::Budget::new(self.max_offscreen_bytes),
             cache: &mut self.cache,
             cache_enabled: self.cache_enabled,
@@ -555,7 +626,7 @@ impl SkiaCpuRenderer {
             videos: &mut self.videos,
         };
         let base = canvas.save_count();
-        let drawn = draw_nodes(canvas, &scene.nodes, frame, t, &res, &mut ctx);
+        let drawn = draw_scene(canvas, scene, frame, t, &res, &mut ctx);
         canvas.restore_to_count(base);
         self.last_offscreen_peak = ctx.budget.peak;
         drawn?;
@@ -577,6 +648,10 @@ impl SkiaCpuRenderer {
 
 /// Mutable per-frame drawing state.
 struct DrawCtx<'c> {
+    scene: &'c CompiledScene,
+    /// Shadow maps of the scene lights at one time (`f64::to_bits`), built
+    /// on first use by a mesh.
+    shadows: Option<(u64, Vec<Option<raster::ShadowMap>>)>,
     budget: composite::Budget,
     cache: &'c mut cache::RasterCache,
     cache_enabled: bool,
@@ -593,6 +668,7 @@ struct Resources<'a> {
     clips: &'a [Option<SkPath>],
     masks: &'a [Option<SkPath>],
     patterns: &'a [Option<Shader>],
+    meshes: &'a [Option<solid::Geometry>],
     blur: BlurQuality,
 }
 
@@ -643,7 +719,10 @@ fn anchor_box(node: &Node, res: &Resources) -> Option<(f32, f32, f32, f32)> {
         (NodeKind::Path { .. }, _, Some((_, b))) => (b.left, b.top, b.width(), b.height()),
         (NodeKind::Text { .. } | NodeKind::Path { .. }, ..) => return None,
         // Groups and particle systems have no anchor box.
-        (NodeKind::Group { .. } | NodeKind::Particles(_), ..) => (0.0, 0.0, 0.0, 0.0),
+        // Meshes are centered on their origin.
+        (NodeKind::Group { .. } | NodeKind::Particles(_) | NodeKind::Mesh { .. }, ..) => {
+            (0.0, 0.0, 0.0, 0.0)
+        }
     })
 }
 
@@ -666,6 +745,12 @@ fn node_matrix(node: &Node, st: &fluxframe_core::NodeState, res: &Resources) -> 
     if st.rotation_y != 0.0 {
         let (sin, cos) = st.rotation_y.to_radians().sin_cos();
         let d = st.perspective.max(1.0);
+        // The hinge is the vertical axis through the anchor, but the viewer
+        // looks at the layer's vertical center: both horizontal edges
+        // converge, whatever the anchor (a top-left anchored door narrows at
+        // the top and the bottom alike).
+        let cy = (by + h / 2.0 - ay) * st.scale_y as f32;
+        m.pre_translate((0.0, cy));
         m.pre_concat(&Matrix::new_all(
             cos as f32,
             0.0,
@@ -677,6 +762,7 @@ fn node_matrix(node: &Node, st: &fluxframe_core::NodeState, res: &Resources) -> 
             0.0,
             1.0,
         ));
+        m.pre_translate((0.0, -cy));
     }
     m.pre_scale((st.scale_x as f32, st.scale_y as f32), None);
     m.pre_translate((-ax, -ay));
@@ -733,6 +819,7 @@ fn content_bounds(node: &Node, frame: u32, t: f64, res: &Resources, depth: u32) 
             Some(Rect::from_xywh(0.0, 0.0, w, h))
         }
         NodeKind::Particles(_) => None, // particles fly anywhere
+        NodeKind::Mesh { .. } => None,  // drawn in device space
         NodeKind::Text { cluster, .. } => {
             if cluster.is_some() {
                 return None; // clusters move independently
@@ -787,6 +874,198 @@ fn layer_bounds(canvas: &Canvas, node: &Node, frame: u32, t: f64, res: &Resource
     Some(b.with_outset((aa, aa)))
 }
 
+/// Where a 3D layer sits: the scene camera and its `preserve3d` ancestors
+/// (outermost first). 2D layers have no `Space`.
+struct Space<'a> {
+    camera: &'a Camera,
+    size: (f64, f64),
+    chain: Vec<&'a Node>,
+}
+
+/// A placed 3D layer: projective matrix, ancestor opacity, front facing.
+struct Placed {
+    matrix: Matrix,
+    opacity: f32,
+    front: bool,
+}
+
+impl Space<'_> {
+    fn view(&self, t: f64) -> three::View {
+        let cam = self.camera.state_at(t, self.size.1);
+        three::View::new(&cam, self.size.0, self.size.1)
+    }
+
+    /// World transform of `node` (state `st`) at `t` and the product of its
+    /// ancestors' opacities; `None` if an ancestor is invisible.
+    fn world(
+        &self,
+        node: &Node,
+        st: &NodeState,
+        t: f64,
+        res: &Resources,
+    ) -> Option<(three::Mat4, f64)> {
+        let mut world = three::Mat4::IDENTITY;
+        let mut opacity = 1.0;
+        for a in &self.chain {
+            let sa = a.state_at(t);
+            if sa.is_invisible() {
+                return None;
+            }
+            world = world.mul(&three::layer_transform(&sa, (0.0, 0.0)));
+            opacity *= sa.opacity;
+        }
+        let anchor = node_anchor(node, res);
+        Some((world.mul(&three::layer_transform(st, anchor)), opacity))
+    }
+
+    fn place(&self, node: &Node, st: &NodeState, t: f64, res: &Resources) -> Option<Placed> {
+        let (world, opacity) = self.world(node, st, t, res)?;
+        let view = self.view(t);
+        Some(Placed {
+            matrix: view.project(&world),
+            opacity: opacity as f32,
+            front: view.front_facing(&world),
+        })
+    }
+}
+
+/// Anchor point of `node` in its local coordinates.
+fn node_anchor(node: &Node, res: &Resources) -> (f64, f64) {
+    let (bx, by, w, h) = anchor_box(node, res).unwrap_or_default();
+    match node.anchor {
+        Anchor::TopLeft => (0.0, 0.0),
+        Anchor::Center => (f64::from(bx + w / 2.0), f64::from(by + h / 2.0)),
+    }
+}
+
+/// Matrix, extra opacity and visibility of `node` at `t`: the 2D node
+/// matrix, or the camera projection for 3D layers. `None` = draw nothing.
+fn placement(
+    node: &Node,
+    st: &NodeState,
+    t: f64,
+    res: &Resources,
+    space: Option<&Space>,
+) -> Option<(Matrix, f32)> {
+    match space {
+        None => Some((node_matrix(node, st, res), 1.0)),
+        Some(sp) => {
+            let p = sp.place(node, st, t, res)?;
+            (p.front || node.backface_visible).then_some((p.matrix, p.opacity))
+        }
+    }
+}
+
+/// Draw the top-level layers. Consecutive 3D layers (with the children of
+/// their `preserve3d` groups) are drawn far to near by camera depth; 2D
+/// layers keep their place in the list.
+fn draw_scene(
+    canvas: &Canvas,
+    scene: &CompiledScene,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+) -> Result<(), RenderError> {
+    let size = (
+        f64::from(scene.size.width()),
+        f64::from(scene.size.height()),
+    );
+    let nodes = &scene.nodes;
+    let mut i = 0;
+    while i < nodes.len() {
+        if !nodes[i].three_d {
+            draw_one(canvas, &nodes[i], frame, t, res, ctx, None)?;
+            i += 1;
+            continue;
+        }
+        let end = nodes[i..]
+            .iter()
+            .position(|n| !n.three_d)
+            .map_or(nodes.len(), |k| i + k);
+        let mut items: Vec<(&Node, Space)> = Vec::new();
+        let mut planes: Vec<three::SortPlane> = Vec::new();
+        let view = Space {
+            camera: &scene.camera,
+            size,
+            chain: Vec::new(),
+        }
+        .view(t);
+        for n in &nodes[i..end] {
+            collect_3d(n, Vec::new(), frame, &mut |node, chain| {
+                let space = Space {
+                    camera: &scene.camera,
+                    size,
+                    chain,
+                };
+                let st = node.state_at(t);
+                if let Some((world, _)) = space.world(node, &st, t, res) {
+                    let item = match res.meshes.get(node.index).and_then(Option::as_ref) {
+                        Some(g) => three::SortPlane::solid(&view, &world, g.min, g.max),
+                        None => {
+                            let (bx, by, w, h) = anchor_box(node, res).unwrap_or_default();
+                            let b = (f64::from(bx), f64::from(by), f64::from(w), f64::from(h));
+                            three::SortPlane::new(&view, &world, b)
+                        }
+                    };
+                    planes.push(item);
+                    items.push((node, space));
+                }
+            });
+        }
+        for k in three::paint_order(&planes, view.camera_position()) {
+            let (node, space) = &items[k];
+            draw_one(canvas, node, frame, t, res, ctx, Some(space))?;
+        }
+        i = end;
+    }
+    Ok(())
+}
+
+/// Visit the 3D leaves of `node` (expanding `preserve3d` groups) with their
+/// `preserve3d` ancestors (outermost first).
+fn collect_3d<'a>(
+    node: &'a Node,
+    chain: Vec<&'a Node>,
+    frame: u32,
+    f: &mut dyn FnMut(&'a Node, Vec<&'a Node>),
+) {
+    if !node.is_visible(frame) {
+        return;
+    }
+    match &node.kind {
+        NodeKind::Group { children, .. } if node.preserve_3d => {
+            let mut next = chain;
+            next.push(node);
+            for c in children {
+                collect_3d(c, next.clone(), frame, f);
+            }
+        }
+        _ => f(node, chain),
+    }
+}
+
+/// Draw one top-level or child node, with motion blur if it has one.
+fn draw_one(
+    canvas: &Canvas,
+    node: &Node,
+    frame: u32,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+    space: Option<&Space>,
+) -> Result<(), RenderError> {
+    if !node.is_visible(frame) {
+        return Ok(());
+    }
+    match &node.motion_blur {
+        Some(mb) if !ctx.in_motion_blur => {
+            draw_motion_blurred(canvas, node, mb, frame, t, res, ctx, space)
+        }
+        _ => draw_node(canvas, node, frame, t, res, ctx, space),
+    }
+}
+
 /// Draw `nodes` back-to-front. Transform per node:
 /// `translate(x, y) · rotate(rotation) · scale(s) · translate(-anchor)`.
 fn draw_nodes(
@@ -797,19 +1076,11 @@ fn draw_nodes(
     res: &Resources,
     ctx: &mut DrawCtx,
 ) -> Result<(), RenderError> {
+    // Visibility ranges are pre-intersected with ancestors at compile time.
+    // Nested motion blur inside a blurred subtree is ignored (`draw_one`):
+    // the outer samples already cover it.
     for node in nodes {
-        // Visibility ranges are pre-intersected with ancestors at compile time.
-        if !node.is_visible(frame) {
-            continue;
-        }
-        match &node.motion_blur {
-            // Nested motion blur inside a blurred subtree is ignored: the
-            // outer samples already cover it (and N x M draws would explode).
-            Some(mb) if !ctx.in_motion_blur => {
-                draw_motion_blurred(canvas, node, mb, frame, t, res, ctx)?;
-            }
-            _ => draw_node(canvas, node, frame, t, res, ctx)?,
-        }
+        draw_one(canvas, node, frame, t, res, ctx, None)?;
     }
     Ok(())
 }
@@ -822,25 +1093,48 @@ fn draw_node(
     t: f64,
     res: &Resources,
     ctx: &mut DrawCtx,
+    space: Option<&Space>,
 ) -> Result<(), RenderError> {
     let st = node.state_at(t);
     if st.is_invisible() {
         return Ok(());
     }
+    if matches!(node.kind, NodeKind::Mesh { .. }) {
+        return draw_mesh(canvas, node, &st, t, res, ctx, space);
+    }
     let Some((_, _, w, h)) = anchor_box(node, res) else {
         return Ok(()); // unreachable: text/path resources are built in new()
     };
-    let opacity = st.opacity as f32;
+    let Some((matrix, extra)) = placement(node, &st, t, res, space) else {
+        return Ok(()); // hidden back face or invisible ancestor
+    };
+    let opacity = st.opacity as f32 * extra;
+    if opacity <= 0.0 {
+        return Ok(());
+    }
+    let mut near: Option<Vec<(f32, f32)>> = None;
 
-    let matrix = node_matrix(node, &st, res);
     if matrix.has_perspective() {
         let local = content_bounds(node, frame, t, res, 0);
-        if local.is_some_and(|b| behind_viewer(&matrix, b)) {
-            return Ok(());
+        if space.is_none() {
+            if local.is_some_and(|b| behind_viewer(&matrix, b)) {
+                return Ok(());
+            }
+        } else if let Some(b) = local {
+            // 3D: keep the part in front of the near plane.
+            match three::near_clip(&matrix, b, MIN_PERSPECTIVE_W) {
+                None => {}
+                Some(poly) if poly.len() < 3 => return Ok(()),
+                Some(poly) => near = Some(poly),
+            }
         }
     }
     canvas.save();
     canvas.concat(&matrix);
+    if let Some(poly) = &near {
+        let pts: Vec<skia_safe::Point> = poly.iter().map(|&p| p.into()).collect();
+        canvas.clip_path(&SkPath::polygon(&pts, true, None, None), None, true);
+    }
     if composite::cacheable(node) {
         match draw_cached(canvas, node, frame, t, opacity, res, ctx, w, h)? {
             Cached::Drawn => {
@@ -881,6 +1175,177 @@ fn draw_node(
     Ok(())
 }
 
+/// Draw a mesh layer: rasterized with the scene lights in device space,
+/// then composited like any layer (opacity, effects, blend mode).
+fn draw_mesh(
+    canvas: &Canvas,
+    node: &Node,
+    st: &NodeState,
+    t: f64,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+    space: Option<&Space>,
+) -> Result<(), RenderError> {
+    let (Some(space), NodeKind::Mesh { material, .. }) = (space, &node.kind) else {
+        return Ok(()); // meshes are always 3D layers
+    };
+    let Some(geom) = res.meshes.get(node.index).and_then(Option::as_ref) else {
+        return Ok(());
+    };
+    let Some((world, extra)) = space.world(node, st, t, res) else {
+        return Ok(());
+    };
+    let opacity = (st.opacity * extra) as f32;
+    if opacity <= 0.0 {
+        return Ok(());
+    }
+    let Some(clip) = canvas.device_clip_bounds() else {
+        return Ok(());
+    };
+    let device = canvas.local_to_device_as_3x3();
+    if device.has_perspective() {
+        return Ok(()); // meshes are drawn by the top-level scene only
+    }
+    let view = space.view(t);
+    let shadows = shadow_maps(ctx, space, t, res)?;
+    let lighting = raster::Lighting {
+        lights: &ctx.scene.lights,
+        shadows: &shadows,
+    };
+    let result = raster::render(
+        geom,
+        &world,
+        &view,
+        material,
+        &lighting,
+        &device,
+        clip,
+        &mut ctx.budget,
+    );
+    ctx.shadows = Some((t.to_bits(), shadows));
+    let Some(r) = result? else {
+        return Ok(());
+    };
+    let bytes = raster::raster_bytes(&r);
+    let info = ImageInfo::new(
+        (r.rect.width(), r.rect.height()),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        ColorSpace::new_srgb(),
+    );
+    let row = r.rect.width() as usize * 4;
+    let image = images::raster_from_data(&info, Data::new_copy(&r.pixels), row);
+    let draw = |canvas: &Canvas, alpha: f32| {
+        if let Some(img) = &image {
+            let mut p = Paint::default();
+            p.set_alpha_f(alpha);
+            canvas.save();
+            canvas.reset_matrix();
+            canvas.draw_image(img, (r.rect.left as f32, r.rect.top as f32), Some(&p));
+            canvas.restore();
+        }
+    };
+    let out = if composite::needs_layer(node, opacity) {
+        composite::begin(
+            canvas,
+            node,
+            None,
+            None,
+            t,
+            opacity,
+            true,
+            res.blur,
+            &mut ctx.budget,
+        )
+        .and_then(|iso| {
+            draw(canvas, 1.0);
+            composite::end(canvas, iso, &mut ctx.budget)
+        })
+    } else {
+        draw(canvas, opacity);
+        Ok(())
+    };
+    ctx.budget.release_bytes(bytes);
+    out
+}
+
+/// Shadow maps of the scene lights at `t` (taken out of the frame's cache,
+/// or built from every visible mesh). The caller puts them back.
+fn shadow_maps(
+    ctx: &mut DrawCtx,
+    space: &Space,
+    t: f64,
+    res: &Resources,
+) -> Result<Vec<Option<raster::ShadowMap>>, RenderError> {
+    let scene = ctx.scene;
+    let size = raster::shadow_size(scene.size.width(), scene.size.height());
+    match ctx.shadows.take() {
+        Some((bits, maps)) if bits == t.to_bits() => return Ok(maps),
+        Some((_, old)) => {
+            let n = old.iter().flatten().count() as u64;
+            ctx.budget.release_bytes(n * raster::ShadowMap::bytes(size));
+        }
+        None => {}
+    }
+    let wanted = scene.lights.iter().any(|l| {
+        matches!(
+            l,
+            fluxframe_core::Light::Directional {
+                cast_shadow: true,
+                ..
+            }
+        )
+    });
+    if !wanted {
+        return Ok(scene.lights.iter().map(|_| None).collect());
+    }
+    let frame = (t * f64::from(scene.fps)).round().max(0.0) as u32;
+    let mut casters: Vec<(&solid::Geometry, three::Mat4)> = Vec::new();
+    for n in scene.nodes.iter().filter(|n| n.three_d) {
+        collect_3d(n, Vec::new(), frame, &mut |node, chain| {
+            let Some(g) = res.meshes.get(node.index).and_then(Option::as_ref) else {
+                return;
+            };
+            // Planes receive but do not cast: a large floor would stretch
+            // the map and blur every other shadow.
+            if g.double_sided {
+                return;
+            }
+            let st = node.state_at(t);
+            if st.is_invisible() {
+                return;
+            }
+            let sp = Space {
+                camera: space.camera,
+                size: space.size,
+                chain,
+            };
+            if let Some((w, _)) = sp.world(node, &st, t, res) {
+                casters.push((g, w));
+            }
+        });
+    }
+    let mut maps = Vec::with_capacity(scene.lights.len());
+    for l in &scene.lights {
+        maps.push(match l {
+            fluxframe_core::Light::Directional {
+                direction,
+                cast_shadow: true,
+                ..
+            } => {
+                ctx.budget.charge_bytes(raster::ShadowMap::bytes(size))?;
+                let m = raster::ShadowMap::build(&casters, *direction, size);
+                if m.is_none() {
+                    ctx.budget.release_bytes(raster::ShadowMap::bytes(size));
+                }
+                m
+            }
+            _ => None,
+        });
+    }
+    Ok(maps)
+}
+
 /// Bounds (in the parent's coordinates) of `node` over all motion-blur
 /// samples, outset for antialiasing. `None` if any sample is unbounded.
 fn motion_bounds(
@@ -890,6 +1355,7 @@ fn motion_bounds(
     frame: u32,
     t: f64,
     res: &Resources,
+    space: Option<&Space>,
 ) -> Option<Rect> {
     let mut u = Rect::new_empty();
     for o in &mb.offsets {
@@ -904,7 +1370,13 @@ fn motion_bounds(
             .map(|e| e.padding(ts, res.blur) as f32)
             .sum();
         let cb = content_bounds(node, frame, ts, res, 0)?.with_outset((pad, pad));
-        let (mapped, _) = node_matrix(node, &st, res).map_rect(cb);
+        let Some((m, _)) = placement(node, &st, ts, res, space) else {
+            continue;
+        };
+        if m.has_perspective() && behind_viewer(&m, cb) {
+            return None; // projected bounds would be meaningless
+        }
+        let (mapped, _) = m.map_rect(cb);
         u.join(mapped);
     }
     let min_scale = canvas.local_to_device_as_3x3().min_scale();
@@ -919,6 +1391,7 @@ fn motion_bounds(
 /// is isolated and added with weight 1/N into a half-float layer, so the
 /// average is not quantized per sample. If every sample would draw the same
 /// pixels (same signature as the raster cache uses), the node is drawn once.
+#[allow(clippy::too_many_arguments)]
 fn draw_motion_blurred(
     canvas: &Canvas,
     node: &Node,
@@ -927,19 +1400,35 @@ fn draw_motion_blurred(
     t: f64,
     res: &Resources,
     ctx: &mut DrawCtx,
+    space: Option<&Space>,
 ) -> Result<(), RenderError> {
-    let mut hashes = mb
-        .offsets
-        .iter()
-        .map(|o| cache::sample_hash(node, frame, t + o));
+    // 3D layers also depend on the camera and their ancestors: hash the
+    // projected matrix and opacity too.
+    let sample = |ts: f64| {
+        let extra: Vec<f64> = match space {
+            None => Vec::new(),
+            Some(_) => {
+                let st = node.state_at(ts);
+                match placement(node, &st, ts, res, space) {
+                    Some((m, op)) => (0..9)
+                        .map(|i| f64::from(m[i]))
+                        .chain([f64::from(op)])
+                        .collect(),
+                    None => vec![f64::NAN],
+                }
+            }
+        };
+        cache::sample_hash_with(node, frame, ts, &extra)
+    };
+    let mut hashes = mb.offsets.iter().map(|o| sample(t + o));
     let first = hashes.next();
     if hashes.all(|h| Some(h) == first) {
-        return draw_node(canvas, node, frame, t, res, ctx);
+        return draw_node(canvas, node, frame, t, res, ctx, space);
     }
     if canvas.device_clip_bounds().is_none() {
         return Ok(());
     }
-    let bounds = motion_bounds(canvas, node, mb, frame, t, res);
+    let bounds = motion_bounds(canvas, node, mb, frame, t, res, space);
     let rec = |paint| {
         let r = SaveLayerRec::default().paint(paint);
         match &bounds {
@@ -965,7 +1454,7 @@ fn draw_motion_blurred(
             }
         };
         canvas.save_layer(&rec(&add));
-        result = draw_node(canvas, node, frame, t + o, res, ctx);
+        result = draw_node(canvas, node, frame, t + o, res, ctx, space);
         canvas.restore();
         ctx.budget.release_bytes(bytes);
         if result.is_err() {
@@ -1165,6 +1654,7 @@ fn draw_content(
                 }
             }
         }
+        NodeKind::Mesh { .. } => {} // drawn by `draw_mesh`
         NodeKind::Group { children, .. } => {
             // Opacity < 1 was handled by the isolation layer above.
             let clip = res.clips.get(node.index).and_then(Option::as_ref);

@@ -1,0 +1,3039 @@
+{
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "fps": 30,
+ "duration": 14.0,
+ "background": "#05070D",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "inter-bold": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Bold.ttf",
+   "family": "Inter Bold"
+  },
+  "score": {
+   "type": "audio",
+   "src": "assets/audio/cinematic-3d-score.wav"
+  }
+ },
+ "audio": [
+  {
+   "asset": "score"
+  }
+ ],
+ "loudness": {
+  "target": -16,
+  "truePeak": -1.5
+ },
+ "camera": {
+  "targetZ": 800.0,
+  "animations": [
+   {
+    "property": "x",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": 1300.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3.0,
+      "value": -115.0
+     },
+     {
+      "time": 3.2,
+      "value": -113.7
+     },
+     {
+      "time": 3.4,
+      "value": -104.584
+     },
+     {
+      "time": 3.6,
+      "value": -79.714
+     },
+     {
+      "time": 3.8,
+      "value": -30.762
+     },
+     {
+      "time": 4.0,
+      "value": 51.371
+     },
+     {
+      "time": 4.2,
+      "value": 176.913
+     },
+     {
+      "time": 4.4,
+      "value": 357.287
+     },
+     {
+      "time": 4.6,
+      "value": 604.407
+     },
+     {
+      "time": 4.8,
+      "value": 928.48
+     },
+     {
+      "time": 5.0,
+      "value": 1333.344
+     },
+     {
+      "time": 5.2,
+      "value": 1724.883
+     },
+     {
+      "time": 5.4,
+      "value": 2019.364
+     },
+     {
+      "time": 5.6,
+      "value": 2232.223
+     },
+     {
+      "time": 5.8,
+      "value": 2380.694
+     },
+     {
+      "time": 6.0,
+      "value": 2480.28
+     },
+     {
+      "time": 6.2,
+      "value": 2543.624
+     },
+     {
+      "time": 6.4,
+      "value": 2580.655
+     },
+     {
+      "time": 6.6,
+      "value": 2599.251
+     },
+     {
+      "time": 6.8,
+      "value": 2606.03
+     },
+     {
+      "time": 7.0,
+      "value": 2606.996,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 10.0,
+      "value": 960.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14.0,
+      "value": 960.0
+     }
+    ]
+   },
+   {
+    "property": "z",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": -2300.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3.0,
+      "value": -1061.955
+     },
+     {
+      "time": 3.2,
+      "value": -1062.705
+     },
+     {
+      "time": 3.4,
+      "value": -1067.929
+     },
+     {
+      "time": 3.6,
+      "value": -1081.886
+     },
+     {
+      "time": 3.8,
+      "value": -1108.112
+     },
+     {
+      "time": 4.0,
+      "value": -1148.562
+     },
+     {
+      "time": 4.2,
+      "value": -1202.317
+     },
+     {
+      "time": 4.4,
+      "value": -1263.792
+     },
+     {
+      "time": 4.6,
+      "value": -1320.39
+     },
+     {
+      "time": 4.8,
+      "value": -1349.769
+     },
+     {
+      "time": 5.0,
+      "value": -1317.337
+     },
+     {
+      "time": 5.2,
+      "value": -1209.342
+     },
+     {
+      "time": 5.4,
+      "value": -1070.895
+     },
+     {
+      "time": 5.6,
+      "value": -933.19
+     },
+     {
+      "time": 5.8,
+      "value": -813.731
+     },
+     {
+      "time": 6.0,
+      "value": -720.28
+     },
+     {
+      "time": 6.2,
+      "value": -654.178
+     },
+     {
+      "time": 6.4,
+      "value": -612.791
+     },
+     {
+      "time": 6.6,
+      "value": -591.17
+     },
+     {
+      "time": 6.8,
+      "value": -583.143
+     },
+     {
+      "time": 7.0,
+      "value": -581.993,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 10.0,
+      "value": 250.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14.0,
+      "value": -1250.0
+     }
+    ]
+   },
+   {
+    "property": "y",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": 640,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3,
+      "value": 330,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 7,
+      "value": 250,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 10,
+      "value": -1250,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14,
+      "value": 430
+     }
+    ]
+   },
+   {
+    "property": "targetX",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": 1150,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3,
+      "value": 960,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14,
+      "value": 960
+     }
+    ]
+   },
+   {
+    "property": "targetY",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": 600,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3,
+      "value": 500.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 7,
+      "value": 540.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 10,
+      "value": 760.0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14,
+      "value": 500.0
+     }
+    ]
+   },
+   {
+    "property": "fov",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": 30,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3,
+      "value": 36,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 10,
+      "value": 44,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14,
+      "value": 33
+     }
+    ]
+   },
+   {
+    "property": "roll",
+    "keyframes": [
+     {
+      "time": 0,
+      "value": -4,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 3,
+      "value": 0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 7,
+      "value": 3,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 10,
+      "value": 0,
+      "easing": "easeInOutCubic"
+     },
+     {
+      "time": 14,
+      "value": 0
+     }
+    ]
+   }
+  ]
+ },
+ "lights": [
+  {
+   "type": "ambient",
+   "color": "#93A4C3",
+   "intensity": 0.2
+  },
+  {
+   "type": "directional",
+   "color": "#FFE7C7",
+   "intensity": 1.05,
+   "direction": [
+    -0.35,
+    1,
+    0.45
+   ],
+   "castShadow": true
+  },
+  {
+   "type": "point",
+   "color": "#22D3EE",
+   "intensity": 1.3,
+   "x": 250,
+   "y": 350,
+   "z": 350,
+   "range": 1900
+  },
+  {
+   "type": "point",
+   "color": "#E879F9",
+   "intensity": 1.1,
+   "x": 1750,
+   "y": 300,
+   "z": 1350,
+   "range": 1900
+  }
+ ],
+ "layers": [
+  {
+   "id": "sky",
+   "type": "rect",
+   "width": 1920,
+   "height": 1080,
+   "fill": {
+    "type": "linear",
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     0,
+     1080
+    ],
+    "stops": [
+     {
+      "offset": 0,
+      "color": "#0B1530"
+     },
+     {
+      "offset": 0.6,
+      "color": "#060912"
+     },
+     {
+      "offset": 1,
+      "color": "#05070D"
+     }
+    ]
+   }
+  },
+  {
+   "id": "floor",
+   "type": "mesh",
+   "shape": {
+    "type": "plane",
+    "width": 9000,
+    "height": 9000
+   },
+   "x": 960.0,
+   "y": 820.0,
+   "z": 800.0,
+   "rotationX": 90,
+   "material": {
+    "color": "#1E293B",
+    "roughness": 0.45
+   }
+  },
+  {
+   "id": "card-0",
+   "type": "group",
+   "threeD": true,
+   "preserve3d": true,
+   "x": -740.0,
+   "z": 2700.0,
+   "rotationY": -25.0,
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 290
+      },
+      {
+       "time": 14,
+       "value": 230
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "card-0-bg",
+     "type": "rect",
+     "anchor": "center",
+     "width": 560,
+     "height": 300,
+     "cornerRadius": 28,
+     "opacity": 0.85,
+     "fill": {
+      "type": "linear",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       560,
+       300
+      ],
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#1D4ED8CC"
+       },
+       {
+        "offset": 1,
+        "color": "#7C3AEDCC"
+       }
+      ]
+     },
+     "stroke": {
+      "color": "#C4B5FD",
+      "width": 3
+     }
+    },
+    {
+     "id": "card-0-text",
+     "type": "text",
+     "anchor": "center",
+     "z": -2,
+     "text": "Deterministic",
+     "fontFamily": "Inter Bold",
+     "fontSize": 64,
+     "color": "#F8FAFC"
+    }
+   ]
+  },
+  {
+   "id": "card-1",
+   "type": "group",
+   "threeD": true,
+   "preserve3d": true,
+   "x": 110.0,
+   "z": 3100.0,
+   "rotationY": -12.5,
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 410
+      },
+      {
+       "time": 14,
+       "value": 350
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "card-1-bg",
+     "type": "rect",
+     "anchor": "center",
+     "width": 560,
+     "height": 300,
+     "cornerRadius": 28,
+     "opacity": 0.85,
+     "fill": {
+      "type": "linear",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       560,
+       300
+      ],
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#1D4ED8CC"
+       },
+       {
+        "offset": 1,
+        "color": "#7C3AEDCC"
+       }
+      ]
+     },
+     "stroke": {
+      "color": "#C4B5FD",
+      "width": 3
+     }
+    },
+    {
+     "id": "card-1-text",
+     "type": "text",
+     "anchor": "center",
+     "z": -2,
+     "text": "CPU only",
+     "fontFamily": "Inter Bold",
+     "fontSize": 64,
+     "color": "#F8FAFC"
+    }
+   ]
+  },
+  {
+   "id": "card-2",
+   "type": "group",
+   "threeD": true,
+   "preserve3d": true,
+   "x": 960.0,
+   "z": 2700.0,
+   "rotationY": 0.0,
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 530
+      },
+      {
+       "time": 14,
+       "value": 470
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "card-2-bg",
+     "type": "rect",
+     "anchor": "center",
+     "width": 560,
+     "height": 300,
+     "cornerRadius": 28,
+     "opacity": 0.85,
+     "fill": {
+      "type": "linear",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       560,
+       300
+      ],
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#1D4ED8CC"
+       },
+       {
+        "offset": 1,
+        "color": "#7C3AEDCC"
+       }
+      ]
+     },
+     "stroke": {
+      "color": "#C4B5FD",
+      "width": 3
+     }
+    },
+    {
+     "id": "card-2-text",
+     "type": "text",
+     "anchor": "center",
+     "z": -2,
+     "text": "JSON scenes",
+     "fontFamily": "Inter Bold",
+     "fontSize": 64,
+     "color": "#F8FAFC"
+    }
+   ]
+  },
+  {
+   "id": "card-3",
+   "type": "group",
+   "threeD": true,
+   "preserve3d": true,
+   "x": 1810.0,
+   "z": 3100.0,
+   "rotationY": 12.5,
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 290
+      },
+      {
+       "time": 14,
+       "value": 230
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "card-3-bg",
+     "type": "rect",
+     "anchor": "center",
+     "width": 560,
+     "height": 300,
+     "cornerRadius": 28,
+     "opacity": 0.85,
+     "fill": {
+      "type": "linear",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       560,
+       300
+      ],
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#1D4ED8CC"
+       },
+       {
+        "offset": 1,
+        "color": "#7C3AEDCC"
+       }
+      ]
+     },
+     "stroke": {
+      "color": "#C4B5FD",
+      "width": 3
+     }
+    },
+    {
+     "id": "card-3-text",
+     "type": "text",
+     "anchor": "center",
+     "z": -2,
+     "text": "Shadows",
+     "fontFamily": "Inter Bold",
+     "fontSize": 64,
+     "color": "#F8FAFC"
+    }
+   ]
+  },
+  {
+   "id": "card-4",
+   "type": "group",
+   "threeD": true,
+   "preserve3d": true,
+   "x": 2660.0,
+   "z": 2700.0,
+   "rotationY": 25.0,
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 410
+      },
+      {
+       "time": 14,
+       "value": 350
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "card-4-bg",
+     "type": "rect",
+     "anchor": "center",
+     "width": 560,
+     "height": 300,
+     "cornerRadius": 28,
+     "opacity": 0.85,
+     "fill": {
+      "type": "linear",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       560,
+       300
+      ],
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#1D4ED8CC"
+       },
+       {
+        "offset": 1,
+        "color": "#7C3AEDCC"
+       }
+      ]
+     },
+     "stroke": {
+      "color": "#C4B5FD",
+      "width": 3
+     }
+    },
+    {
+     "id": "card-4-text",
+     "type": "text",
+     "anchor": "center",
+     "z": -2,
+     "text": "Any camera",
+     "fontFamily": "Inter Bold",
+     "fontSize": 64,
+     "color": "#F8FAFC"
+    }
+   ]
+  },
+  {
+   "id": "pillar-0",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 220.0,
+    "depth": 90
+   },
+   "x": 1963.1033135818861,
+   "z": 1110.2962169944064,
+   "rotationY": -17.188733853924695,
+   "material": {
+    "color": "#22D3EE",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 0.8,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.2,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.8,
+       "value": 817.8,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.2,
+       "value": 710.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-1",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 299.33318483619746,
+    "depth": 90
+   },
+   "x": 1589.1400876101109,
+   "z": 1640.644247087876,
+   "rotationY": -53.1887338539247,
+   "material": {
+    "color": "#38BDF8",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 0.92,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.32,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.92,
+       "value": 817.007,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.32,
+       "value": 670.333
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-2",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 199.5567118378535,
+    "depth": 90
+   },
+   "x": 974.8667318563596,
+   "z": 1849.8947472408418,
+   "rotationY": -89.1887338539247,
+   "material": {
+    "color": "#60A5FA",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.04,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.44,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.04,
+       "value": 818.004,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.44,
+       "value": 720.222
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-3",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 145.9348254137814,
+    "depth": 90
+   },
+   "x": 354.9147898351099,
+   "z": 1658.121138557786,
+   "rotationY": -125.18873385392469,
+   "material": {
+    "color": "#818CF8",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.16,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.56,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.16,
+       "value": 818.541,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.56,
+       "value": 747.033
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-4",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 259.5290680910887,
+    "depth": 90
+   },
+   "x": -33.91516799302519,
+   "z": 1138.5744214104138,
+   "rotationY": -161.18873385392467,
+   "material": {
+    "color": "#A78BFA",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.28,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.68,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.28,
+       "value": 817.405,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.68,
+       "value": 690.235
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-5",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 283.87896900987926,
+    "depth": 90
+   },
+   "x": -43.10331358188637,
+   "z": 489.7037830055938,
+   "rotationY": -197.18873385392467,
+   "material": {
+    "color": "#C084FC",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.4,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.8,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.4,
+       "value": 817.161,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.8,
+       "value": 678.061
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-6",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 164.0100249925166,
+    "depth": 90
+   },
+   "x": 330.8599123898889,
+   "z": -40.6442470878759,
+   "rotationY": -233.18873385392467,
+   "material": {
+    "color": "#E879F9",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.52,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.92,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.52,
+       "value": 818.36,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.92,
+       "value": 737.995
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-7",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 170.54903102103734,
+    "depth": 90
+   },
+   "x": 945.1332681436401,
+   "z": -249.89474724084175,
+   "rotationY": -269.1887338539247,
+   "material": {
+    "color": "#F472B6",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.64,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 3.04,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.64,
+       "value": 818.295,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 3.04,
+       "value": 734.725
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-8",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 288.7329451885197,
+    "depth": 90
+   },
+   "x": 1565.08521016489,
+   "z": -58.121138557786026,
+   "rotationY": -305.1887338539247,
+   "material": {
+    "color": "#FB7185",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.76,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 3.16,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.76,
+       "value": 817.113,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 3.16,
+       "value": 675.634
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillar-9",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 90,
+    "height": 251.7392458504491,
+    "depth": 90
+   },
+   "x": 1953.915167993025,
+   "z": 461.42557858958605,
+   "rotationY": -341.1887338539247,
+   "material": {
+    "color": "#F59E0B",
+    "roughness": 0.25,
+    "emissive": "#0B1020"
+   },
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 1.88,
+       "value": 0.02,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 3.28,
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 1.88,
+       "value": 817.483,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 3.28,
+       "value": 694.13
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "title",
+   "type": "mesh",
+   "shape": {
+    "type": "extrude",
+    "text": "FLUXFRAME",
+    "fontFamily": "Inter Bold",
+    "fontSize": 190,
+    "letterSpacing": 6,
+    "depth": 70
+   },
+   "x": 960.0,
+   "z": 800.0,
+   "material": {
+    "color": "#F1F5F9",
+    "roughness": 0.18
+   },
+   "animations": [
+    {
+     "property": "rotationY",
+     "keyframes": [
+      {
+       "time": 0.6,
+       "value": -95,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 2.8,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 7,
+       "value": 8,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 14,
+       "value": -6
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.6,
+       "value": 340.0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.8,
+       "value": 500.0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 14,
+       "value": 475.0
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0.6,
+       "value": 0
+      },
+      {
+       "time": 1.2,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "orb-0",
+   "type": "mesh",
+   "shape": {
+    "type": "sphere",
+    "radius": 46,
+    "segments": 40
+   },
+   "y": 670.0,
+   "material": {
+    "color": "#22D3EE",
+    "roughness": 0.12,
+    "emissive": "#111827"
+   },
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 1520.0
+      },
+      {
+       "time": 0.25,
+       "value": 1514.715
+      },
+      {
+       "time": 0.5,
+       "value": 1498.958
+      },
+      {
+       "time": 0.75,
+       "value": 1473.028
+      },
+      {
+       "time": 1.0,
+       "value": 1437.414
+      },
+      {
+       "time": 1.25,
+       "value": 1392.788
+      },
+      {
+       "time": 1.5,
+       "value": 1339.992
+      },
+      {
+       "time": 1.75,
+       "value": 1280.023
+      },
+      {
+       "time": 2.0,
+       "value": 1214.014
+      },
+      {
+       "time": 2.25,
+       "value": 1143.209
+      },
+      {
+       "time": 2.5,
+       "value": 1068.947
+      },
+      {
+       "time": 2.75,
+       "value": 992.627
+      },
+      {
+       "time": 3.0,
+       "value": 915.692
+      },
+      {
+       "time": 3.25,
+       "value": 839.594
+      },
+      {
+       "time": 3.5,
+       "value": 765.768
+      },
+      {
+       "time": 3.75,
+       "value": 695.608
+      },
+      {
+       "time": 4.0,
+       "value": 630.439
+      },
+      {
+       "time": 4.25,
+       "value": 571.492
+      },
+      {
+       "time": 4.5,
+       "value": 519.878
+      },
+      {
+       "time": 4.75,
+       "value": 476.571
+      },
+      {
+       "time": 5.0,
+       "value": 442.391
+      },
+      {
+       "time": 5.25,
+       "value": 417.981
+      },
+      {
+       "time": 5.5,
+       "value": 403.802
+      },
+      {
+       "time": 5.75,
+       "value": 400.122
+      },
+      {
+       "time": 6.0,
+       "value": 407.011
+      },
+      {
+       "time": 6.25,
+       "value": 424.339
+      },
+      {
+       "time": 6.5,
+       "value": 451.778
+      },
+      {
+       "time": 6.75,
+       "value": 488.81
+      },
+      {
+       "time": 7.0,
+       "value": 534.737
+      },
+      {
+       "time": 7.25,
+       "value": 588.691
+      },
+      {
+       "time": 7.5,
+       "value": 649.654
+      },
+      {
+       "time": 7.75,
+       "value": 716.475
+      },
+      {
+       "time": 8.0,
+       "value": 787.894
+      },
+      {
+       "time": 8.25,
+       "value": 862.561
+      },
+      {
+       "time": 8.5,
+       "value": 939.067
+      },
+      {
+       "time": 8.75,
+       "value": 1015.969
+      },
+      {
+       "time": 9.0,
+       "value": 1091.814
+      },
+      {
+       "time": 9.25,
+       "value": 1165.17
+      },
+      {
+       "time": 9.5,
+       "value": 1234.654
+      },
+      {
+       "time": 9.75,
+       "value": 1298.954
+      },
+      {
+       "time": 10.0,
+       "value": 1356.855
+      },
+      {
+       "time": 10.25,
+       "value": 1407.265
+      },
+      {
+       "time": 10.5,
+       "value": 1449.232
+      },
+      {
+       "time": 10.75,
+       "value": 1481.964
+      },
+      {
+       "time": 11.0,
+       "value": 1504.844
+      },
+      {
+       "time": 11.25,
+       "value": 1517.438
+      },
+      {
+       "time": 11.5,
+       "value": 1519.511
+      },
+      {
+       "time": 11.75,
+       "value": 1511.021
+      },
+      {
+       "time": 12.0,
+       "value": 1492.13
+      },
+      {
+       "time": 12.25,
+       "value": 1463.195
+      },
+      {
+       "time": 12.5,
+       "value": 1424.761
+      },
+      {
+       "time": 12.75,
+       "value": 1377.553
+      },
+      {
+       "time": 13.0,
+       "value": 1322.464
+      },
+      {
+       "time": 13.25,
+       "value": 1260.533
+      },
+      {
+       "time": 13.5,
+       "value": 1192.929
+      },
+      {
+       "time": 13.75,
+       "value": 1120.928
+      },
+      {
+       "time": 14.0,
+       "value": 1045.889
+      }
+     ]
+    },
+    {
+     "property": "z",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 800.0
+      },
+      {
+       "time": 0.25,
+       "value": 842.217
+      },
+      {
+       "time": 0.5,
+       "value": 883.636
+      },
+      {
+       "time": 0.75,
+       "value": 923.477
+      },
+      {
+       "time": 1.0,
+       "value": 960.988
+      },
+      {
+       "time": 1.25,
+       "value": 995.459
+      },
+      {
+       "time": 1.5,
+       "value": 1026.241
+      },
+      {
+       "time": 1.75,
+       "value": 1052.752
+      },
+      {
+       "time": 2.0,
+       "value": 1074.492
+      },
+      {
+       "time": 2.25,
+       "value": 1091.05
+      },
+      {
+       "time": 2.5,
+       "value": 1102.115
+      },
+      {
+       "time": 2.75,
+       "value": 1107.477
+      },
+      {
+       "time": 3.0,
+       "value": 1107.034
+      },
+      {
+       "time": 3.25,
+       "value": 1100.796
+      },
+      {
+       "time": 3.5,
+       "value": 1088.88
+      },
+      {
+       "time": 3.75,
+       "value": 1071.511
+      },
+      {
+       "time": 4.0,
+       "value": 1049.017
+      },
+      {
+       "time": 4.25,
+       "value": 1021.822
+      },
+      {
+       "time": 4.5,
+       "value": 990.44
+      },
+      {
+       "time": 4.75,
+       "value": 955.463
+      },
+      {
+       "time": 5.0,
+       "value": 917.552
+      },
+      {
+       "time": 5.25,
+       "value": 877.421
+      },
+      {
+       "time": 5.5,
+       "value": 835.829
+      },
+      {
+       "time": 5.75,
+       "value": 793.561
+      },
+      {
+       "time": 6.0,
+       "value": 751.414
+      },
+      {
+       "time": 6.25,
+       "value": 710.185
+      },
+      {
+       "time": 6.5,
+       "value": 670.651
+      },
+      {
+       "time": 6.75,
+       "value": 633.558
+      },
+      {
+       "time": 7.0,
+       "value": 599.607
+      },
+      {
+       "time": 7.25,
+       "value": 569.44
+      },
+      {
+       "time": 7.5,
+       "value": 543.624
+      },
+      {
+       "time": 7.75,
+       "value": 522.647
+      },
+      {
+       "time": 8.0,
+       "value": 506.907
+      },
+      {
+       "time": 8.25,
+       "value": 496.698
+      },
+      {
+       "time": 8.5,
+       "value": 492.215
+      },
+      {
+       "time": 8.75,
+       "value": 493.542
+      },
+      {
+       "time": 9.0,
+       "value": 500.654
+      },
+      {
+       "time": 9.25,
+       "value": 513.416
+      },
+      {
+       "time": 9.5,
+       "value": 531.588
+      },
+      {
+       "time": 9.75,
+       "value": 554.827
+      },
+      {
+       "time": 10.0,
+       "value": 582.694
+      },
+      {
+       "time": 10.25,
+       "value": 614.662
+      },
+      {
+       "time": 10.5,
+       "value": 650.129
+      },
+      {
+       "time": 10.75,
+       "value": 688.426
+      },
+      {
+       "time": 11.0,
+       "value": 728.828
+      },
+      {
+       "time": 11.25,
+       "value": 770.574
+      },
+      {
+       "time": 11.5,
+       "value": 812.875
+      },
+      {
+       "time": 11.75,
+       "value": 854.933
+      },
+      {
+       "time": 12.0,
+       "value": 895.955
+      },
+      {
+       "time": 12.25,
+       "value": 935.165
+      },
+      {
+       "time": 12.5,
+       "value": 971.823
+      },
+      {
+       "time": 12.75,
+       "value": 1005.239
+      },
+      {
+       "time": 13.0,
+       "value": 1034.779
+      },
+      {
+       "time": 13.25,
+       "value": 1059.889
+      },
+      {
+       "time": 13.5,
+       "value": 1080.092
+      },
+      {
+       "time": 13.75,
+       "value": 1095.008
+      },
+      {
+       "time": 14.0,
+       "value": 1104.356
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 1.5,
+       "value": 0
+      },
+      {
+       "time": 2.5,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "orb-1",
+   "type": "mesh",
+   "shape": {
+    "type": "sphere",
+    "radius": 34,
+    "segments": 40
+   },
+   "y": 290.0,
+   "material": {
+    "color": "#F472B6",
+    "roughness": 0.12,
+    "emissive": "#111827"
+   },
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 636.898
+      },
+      {
+       "time": 0.25,
+       "value": 700.961
+      },
+      {
+       "time": 0.5,
+       "value": 768.299
+      },
+      {
+       "time": 0.75,
+       "value": 838.06
+      },
+      {
+       "time": 1.0,
+       "value": 909.363
+      },
+      {
+       "time": 1.25,
+       "value": 981.306
+      },
+      {
+       "time": 1.5,
+       "value": 1052.979
+      },
+      {
+       "time": 1.75,
+       "value": 1123.478
+      },
+      {
+       "time": 2.0,
+       "value": 1191.909
+      },
+      {
+       "time": 2.25,
+       "value": 1257.408
+      },
+      {
+       "time": 2.5,
+       "value": 1319.148
+      },
+      {
+       "time": 2.75,
+       "value": 1376.346
+      },
+      {
+       "time": 3.0,
+       "value": 1428.281
+      },
+      {
+       "time": 3.25,
+       "value": 1474.295
+      },
+      {
+       "time": 3.5,
+       "value": 1513.807
+      },
+      {
+       "time": 3.75,
+       "value": 1546.318
+      },
+      {
+       "time": 4.0,
+       "value": 1571.415
+      },
+      {
+       "time": 4.25,
+       "value": 1588.783
+      },
+      {
+       "time": 4.5,
+       "value": 1598.201
+      },
+      {
+       "time": 4.75,
+       "value": 1599.55
+      },
+      {
+       "time": 5.0,
+       "value": 1592.813
+      },
+      {
+       "time": 5.25,
+       "value": 1578.076
+      },
+      {
+       "time": 5.5,
+       "value": 1555.525
+      },
+      {
+       "time": 5.75,
+       "value": 1525.444
+      },
+      {
+       "time": 6.0,
+       "value": 1488.215
+      },
+      {
+       "time": 6.25,
+       "value": 1444.307
+      },
+      {
+       "time": 6.5,
+       "value": 1394.276
+      },
+      {
+       "time": 6.75,
+       "value": 1338.755
+      },
+      {
+       "time": 7.0,
+       "value": 1278.445
+      },
+      {
+       "time": 7.25,
+       "value": 1214.11
+      },
+      {
+       "time": 7.5,
+       "value": 1146.561
+      },
+      {
+       "time": 7.75,
+       "value": 1076.654
+      },
+      {
+       "time": 8.0,
+       "value": 1005.272
+      },
+      {
+       "time": 8.25,
+       "value": 933.317
+      },
+      {
+       "time": 8.5,
+       "value": 861.7
+      },
+      {
+       "time": 8.75,
+       "value": 791.326
+      },
+      {
+       "time": 9.0,
+       "value": 723.084
+      },
+      {
+       "time": 9.25,
+       "value": 657.838
+      },
+      {
+       "time": 9.5,
+       "value": 596.412
+      },
+      {
+       "time": 9.75,
+       "value": 539.582
+      },
+      {
+       "time": 10.0,
+       "value": 488.068
+      },
+      {
+       "time": 10.25,
+       "value": 442.52
+      },
+      {
+       "time": 10.5,
+       "value": 403.515
+      },
+      {
+       "time": 10.75,
+       "value": 371.546
+      },
+      {
+       "time": 11.0,
+       "value": 347.016
+      },
+      {
+       "time": 11.25,
+       "value": 330.236
+      },
+      {
+       "time": 11.5,
+       "value": 321.419
+      },
+      {
+       "time": 11.75,
+       "value": 320.674
+      },
+      {
+       "time": 12.0,
+       "value": 328.013
+      },
+      {
+       "time": 12.25,
+       "value": 343.342
+      },
+      {
+       "time": 12.5,
+       "value": 366.467
+      },
+      {
+       "time": 12.75,
+       "value": 397.096
+      },
+      {
+       "time": 13.0,
+       "value": 434.842
+      },
+      {
+       "time": 13.25,
+       "value": 479.227
+      },
+      {
+       "time": 13.5,
+       "value": 529.691
+      },
+      {
+       "time": 13.75,
+       "value": 585.595
+      },
+      {
+       "time": 14.0,
+       "value": 646.233
+      }
+     ]
+    },
+    {
+     "property": "z",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 1103.85
+      },
+      {
+       "time": 0.25,
+       "value": 1121.879
+      },
+      {
+       "time": 0.5,
+       "value": 1135.838
+      },
+      {
+       "time": 0.75,
+       "value": 1145.552
+      },
+      {
+       "time": 1.0,
+       "value": 1150.896
+      },
+      {
+       "time": 1.25,
+       "value": 1151.805
+      },
+      {
+       "time": 1.5,
+       "value": 1148.265
+      },
+      {
+       "time": 1.75,
+       "value": 1140.323
+      },
+      {
+       "time": 2.0,
+       "value": 1128.078
+      },
+      {
+       "time": 2.25,
+       "value": 1111.685
+      },
+      {
+       "time": 2.5,
+       "value": 1091.351
+      },
+      {
+       "time": 2.75,
+       "value": 1067.334
+      },
+      {
+       "time": 3.0,
+       "value": 1039.937
+      },
+      {
+       "time": 3.25,
+       "value": 1009.506
+      },
+      {
+       "time": 3.5,
+       "value": 976.427
+      },
+      {
+       "time": 3.75,
+       "value": 941.117
+      },
+      {
+       "time": 4.0,
+       "value": 904.023
+      },
+      {
+       "time": 4.25,
+       "value": 865.614
+      },
+      {
+       "time": 4.5,
+       "value": 826.375
+      },
+      {
+       "time": 4.75,
+       "value": 786.803
+      },
+      {
+       "time": 5.0,
+       "value": 747.398
+      },
+      {
+       "time": 5.25,
+       "value": 708.658
+      },
+      {
+       "time": 5.5,
+       "value": 671.072
+      },
+      {
+       "time": 5.75,
+       "value": 635.117
+      },
+      {
+       "time": 6.0,
+       "value": 601.246
+      },
+      {
+       "time": 6.25,
+       "value": 569.888
+      },
+      {
+       "time": 6.5,
+       "value": 541.439
+      },
+      {
+       "time": 6.75,
+       "value": 516.259
+      },
+      {
+       "time": 7.0,
+       "value": 494.667
+      },
+      {
+       "time": 7.25,
+       "value": 476.935
+      },
+      {
+       "time": 7.5,
+       "value": 463.287
+      },
+      {
+       "time": 7.75,
+       "value": 453.897
+      },
+      {
+       "time": 8.0,
+       "value": 448.882
+      },
+      {
+       "time": 8.25,
+       "value": 448.306
+      },
+      {
+       "time": 8.5,
+       "value": 452.177
+      },
+      {
+       "time": 8.75,
+       "value": 460.445
+      },
+      {
+       "time": 9.0,
+       "value": 473.006
+      },
+      {
+       "time": 9.25,
+       "value": 489.702
+      },
+      {
+       "time": 9.5,
+       "value": 510.32
+      },
+      {
+       "time": 9.75,
+       "value": 534.601
+      },
+      {
+       "time": 10.0,
+       "value": 562.237
+      },
+      {
+       "time": 10.25,
+       "value": 592.879
+      },
+      {
+       "time": 10.5,
+       "value": 626.14
+      },
+      {
+       "time": 10.75,
+       "value": 661.599
+      },
+      {
+       "time": 11.0,
+       "value": 698.808
+      },
+      {
+       "time": 11.25,
+       "value": 737.296
+      },
+      {
+       "time": 11.5,
+       "value": 776.577
+      },
+      {
+       "time": 11.75,
+       "value": 816.154
+      },
+      {
+       "time": 12.0,
+       "value": 855.526
+      },
+      {
+       "time": 12.25,
+       "value": 894.197
+      },
+      {
+       "time": 12.5,
+       "value": 931.677
+      },
+      {
+       "time": 12.75,
+       "value": 967.492
+      },
+      {
+       "time": 13.0,
+       "value": 1001.19
+      },
+      {
+       "time": 13.25,
+       "value": 1032.343
+      },
+      {
+       "time": 13.5,
+       "value": 1060.56
+      },
+      {
+       "time": 13.75,
+       "value": 1085.482
+      },
+      {
+       "time": 14.0,
+       "value": 1106.795
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 1.5,
+       "value": 0
+      },
+      {
+       "time": 2.5,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "orb-2",
+   "type": "mesh",
+   "shape": {
+    "type": "sphere",
+    "radius": 28,
+    "segments": 40
+   },
+   "y": 540.0,
+   "material": {
+    "color": "#FACC15",
+    "roughness": 0.12,
+    "emissive": "#111827"
+   },
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 633.178
+      },
+      {
+       "time": 0.25,
+       "value": 704.053
+      },
+      {
+       "time": 0.5,
+       "value": 782.745
+      },
+      {
+       "time": 0.75,
+       "value": 866.853
+      },
+      {
+       "time": 1.0,
+       "value": 953.806
+      },
+      {
+       "time": 1.25,
+       "value": 1040.948
+      },
+      {
+       "time": 1.5,
+       "value": 1125.617
+      },
+      {
+       "time": 1.75,
+       "value": 1205.227
+      },
+      {
+       "time": 2.0,
+       "value": 1277.346
+      },
+      {
+       "time": 2.25,
+       "value": 1339.772
+      },
+      {
+       "time": 2.5,
+       "value": 1390.596
+      },
+      {
+       "time": 2.75,
+       "value": 1428.267
+      },
+      {
+       "time": 3.0,
+       "value": 1451.634
+      },
+      {
+       "time": 3.25,
+       "value": 1459.983
+      },
+      {
+       "time": 3.5,
+       "value": 1453.059
+      },
+      {
+       "time": 3.75,
+       "value": 1431.074
+      },
+      {
+       "time": 4.0,
+       "value": 1394.699
+      },
+      {
+       "time": 4.25,
+       "value": 1345.045
+      },
+      {
+       "time": 4.5,
+       "value": 1283.629
+      },
+      {
+       "time": 4.75,
+       "value": 1212.327
+      },
+      {
+       "time": 5.0,
+       "value": 1133.318
+      },
+      {
+       "time": 5.25,
+       "value": 1049.014
+      },
+      {
+       "time": 5.5,
+       "value": 961.991
+      },
+      {
+       "time": 5.75,
+       "value": 874.907
+      },
+      {
+       "time": 6.0,
+       "value": 790.423
+      },
+      {
+       "time": 6.25,
+       "value": 711.118
+      },
+      {
+       "time": 6.5,
+       "value": 639.416
+      },
+      {
+       "time": 6.75,
+       "value": 577.507
+      },
+      {
+       "time": 7.0,
+       "value": 527.282
+      },
+      {
+       "time": 7.25,
+       "value": 490.276
+      },
+      {
+       "time": 7.5,
+       "value": 467.617
+      },
+      {
+       "time": 7.75,
+       "value": 460.0
+      },
+      {
+       "time": 8.0,
+       "value": 467.656
+      },
+      {
+       "time": 8.25,
+       "value": 490.352
+      },
+      {
+       "time": 8.5,
+       "value": 527.394
+      },
+      {
+       "time": 8.75,
+       "value": 577.65
+      },
+      {
+       "time": 9.0,
+       "value": 639.587
+      },
+      {
+       "time": 9.25,
+       "value": 711.311
+      },
+      {
+       "time": 9.5,
+       "value": 790.631
+      },
+      {
+       "time": 9.75,
+       "value": 875.126
+      },
+      {
+       "time": 10.0,
+       "value": 962.213
+      },
+      {
+       "time": 10.25,
+       "value": 1049.232
+      },
+      {
+       "time": 10.5,
+       "value": 1133.526
+      },
+      {
+       "time": 10.75,
+       "value": 1212.519
+      },
+      {
+       "time": 11.0,
+       "value": 1283.798
+      },
+      {
+       "time": 11.25,
+       "value": 1345.186
+      },
+      {
+       "time": 11.5,
+       "value": 1394.808
+      },
+      {
+       "time": 11.75,
+       "value": 1431.148
+      },
+      {
+       "time": 12.0,
+       "value": 1453.096
+      },
+      {
+       "time": 12.25,
+       "value": 1459.981
+      },
+      {
+       "time": 12.5,
+       "value": 1451.594
+      },
+      {
+       "time": 12.75,
+       "value": 1428.189
+      },
+      {
+       "time": 13.0,
+       "value": 1390.483
+      },
+      {
+       "time": 13.25,
+       "value": 1339.627
+      },
+      {
+       "time": 13.5,
+       "value": 1277.175
+      },
+      {
+       "time": 13.75,
+       "value": 1205.034
+      },
+      {
+       "time": 14.0,
+       "value": 1125.407
+      }
+     ]
+    },
+    {
+     "property": "z",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 591.879
+      },
+      {
+       "time": 0.25,
+       "value": 563.762
+      },
+      {
+       "time": 0.5,
+       "value": 542.861
+      },
+      {
+       "time": 0.75,
+       "value": 529.814
+      },
+      {
+       "time": 1.0,
+       "value": 525.021
+      },
+      {
+       "time": 1.25,
+       "value": 528.628
+      },
+      {
+       "time": 1.5,
+       "value": 540.524
+      },
+      {
+       "time": 1.75,
+       "value": 560.347
+      },
+      {
+       "time": 2.0,
+       "value": 587.49
+      },
+      {
+       "time": 2.25,
+       "value": 621.124
+      },
+      {
+       "time": 2.5,
+       "value": 660.223
+      },
+      {
+       "time": 2.75,
+       "value": 703.592
+      },
+      {
+       "time": 3.0,
+       "value": 749.905
+      },
+      {
+       "time": 3.25,
+       "value": 797.749
+      },
+      {
+       "time": 3.5,
+       "value": 845.662
+      },
+      {
+       "time": 3.75,
+       "value": 892.179
+      },
+      {
+       "time": 4.0,
+       "value": 935.881
+      },
+      {
+       "time": 4.25,
+       "value": 975.432
+      },
+      {
+       "time": 4.5,
+       "value": 1009.625
+      },
+      {
+       "time": 4.75,
+       "value": 1037.413
+      },
+      {
+       "time": 5.0,
+       "value": 1057.95
+      },
+      {
+       "time": 5.25,
+       "value": 1070.607
+      },
+      {
+       "time": 5.5,
+       "value": 1074.998
+      },
+      {
+       "time": 5.75,
+       "value": 1070.988
+      },
+      {
+       "time": 6.0,
+       "value": 1058.701
+      },
+      {
+       "time": 6.25,
+       "value": 1038.511
+      },
+      {
+       "time": 6.5,
+       "value": 1011.035
+      },
+      {
+       "time": 6.75,
+       "value": 977.113
+      },
+      {
+       "time": 7.0,
+       "value": 937.781
+      },
+      {
+       "time": 7.25,
+       "value": 894.24
+      },
+      {
+       "time": 7.5,
+       "value": 847.82
+      },
+      {
+       "time": 7.75,
+       "value": 799.939
+      },
+      {
+       "time": 8.0,
+       "value": 752.06
+      },
+      {
+       "time": 8.25,
+       "value": 705.646
+      },
+      {
+       "time": 8.5,
+       "value": 662.114
+      },
+      {
+       "time": 8.75,
+       "value": 622.793
+      },
+      {
+       "time": 9.0,
+       "value": 588.886
+      },
+      {
+       "time": 9.25,
+       "value": 561.428
+      },
+      {
+       "time": 9.5,
+       "value": 541.258
+      },
+      {
+       "time": 9.75,
+       "value": 528.991
+      },
+      {
+       "time": 10.0,
+       "value": 525.003
+      },
+      {
+       "time": 10.25,
+       "value": 529.415
+      },
+      {
+       "time": 10.5,
+       "value": 542.092
+      },
+      {
+       "time": 10.75,
+       "value": 562.648
+      },
+      {
+       "time": 11.0,
+       "value": 590.455
+      },
+      {
+       "time": 11.25,
+       "value": 624.662
+      },
+      {
+       "time": 11.5,
+       "value": 664.225
+      },
+      {
+       "time": 11.75,
+       "value": 707.936
+      },
+      {
+       "time": 12.0,
+       "value": 754.459
+      },
+      {
+       "time": 12.25,
+       "value": 802.373
+      },
+      {
+       "time": 12.5,
+       "value": 850.215
+      },
+      {
+       "time": 12.75,
+       "value": 896.523
+      },
+      {
+       "time": 13.0,
+       "value": 939.882
+      },
+      {
+       "time": 13.25,
+       "value": 978.968
+      },
+      {
+       "time": 13.5,
+       "value": 1012.588
+      },
+      {
+       "time": 13.75,
+       "value": 1039.713
+      },
+      {
+       "time": 14.0,
+       "value": 1059.516
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 1.5,
+       "value": 0
+      },
+      {
+       "time": 2.5,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plinth",
+   "type": "mesh",
+   "shape": {
+    "type": "cylinder",
+    "radius": 120,
+    "height": 40,
+    "segments": 64
+   },
+   "x": 960.0,
+   "y": 800.0,
+   "z": 380.0,
+   "material": {
+    "color": "#334155",
+    "roughness": 0.35
+   }
+  },
+  {
+   "id": "cube",
+   "type": "mesh",
+   "shape": {
+    "type": "box",
+    "width": 110,
+    "height": 110,
+    "depth": 110
+   },
+   "x": 960.0,
+   "y": 685.0,
+   "z": 380.0,
+   "rotationX": -20,
+   "material": {
+    "roughness": 0.3,
+    "faceColors": [
+     "#F97316",
+     "#FACC15",
+     "#22D3EE",
+     "#A855F7",
+     "#4ADE80",
+     "#F43F5E"
+    ]
+   },
+   "animations": [
+    {
+     "property": "rotationY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 14,
+       "value": 300
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vignette",
+   "type": "rect",
+   "width": 1920,
+   "height": 1080,
+   "fill": {
+    "type": "radial",
+    "center": [
+     960.0,
+     540.0
+    ],
+    "radius": [
+     1440.0,
+     918.0
+    ],
+    "stops": [
+     {
+      "offset": 0.55,
+      "color": "#00000000"
+     },
+     {
+      "offset": 1,
+      "color": "#000000B0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-top",
+   "type": "rect",
+   "width": 1920,
+   "height": 138,
+   "color": "#000000"
+  },
+  {
+   "id": "bar-bottom",
+   "type": "rect",
+   "y": 942,
+   "width": 1920,
+   "height": 138,
+   "color": "#000000"
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "anchor": "center",
+   "x": 960.0,
+   "text": "Rendered by FluxFrame  \u00b7  3D layers, camera, solid meshes, lights",
+   "fontFamily": "Inter",
+   "fontSize": 30,
+   "color": "#CBD5E1",
+   "letterSpacing": 2,
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 11.2,
+       "value": 0
+      },
+      {
+       "time": 12.0,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 11.2,
+       "value": 1025.0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 12.0,
+       "value": 1011.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fade-in",
+   "type": "rect",
+   "width": 1920,
+   "height": 1080,
+   "color": "#000000",
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 1
+      },
+      {
+       "time": 0.9,
+       "value": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fade-out",
+   "type": "rect",
+   "width": 1920,
+   "height": 1080,
+   "color": "#000000",
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 13.2,
+       "value": 0
+      },
+      {
+       "time": 14.0,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
