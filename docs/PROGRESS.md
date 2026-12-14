@@ -4,7 +4,7 @@
 Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur · P2.4 video layers · P2.5 path following + seeded particles.
 **All five sub-gates PASSED (2026-12-14).** Not committed yet (commits need the owner's OK). Remaining owner decisions: commit/push, `blurQuality` fast option, Linux goldens, license.
 
-### Group C — production needs (owner approval 2026-12-14) — status: DONE (macOS verified; Linux goldens pending CI)
+### Group C — production needs (owner approval 2026-12-14) — status: DONE (macOS verified; Linux CI run 49269359383: only the 27 new goldens were missing)
 ADR 0020.
 - **Transparent background:** `"background": "transparent"` gives RGBA PNG via `frame`, and `render` rejects it (exit 2).
   - Tests: `render::transparent_background_keeps_unpremultiplied_alpha`, CLI `transparent_background_frame_is_rgba_and_render_is_rejected`.
@@ -32,7 +32,7 @@ ADR 0020.
   - inline-layer pattern tiles (assets instead);
   - preview reload on asset-only edits;
   - loudnorm (group A, optional).
-- **Linux goldens:** new fixtures (dash, mirror, path-arcs, radial-ellipse, rich-text, transparent, rotation-y, pattern, symbols) need the CI golden-candidates artifact reviewed and committed.
+- **Linux goldens:** the 27 candidates for the new fixtures (dash, mirror, path-arcs, radial-ellipse, rich-text, transparent, rotation-y, pattern, symbols) from CI run 49269359383 were reviewed against macos-aarch64. mirror is byte-identical. The others differ only by anti-aliasing: PSNR 56–75 dB, and transparent is 45 dB because the differences fall on its semi-transparent circle edge. Side-by-side diffs of transparent, pattern and rich-text are visually identical. The 99 existing Linux goldens re-rendered byte-identical.
 
 ### Group B — text engine (owner approval 2026-12-14) — status: DONE
 ADR 0019.
