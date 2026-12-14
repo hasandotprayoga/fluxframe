@@ -357,9 +357,40 @@ export const cameraTrack = (property: CameraProperty, keyframes: Keyframe[] | Cl
   property,
   keyframes: keyframes instanceof Clip ? keyframes.at(offset) : keyframes,
 });
+/** Geometry of a mesh, centered on the layer origin (x right, y down, z away). */
+export type MeshShape =
+  | { type: "box"; width: number; height: number; depth: number }
+  | { type: "sphere"; radius: number; segments?: number }
+  /** Axis along y. */
+  | { type: "cylinder"; radius: number; height: number; segments?: number }
+  /** Two-sided rectangle in the x/y plane (rotationX 90 for a floor). */
+  | { type: "plane"; width: number; height: number }
+  /** Extrude SVG path data along z. */
+  | { type: "extrude"; d: string; fillRule?: "nonzero" | "evenodd"; depth: number }
+  /** Extrude one line of text (font asset family) along z. */
+  | { type: "extrude"; text: string; fontFamily: string; fontSize: number; letterSpacing?: number; depth: number };
+export interface Material {
+  color?: string;
+  /** 0 = sharp highlight, 1 = matte (default 0.5). */
+  roughness?: number;
+  emissive?: string;
+  /** Box only: front, back, left, right, top, bottom. */
+  faceColors?: [string, string, string, string, string, string];
+}
+/** 3D.2: solid object, always 3D (top level or in a preserve3d group). No anchor. */
+export interface MeshLayer extends Omit<Common, "perspective" | "backfaceVisible" | "threeD"> {
+  id: string; type: "mesh"; shape: MeshShape; material?: Material; threeD?: true;
+}
+export type Light =
+  | { type: "ambient"; color?: string; intensity?: number }
+  /** `direction`: where the light travels (world axes). */
+  | { type: "directional"; color?: string; intensity?: number; direction: [number, number, number]; castShadow?: boolean }
+  /** `range`: distance at which it fades to 0 (none = no falloff). */
+  | { type: "point"; color?: string; intensity?: number; x: number; y: number; z: number; range?: number };
+
 export type Layer =
   | RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | VideoLayer | TextLayer | GroupLayer | ParticlesLayer
-  | UseLayer;
+  | UseLayer | MeshLayer;
 
 export type Asset =
   | { type: "image"; src: string }
@@ -391,7 +422,9 @@ export interface Composition {
   symbols?: Record<string, Layer>;
   /** "exact" (default, pixel-exact) or "fast" (sigma >= 10 blurred at reduced resolution; ADR 0017). */
   blurQuality?: "exact" | "fast";
-  assets?: Record<string, Asset>; audio?: AudioTrack[]; loudness?: Loudness; camera?: Camera; layers: Layer[];
+  assets?: Record<string, Asset>; audio?: AudioTrack[]; loudness?: Loudness; camera?: Camera;
+  /** Lights of mesh layers (default: soft ambient + shadow-casting key light). */
+  lights?: Light[]; layers: Layer[];
 }
 
 type Props<L> = L extends unknown ? Omit<L, "id" | "type"> : never;

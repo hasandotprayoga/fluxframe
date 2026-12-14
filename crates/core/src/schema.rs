@@ -32,7 +32,84 @@ pub(crate) struct Composition {
     /// Camera for `threeD` layers (default: a camera that shows the z = 0
     /// plane at 1:1 from the frame center).
     pub camera: Option<CameraDef>,
+    /// Lights of `mesh` layers (default: a soft ambient plus a key light).
+    pub lights: Option<Vec<LightDef>>,
     pub layers: Vec<LayerDef>,
+}
+
+/// A light for `mesh` layers. Colors are `#RRGGBB`; intensity scales it.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum LightDef {
+    Ambient {
+        color: Option<String>,
+        intensity: Option<f64>,
+    },
+    /// Parallel light travelling along `direction` (world axes).
+    Directional {
+        color: Option<String>,
+        intensity: Option<f64>,
+        direction: [f64; 3],
+        #[serde(rename = "castShadow")]
+        cast_shadow: Option<bool>,
+    },
+    /// Light at a point; `range` (pixels) fades it to 0 linearly.
+    Point {
+        color: Option<String>,
+        intensity: Option<f64>,
+        x: f64,
+        y: f64,
+        z: f64,
+        range: Option<f64>,
+    },
+}
+
+/// Geometry of a `mesh` layer, centered on the layer origin.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum MeshShapeDef {
+    Box {
+        width: f64,
+        height: f64,
+        depth: f64,
+    },
+    Sphere {
+        radius: f64,
+        segments: Option<u32>,
+    },
+    Cylinder {
+        radius: f64,
+        height: f64,
+        segments: Option<u32>,
+    },
+    /// Flat two-sided rectangle in the layer's x/y plane.
+    Plane {
+        width: f64,
+        height: f64,
+    },
+    /// SVG path data or text outlines extruded along z.
+    #[serde(rename_all = "camelCase")]
+    Extrude {
+        d: Option<String>,
+        fill_rule: Option<FillRuleDef>,
+        text: Option<String>,
+        font_family: Option<String>,
+        font_size: Option<f64>,
+        letter_spacing: Option<f64>,
+        depth: f64,
+    },
+}
+
+#[derive(Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct MaterialDef {
+    pub color: Option<String>,
+    /// 0 = mirror-like highlight, 1 = matte.
+    pub roughness: Option<f64>,
+    /// Added light the surface gives off (not lit by lights).
+    pub emissive: Option<String>,
+    /// Per-face colors of a box: front, back, left, right, top, bottom.
+    pub face_colors: Option<Vec<String>>,
 }
 
 /// Two-node camera (position and point of interest), all animatable.
@@ -148,6 +225,8 @@ pub(crate) enum LayerType {
     Particles,
     /// An instance of a symbol (compiles to a group).
     Use,
+    /// Solid 3D object (3D.2).
+    Mesh,
 }
 
 impl LayerType {
@@ -163,6 +242,7 @@ impl LayerType {
             LayerType::Video => "video",
             LayerType::Particles => "particles",
             LayerType::Use => "use",
+            LayerType::Mesh => "mesh",
         }
     }
 }
@@ -246,6 +326,9 @@ pub(crate) struct LayerDef {
     pub motion_path: Option<MotionPathDef>,
     // particles (P2.5)
     pub particles: Option<ParticlesDef>,
+    // mesh (3D.2)
+    pub shape: Option<MeshShapeDef>,
+    pub material: Option<MaterialDef>,
 }
 
 #[derive(Debug, Deserialize, Clone)]

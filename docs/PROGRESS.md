@@ -1,5 +1,33 @@
 # FluxFrame progress
 
+## 3D.2 — Solid meshes and lights (owner approval 2026-12-14) — status: DONE on macOS (Linux goldens: CI pending)
+ADR 0023.
+- **Implemented:**
+  - `mesh` layers: box, sphere, cylinder, plane, and `extrude` of path data or text. Triangulation uses lyon_tessellation; it is the new dependency.
+  - `material`: color, roughness, emissive, faceColors.
+  - Root `lights`: ambient, directional with shadow maps, point.
+  - CPU rasterizer with a depth buffer and 2×2 supersampling, plus Lambert and Blinn-Phong lighting.
+  - Meshes are sorted together with 3D planes.
+- **Tests:**
+  - `three_d.rs` has 7 new tests:
+    - the sphere silhouette area is within 3 % of the analytic projection;
+    - the nearer mesh wins whatever the list order;
+    - a box face lit head-on equals its color (±2), and ambient-only matches the linear-light formula;
+    - a box casts a shadow on a floor plane, and the far floor is unchanged;
+    - effects, motion blur and the cache give identical frames;
+    - extruded text renders, and an evenodd ring keeps its hole;
+    - meshes behind the camera are skipped.
+  - `solid.rs` unit tests: signed volume of box, sphere and cylinder is exact or within 1 %, including an extruded ring with a hole; curve flattening stays within 0.05 px of a circle.
+- **Fixtures:** valid/three-d-solids (+3 macOS goldens, checked visually), invalid/mesh-* (6) and light-* (2), semantic/ (7). The total is now 286.
+- **Speed:** a 1920×1080 test scene (5 meshes, shadows, point light, moving camera) rendered 120 frames in 8.06 s end to end (14.9 fps) on this Mac. This is one measurement, not a benchmark.
+- **Change to 3D.1:** the uniform `scale` now also scales depth (z) in 3D transforms, so a scaled `preserve3d` group of planes keeps its proportions. Existing goldens are unchanged.
+- **Sample film:** `examples/cinematic_3d.py` generates `examples/cinematic_3d.json` and a synthesized score. Rendering it gives `out/cinematic-3d.mp4`: 14 s, 1920×1080, 30 fps.
+  - It shows 3D.1 cards and text, an extruded title, pillars, orbiting spheres, three lights with shadows, and an orbit/crane/push-in camera.
+  - Render time: 420 frames in 41.05 s (10.2 fps end to end).
+  - Audio: loudness −16.0 LUFS integrated by ebur128, true peak −2.1 dBFS.
+  - Making it led to one fix: `plane` meshes no longer cast shadows.
+- **Known limits:** interpenetrating solids are not resolved across meshes (each mesh has its own depth buffer); no textures, bevels, glTF, or lit 3D.1 planes.
+
 ## 3D.1 — 3D layers and camera (owner approval 2026-12-14: 3D before the studio) — status: DONE on macOS (Linux goldens: CI pending)
 ADR 0022; contract amended in MOTION_GRAPHICS.md.
 - **Implemented:**

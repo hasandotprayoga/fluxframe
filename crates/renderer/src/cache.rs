@@ -209,6 +209,8 @@ pub(crate) fn sample_hash_with(node: &Node, frame: u32, t: f64, extra: &[f64]) -
 
 fn content(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
     match &node.kind {
+        // Lit by scene lights and shadows: treat every time as different.
+        NodeKind::Mesh { .. } => h.f64(t),
         NodeKind::Rect {
             corner_radius,
             fill,

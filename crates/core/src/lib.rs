@@ -10,6 +10,7 @@ mod composite;
 mod error;
 pub mod helpers;
 mod limits;
+mod mesh;
 mod motion;
 mod particles;
 mod path_data;
@@ -35,6 +36,10 @@ pub use composite::{
 };
 pub use error::{Issue, IssueKind, LoadError};
 pub use limits::{FrameSize, Limits, MAX_DIMENSION, MAX_PIXELS};
+pub use mesh::{
+    default_lights, light_color, linear_to_srgb, srgb_to_linear, ExtrudeSource, Light, Material,
+    MeshShape, DEFAULT_SEGMENTS, MAX_LIGHTS, MAX_LIGHT_INTENSITY, MESH_SEGMENTS,
+};
 pub use motion::{MotionPath, PathPoint};
 pub use particles::{
     Particle, ParticleShape, ParticleSystem, Range, MAX_PARTICLES, MAX_PARTICLE_COLORS,

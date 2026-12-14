@@ -11,7 +11,7 @@
 use fluxframe_core::{CameraState, NodeState};
 use skia_safe::Matrix;
 
-type V3 = [f64; 3];
+pub(crate) type V3 = [f64; 3];
 
 /// Row-major 4x4 matrix acting on column vectors `(x, y, z, 1)`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -43,10 +43,11 @@ impl Mat4 {
         m
     }
 
-    fn scale(x: f64, y: f64) -> Mat4 {
+    fn scale(x: f64, y: f64, z: f64) -> Mat4 {
         let mut m = Mat4::IDENTITY;
         m.0[0][0] = x;
         m.0[1][1] = y;
+        m.0[2][2] = z;
         m
     }
 
@@ -80,10 +81,42 @@ impl Mat4 {
     fn col(&self, j: usize) -> [f64; 4] {
         [self.0[0][j], self.0[1][j], self.0[2][j], self.0[3][j]]
     }
+
+    /// Image of point `p`.
+    pub fn point(&self, p: V3) -> V3 {
+        let m = &self.0;
+        [0, 1, 2].map(|i| m[i][0] * p[0] + m[i][1] * p[1] + m[i][2] * p[2] + m[i][3])
+    }
+
+    /// Inverse transpose of the linear part (maps normals), or `None` if it
+    /// is singular.
+    pub fn normal_matrix(&self) -> Option<[[f64; 3]; 3]> {
+        let m = &self.0;
+        let a = |i: usize, j: usize| m[i][j];
+        let det = a(0, 0) * (a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1))
+            - a(0, 1) * (a(1, 0) * a(2, 2) - a(1, 2) * a(2, 0))
+            + a(0, 2) * (a(1, 0) * a(2, 1) - a(1, 1) * a(2, 0));
+        if det.abs() < 1e-12 || !det.is_finite() {
+            return None;
+        }
+        // (M^-1)^T = cofactor matrix / det.
+        let c = |i: usize, j: usize| {
+            let (r0, r1) = ((i + 1) % 3, (i + 2) % 3);
+            let (c0, c1) = ((j + 1) % 3, (j + 2) % 3);
+            (a(r0, c0) * a(r1, c1) - a(r0, c1) * a(r1, c0)) / det
+        };
+        Some([
+            [c(0, 0), c(0, 1), c(0, 2)],
+            [c(1, 0), c(1, 1), c(1, 2)],
+            [c(2, 0), c(2, 1), c(2, 2)],
+        ])
+    }
 }
 
 /// Local-to-parent transform of a 3D layer:
-/// `translate(x, y, z) · rotZ · rotY · rotX · scale(sx, sy) · translate(−anchor)`.
+/// `translate(x, y, z) · rotZ · rotY · rotX · scale(sx, sy, s) · translate(−anchor)`,
+/// where the depth scale `s` is the uniform `scale` (it moves the children
+/// of a `preserve3d` group in depth and scales meshes).
 pub(crate) fn layer_transform(st: &NodeState, anchor: (f64, f64)) -> Mat4 {
     let mut m = Mat4::translate(st.x, st.y, st.z);
     if st.rotation != 0.0 {
@@ -95,7 +128,7 @@ pub(crate) fn layer_transform(st: &NodeState, anchor: (f64, f64)) -> Mat4 {
     if st.rotation_x != 0.0 {
         m = m.mul(&Mat4::rot_x(st.rotation_x));
     }
-    m.mul(&Mat4::scale(st.scale_x, st.scale_y))
+    m.mul(&Mat4::scale(st.scale_x, st.scale_y, st.scale_z))
         .mul(&Mat4::translate(-anchor.0, -anchor.1, 0.0))
 }
 
@@ -177,6 +210,17 @@ impl View {
         Matrix::new_all(a.0, a.1, a.2, b.0, b.1, b.2, c.0, c.1, c.2)
     }
 
+    /// Screen numerators and projective depth of world point `p`: screen
+    /// `(c[0] / c[2], c[1] / c[2])`.
+    pub fn clip(&self, p: V3) -> V3 {
+        let q = [p[0], p[1], p[2], 1.0];
+        [
+            dot(self.rows[0], q),
+            dot(self.rows[1], q),
+            dot(self.rows[2], q),
+        ]
+    }
+
     /// Camera-space depth (pixels along the view direction) of local point `p`.
     pub fn depth(&self, world: &Mat4, p: (f64, f64)) -> f64 {
         let q = world.0.map(|r| r[0] * p.0 + r[1] * p.1 + r[3]);
@@ -199,36 +243,64 @@ impl View {
 #[derive(Debug, Clone)]
 pub(crate) struct SortPlane {
     pub depth: f64,
-    corners: [V3; 4],
-    normal: V3,
-    point: V3,
+    /// World-space corners of the item's bounds.
+    corners: Vec<V3>,
+    /// (unit normal, point) of a flat item; `None` for solids.
+    plane: Option<(V3, V3)>,
 }
 
 impl SortPlane {
     /// `bx, by, w, h`: the layer's local box (may be empty).
     pub fn new(view: &View, world: &Mat4, b: (f64, f64, f64, f64)) -> SortPlane {
         let (bx, by, w, h) = b;
-        let at = |u: f64, v: f64| {
-            let q = world.0.map(|r| r[0] * u + r[1] * v + r[3]);
-            [q[0], q[1], q[2]]
-        };
+        let at = |u: f64, v: f64| world.point([u, v, 0.0]);
         let n = world.col(2);
         SortPlane {
             depth: view.depth(world, (bx + w / 2.0, by + h / 2.0)),
-            corners: [
+            corners: vec![
                 at(bx, by),
                 at(bx + w, by),
                 at(bx, by + h),
                 at(bx + w, by + h),
             ],
-            normal: normalize([n[0], n[1], n[2]]).unwrap_or([0.0, 0.0, 1.0]),
-            point: at(bx, by),
+            plane: Some((
+                normalize([n[0], n[1], n[2]]).unwrap_or([0.0, 0.0, 1.0]),
+                at(bx, by),
+            )),
         }
     }
 
-    fn side(&self, p: V3) -> f64 {
-        let d = sub(p, self.point);
-        self.normal[0] * d[0] + self.normal[1] * d[1] + self.normal[2] * d[2]
+    /// A mesh with local bounds `min..max`; flat (zero depth) bounds sort
+    /// like a plane.
+    pub fn solid(view: &View, world: &Mat4, min: V3, max: V3) -> SortPlane {
+        let mut corners = Vec::with_capacity(8);
+        for &x in &[min[0], max[0]] {
+            for &y in &[min[1], max[1]] {
+                for &z in &[min[2], max[2]] {
+                    corners.push(world.point([x, y, z]));
+                }
+            }
+        }
+        let c = world.point([0, 1, 2].map(|i| (min[i] + max[i]) / 2.0));
+        let cq = [c[0], c[1], c[2], 1.0];
+        let flat = (max[2] - min[2]).abs() < 1e-9;
+        let n = world.col(2);
+        SortPlane {
+            depth: dot(view.depth, cq),
+            corners,
+            plane: if flat {
+                normalize([n[0], n[1], n[2]]).map(|n| (n, c))
+            } else {
+                None
+            },
+        }
+    }
+
+    /// Signed distance of `p` from the item's plane (0 for solids).
+    fn side(&self, p: V3) -> Option<f64> {
+        let (n, q) = self.plane?;
+        let d = sub(p, q);
+        Some(n[0] * d[0] + n[1] * d[1] + n[2] * d[2])
     }
 }
 
@@ -240,19 +312,24 @@ pub(crate) const MAX_PLANE_SORT: usize = 512;
 /// True if `a` must be drawn before `b`: `a` lies entirely on the far side
 /// of `b`'s plane, or `b` entirely on the camera side of `a`'s plane.
 fn behind(a: &SortPlane, b: &SortPlane, camera: V3) -> bool {
-    let cam_b = b.side(camera);
-    let cam_a = a.side(camera);
-    if cam_b.abs() > PLANE_EPS
-        && a.corners
-            .iter()
-            .all(|&p| b.side(p) * cam_b.signum() <= PLANE_EPS)
-    {
-        return true;
+    if let Some(cam_b) = b.side(camera) {
+        if cam_b.abs() > PLANE_EPS
+            && a.corners
+                .iter()
+                .all(|&p| b.side(p).unwrap_or(0.0) * cam_b.signum() <= PLANE_EPS)
+        {
+            return true;
+        }
     }
-    cam_a.abs() > PLANE_EPS
-        && b.corners
-            .iter()
-            .all(|&p| a.side(p) * cam_a.signum() >= -PLANE_EPS)
+    match a.side(camera) {
+        Some(cam_a) => {
+            cam_a.abs() > PLANE_EPS
+                && b.corners
+                    .iter()
+                    .all(|&p| a.side(p).unwrap_or(0.0) * cam_a.signum() >= -PLANE_EPS)
+        }
+        None => false,
+    }
 }
 
 /// Back-to-front order of `planes` (indices). Planes that do not intersect
@@ -366,6 +443,7 @@ mod tests {
             y: 0.0,
             scale_x: 1.0,
             scale_y: 1.0,
+            scale_z: 1.0,
             rotation: 0.0,
             rotation_y: 0.0,
             perspective: 1000.0,

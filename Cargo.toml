@@ -21,3 +21,4 @@ serde_path_to_error = "0.1"
 clap = { version = "4", features = ["derive"] }
 ctrlc = "3"
 roxmltree = "0.21"
+lyon_tessellation = "1"

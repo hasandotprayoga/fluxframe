@@ -10,6 +10,7 @@ publish.workspace = true
 fluxframe-core.workspace = true
 skia-safe = { workspace = true, features = ["textlayout"] }
 thiserror.workspace = true
+lyon_tessellation.workspace = true
 
 [dev-dependencies]
 fluxframe-encoder.workspace = true

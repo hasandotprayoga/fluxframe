@@ -14,13 +14,18 @@ use crate::{
     },
     error::{Issue, LoadError},
     limits::{FrameSize, Limits},
+    mesh::{
+        light_color, ExtrudeSource, Light, Material, MeshShape, DEFAULT_SEGMENTS, MAX_LIGHTS,
+        MAX_LIGHT_INTENSITY, MESH_SEGMENTS,
+    },
     motion::MotionPath,
     particles::{ParticleShape, ParticleSystem, Range, MAX_PARTICLES, MAX_PARTICLE_COLORS},
     path_data::{parse_path_data, PathCmd},
     schema::{
         self, AlignDef, AnchorDef, AssetType, BlendDef, CapDef, DirectionDef, EasingDef,
         EasingObject, EffectDef, FillDef, FillRuleDef, FitDef, FontStyleDef, JoinDef, KeyValueDef,
-        LayerDef, LayerType, PropertyDef, StopDef, StrokeDef, TrackDef, MAX_RUNS,
+        LayerDef, LayerType, LightDef, MaterialDef, MeshShapeDef, PropertyDef, StopDef, StrokeDef,
+        TrackDef, MAX_RUNS,
     },
     svg::{parse_svg, SvgDoc, SvgLimits},
     text::{
@@ -161,6 +166,11 @@ pub enum NodeKind {
         direction: TextDirection,
         cluster: Option<ClusterAnimation>,
     },
+    /// Solid 3D object (3D.2), always a 3D layer, lit by the scene lights.
+    Mesh {
+        shape: MeshShape,
+        material: Material,
+    },
     /// Children are drawn back-to-front in the group's local coordinates.
     /// Group opacity composites the children as one isolated layer.
     Group {
@@ -261,6 +271,8 @@ pub struct NodeState {
     /// about its anchor.
     pub scale_x: f64,
     pub scale_y: f64,
+    /// Depth scale of meshes: the uniform `scale` only.
+    pub scale_z: f64,
     pub rotation: f64,
     /// Degrees about the vertical axis (see `Node::rotation_y`).
     pub rotation_y: f64,
@@ -393,6 +405,7 @@ impl Node {
             y,
             scale_x: s * self.scale_x.sample_signed(t),
             scale_y: s * self.scale_y.sample_signed(t),
+            scale_z: s,
             rotation,
             rotation_y: self.rotation_y.sample(t),
             perspective: self.perspective,
@@ -524,6 +537,8 @@ pub struct CompiledScene {
     pub blur_quality: BlurQuality,
     /// Camera of the 3D layers (the default camera if none is authored).
     pub camera: Camera,
+    /// Lights of mesh layers (`default_lights()` if none are authored).
+    pub lights: Vec<Light>,
 }
 
 impl CompiledScene {
@@ -620,6 +635,8 @@ struct Compiler<'a> {
     total_keyframes: usize,
     /// 3D layers compiled so far.
     three_d_layers: usize,
+    /// Mesh layers compiled so far.
+    mesh_layers: usize,
     /// Symbol definitions (`$.symbols`); cyclic ones are moved to
     /// `cyclic_symbols` (reported once, never expanded).
     symbols: BTreeMap<String, LayerDef>,
@@ -654,6 +671,7 @@ impl<'a> Compiler<'a> {
             next_index: 0,
             total_keyframes: 0,
             three_d_layers: 0,
+            mesh_layers: 0,
             symbols: BTreeMap::new(),
             cyclic_symbols: BTreeSet::new(),
         }
@@ -911,6 +929,18 @@ impl<'a> Compiler<'a> {
                 "the camera only affects `threeD` layers, and there are none",
             );
         }
+        let lights = match &c.lights {
+            Some(defs) => {
+                if self.mesh_layers == 0 {
+                    self.invalid(
+                        "$.lights",
+                        "lights only affect `mesh` layers, and there are none",
+                    );
+                }
+                self.compile_lights(defs)
+            }
+            None => crate::mesh::default_lights(),
+        };
         if self.next_index > self.limits.max_nodes {
             self.invalid(
                 "$.layers",
@@ -950,6 +980,7 @@ impl<'a> Compiler<'a> {
                     schema::BlurQualityDef::Fast => BlurQuality::Fast,
                 },
                 camera,
+                lights,
             }),
             _ => Err(LoadError::Invalid(self.issues)),
         }
@@ -1100,6 +1131,276 @@ impl<'a> Compiler<'a> {
             svg_index,
             audio_index,
         }
+    }
+
+    fn compile_lights(&mut self, defs: &[LightDef]) -> Vec<Light> {
+        if defs.len() > MAX_LIGHTS {
+            self.invalid("$.lights", format!("at most {MAX_LIGHTS} lights"));
+        }
+        let mut out = Vec::new();
+        for (i, d) in defs.iter().enumerate() {
+            let base = format!("$.lights[{i}]");
+            let color = |c: &mut Self, col: &Option<String>, int: Option<f64>| {
+                let rgb = match col {
+                    Some(s) => {
+                        let v = c.parse_color_at(&format!("{base}.color"), s);
+                        if v.a != 255 {
+                            c.invalid(format!("{base}.color"), "light colors must be opaque");
+                        }
+                        v
+                    }
+                    None => Rgba8::rgb(255, 255, 255),
+                };
+                let intensity = int.unwrap_or(1.0);
+                c.check_num(
+                    &format!("{base}.intensity"),
+                    intensity,
+                    0.0,
+                    MAX_LIGHT_INTENSITY,
+                    false,
+                );
+                light_color(rgb, intensity)
+            };
+            out.push(match d {
+                LightDef::Ambient {
+                    color: c,
+                    intensity,
+                } => Light::Ambient {
+                    color: color(self, c, *intensity),
+                },
+                LightDef::Directional {
+                    color: c,
+                    intensity,
+                    direction,
+                    cast_shadow,
+                } => {
+                    let col = color(self, c, *intensity);
+                    let ok = direction.iter().enumerate().all(|(k, v)| {
+                        self.check_num(
+                            &format!("{base}.direction[{k}]"),
+                            *v,
+                            -MAX_COORD,
+                            MAX_COORD,
+                            false,
+                        )
+                    });
+                    let n = direction.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    if ok && (n.is_nan() || n <= 1e-9) {
+                        self.invalid(format!("{base}.direction"), "direction must not be zero");
+                    }
+                    let n = if n > 1e-9 { n } else { 1.0 };
+                    Light::Directional {
+                        color: col,
+                        direction: direction.map(|v| v / n),
+                        cast_shadow: cast_shadow.unwrap_or(false),
+                    }
+                }
+                LightDef::Point {
+                    color: c,
+                    intensity,
+                    x,
+                    y,
+                    z,
+                    range,
+                } => {
+                    let col = color(self, c, *intensity);
+                    for (k, v) in [("x", x), ("y", y), ("z", z)] {
+                        self.check_num(&format!("{base}.{k}"), *v, -MAX_COORD, MAX_COORD, false);
+                    }
+                    if let Some(r) = range {
+                        self.check_num(&format!("{base}.range"), *r, 0.0, MAX_COORD, true);
+                    }
+                    Light::Point {
+                        color: col,
+                        position: [*x, *y, *z],
+                        range: *range,
+                    }
+                }
+            });
+        }
+        out
+    }
+
+    fn mesh_shape(
+        &mut self,
+        def: &MeshShapeDef,
+        path: &str,
+        font_index: &BTreeMap<String, usize>,
+    ) -> MeshShape {
+        let size = |c: &mut Self, name: &str, v: f64| {
+            c.check_num(&format!("{path}.{name}"), v, 0.0, MAX_COORD, true);
+            v
+        };
+        let segments = |c: &mut Self, v: Option<u32>| {
+            let s = v.unwrap_or(DEFAULT_SEGMENTS);
+            if !(MESH_SEGMENTS.0..=MESH_SEGMENTS.1).contains(&s) {
+                c.invalid(
+                    format!("{path}.segments"),
+                    format!("must be {} to {}", MESH_SEGMENTS.0, MESH_SEGMENTS.1),
+                );
+            }
+            s.clamp(MESH_SEGMENTS.0, MESH_SEGMENTS.1)
+        };
+        match def {
+            MeshShapeDef::Box {
+                width,
+                height,
+                depth,
+            } => MeshShape::Box {
+                width: size(self, "width", *width),
+                height: size(self, "height", *height),
+                depth: size(self, "depth", *depth),
+            },
+            MeshShapeDef::Sphere {
+                radius,
+                segments: n,
+            } => MeshShape::Sphere {
+                radius: size(self, "radius", *radius),
+                segments: segments(self, *n),
+            },
+            MeshShapeDef::Cylinder {
+                radius,
+                height,
+                segments: n,
+            } => MeshShape::Cylinder {
+                radius: size(self, "radius", *radius),
+                height: size(self, "height", *height),
+                segments: segments(self, *n),
+            },
+            MeshShapeDef::Plane { width, height } => MeshShape::Plane {
+                width: size(self, "width", *width),
+                height: size(self, "height", *height),
+            },
+            MeshShapeDef::Extrude {
+                d,
+                fill_rule,
+                text,
+                font_family,
+                font_size,
+                letter_spacing,
+                depth,
+            } => {
+                let depth = size(self, "depth", *depth);
+                let text_fields =
+                    font_family.is_some() || font_size.is_some() || letter_spacing.is_some();
+                let source = match (d, text) {
+                    (Some(d), None) => {
+                        if text_fields {
+                            self.invalid(
+                                path.to_string(),
+                                "`fontFamily`, `fontSize` and `letterSpacing` are for `text` extrusion",
+                            );
+                        }
+                        ExtrudeSource::Path(self.local_path(path, d, *fill_rule))
+                    }
+                    (None, Some(t)) => {
+                        if fill_rule.is_some() {
+                            self.invalid(
+                                format!("{path}.fillRule"),
+                                "`fillRule` is for `d` extrusion",
+                            );
+                        }
+                        if t.is_empty() || t.chars().any(char::is_control) {
+                            self.invalid(
+                                format!("{path}.text"),
+                                "must be one non-empty line without control characters",
+                            );
+                        }
+                        let font = match font_family {
+                            Some(f) => match font_index.get(f) {
+                                Some(&i) => i,
+                                None => {
+                                    self.invalid(
+                                        format!("{path}.fontFamily"),
+                                        format!("unknown font family {f:?} (declare a font asset)"),
+                                    );
+                                    0
+                                }
+                            },
+                            None => {
+                                self.invalid(
+                                    path.to_string(),
+                                    "text extrusion requires `fontFamily`",
+                                );
+                                0
+                            }
+                        };
+                        let size_px = match font_size {
+                            Some(v) => size(self, "fontSize", *v),
+                            None => {
+                                self.invalid(
+                                    path.to_string(),
+                                    "text extrusion requires `fontSize`",
+                                );
+                                1.0
+                            }
+                        };
+                        let ls = letter_spacing.unwrap_or(0.0);
+                        self.check_num(
+                            &format!("{path}.letterSpacing"),
+                            ls,
+                            -MAX_LETTER_SPACING,
+                            MAX_LETTER_SPACING,
+                            false,
+                        );
+                        ExtrudeSource::Text {
+                            text: t.clone(),
+                            font,
+                            size: size_px,
+                            letter_spacing: ls,
+                        }
+                    }
+                    _ => {
+                        self.invalid(
+                            path.to_string(),
+                            "extrude needs exactly one of `d` or `text`",
+                        );
+                        ExtrudeSource::Path(LocalPath {
+                            commands: Vec::new(),
+                            fill_rule: FillRule::NonZero,
+                        })
+                    }
+                };
+                MeshShape::Extrude { source, depth }
+            }
+        }
+    }
+
+    fn material(&mut self, def: Option<&MaterialDef>, path: &str, is_box: bool) -> Material {
+        let mut m = Material::default();
+        let Some(d) = def else {
+            return m;
+        };
+        if let Some(c) = &d.color {
+            m.color = self.parse_color_at(&format!("{path}.color"), c);
+        }
+        if let Some(r) = d.roughness {
+            self.check_num(&format!("{path}.roughness"), r, 0.0, 1.0, false);
+            m.roughness = r.clamp(0.0, 1.0);
+        }
+        if let Some(c) = &d.emissive {
+            m.emissive = self.parse_color_at(&format!("{path}.emissive"), c);
+        }
+        if let Some(fc) = &d.face_colors {
+            if !is_box {
+                self.invalid(
+                    format!("{path}.faceColors"),
+                    "`faceColors` is for box shapes only",
+                );
+            } else if fc.len() != 6 {
+                self.invalid(
+                    format!("{path}.faceColors"),
+                    "needs 6 colors: front, back, left, right, top, bottom",
+                );
+            } else {
+                let mut out = [m.color; 6];
+                for (i, c) in fc.iter().enumerate() {
+                    out[i] = self.parse_color_at(&format!("{path}.faceColors[{i}]"), c);
+                }
+                m.face_colors = Some(out);
+            }
+        }
+        m
     }
 
     fn compile_camera(
@@ -1370,7 +1671,9 @@ impl<'a> Compiler<'a> {
         // Type-specific field presence.
         use LayerType as T;
         // (field, present, allowed on, required on)
-        let fields: [(&str, bool, &[LayerType], &[LayerType]); 31] = [
+        let fields: [(&str, bool, &[LayerType], &[LayerType]); 33] = [
+            ("shape", l.shape.is_some(), &[T::Mesh], &[T::Mesh]),
+            ("material", l.material.is_some(), &[T::Mesh], &[]),
             (
                 "width",
                 l.width.is_some(),
@@ -1504,17 +1807,31 @@ impl<'a> Compiler<'a> {
 
         // 3D placement: `threeD` layers live at the top level or inside a
         // `preserve3d` group, whose children are all 3D.
-        let three_d = ctx.in_3d_space || l.three_d == Some(true);
+        // Meshes are always 3D.
+        let mesh = ty == T::Mesh;
+        let three_d = ctx.in_3d_space || l.three_d == Some(true) || mesh;
         if ctx.in_3d_space && l.three_d == Some(false) {
             self.invalid(
                 format!("{path}.threeD"),
                 "children of a `preserve3d` group are always 3D layers",
             );
-        } else if l.three_d == Some(true) && ctx.depth > 1 && !ctx.in_3d_space {
+        } else if mesh && l.three_d == Some(false) {
+            self.invalid(format!("{path}.threeD"), "mesh layers are always 3D layers");
+        } else if (l.three_d == Some(true) || mesh) && ctx.depth > 1 && !ctx.in_3d_space {
+            let field = if mesh { "type" } else { "threeD" };
             self.invalid(
-                format!("{path}.threeD"),
+                format!("{path}.{field}"),
                 "3D layers must be top-level or inside a `preserve3d` group (a 2D group flattens its children)",
             );
+        }
+        if mesh {
+            self.mesh_layers += 1;
+            if l.backface_visible.is_some() {
+                self.invalid(
+                    format!("{path}.backfaceVisible"),
+                    "field `backfaceVisible` is not allowed on mesh layers (solids hide their own back faces)",
+                );
+            }
         }
         let preserve_3d = l.preserve_3d == Some(true);
         if l.preserve_3d.is_some() {
@@ -1938,6 +2255,21 @@ impl<'a> Compiler<'a> {
                         FitDef::Stretch => FitMode::Stretch,
                     },
                 }
+            }
+            LayerType::Mesh => {
+                let shape = match &l.shape {
+                    Some(def) => self.mesh_shape(def, &format!("{path}.shape"), font_index),
+                    None => MeshShape::Plane {
+                        width: 1.0,
+                        height: 1.0,
+                    }, // missing field already reported
+                };
+                let material = self.material(
+                    l.material.as_ref(),
+                    &format!("{path}.material"),
+                    matches!(shape, MeshShape::Box { .. }),
+                );
+                NodeKind::Mesh { shape, material }
             }
             LayerType::Particles => match &l.particles {
                 Some(def) => self.particles(def, &format!("{path}.particles")),

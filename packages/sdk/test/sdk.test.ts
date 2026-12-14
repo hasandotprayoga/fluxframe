@@ -228,3 +228,23 @@ test("3D layers and camera validate in Rust", { skip: !existsSync(cli) && `binar
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("meshes and lights validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-mesh-"));
+  try {
+    const c = composition({ width: 160, height: 120, fps: 30, duration: 1, background: "#000000",
+      lights: [{ type: "ambient", intensity: 0.3 }, { type: "directional", direction: [0.4, 1, 0.5], castShadow: true }],
+      layers: [
+        { id: "floor", type: "mesh", x: 80, y: 100, rotationX: 90, shape: { type: "plane", width: 400, height: 400 } },
+        { id: "box", type: "mesh", x: 80, y: 80, shape: { type: "box", width: 30, height: 30, depth: 30 },
+          material: { roughness: 0.3, faceColors: ["#F97316", "#FACC15", "#38BDF8", "#A855F7", "#4ADE80", "#F43F5E"] },
+          animations: [track("rotationY", tween(0, 90, 1))] },
+        { id: "ring", type: "mesh", x: 80, y: 30, shape: { type: "extrude", d: "M0 0 H40 V20 H0 Z M10 5 H30 V15 H10 Z", fillRule: "evenodd", depth: 6 } },
+      ] });
+    const file = join(dir, "c.json");
+    writeFileSync(file, toJSON(c));
+    execFileSync(cli, ["validate", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

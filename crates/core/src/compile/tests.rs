@@ -66,6 +66,7 @@ fn valid_composition_compiles() {
             y: 20.0,
             scale_x: 1.0,
             scale_y: 1.0,
+            scale_z: 1.0,
             rotation: 0.0,
             rotation_y: 0.0,
             perspective: crate::compile::DEFAULT_PERSPECTIVE,

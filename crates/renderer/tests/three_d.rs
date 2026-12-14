@@ -182,3 +182,166 @@ fn camera_animation_with_effects_matches_uncached() {
     r.render_frame(4, &mut b).expect("render");
     assert_ne!(b, want[4], "camera motion is motion-blurred");
 }
+
+// ---------------------------------------------------------------- 3D.2 meshes
+
+fn count(b: &[u8], f: impl Fn([u8; 4]) -> bool) -> usize {
+    (0..H)
+        .flat_map(|y| (0..W).map(move |x| (x, y)))
+        .filter(|&(x, y)| f(px(b, x, y)))
+        .count()
+}
+
+#[test]
+fn sphere_covers_its_projected_disc() {
+    // Unlit-looking check: anything not background is the sphere.
+    let v = comp(
+        json!([{"id": "s", "type": "mesh", "x": 160, "y": 120, "z": 400,
+        "shape": {"type": "sphere", "radius": 50, "segments": 96}, "material": {"color": "#FF0000"}}]),
+    );
+    let b = render(&v, 0);
+    let fov: f64 = 40.0;
+    let zoom = H as f64 / 2.0 / (fov.to_radians() / 2.0).tan();
+    // Silhouette of a sphere at distance d: radius r·f / sqrt(d² − r²).
+    let d = zoom + 400.0;
+    let r = 50.0 * zoom / (d * d - 2500.0).sqrt();
+    let want = std::f64::consts::PI * r * r;
+    let got = count(&b, |p| p != BG) as f64;
+    assert!((got / want - 1.0).abs() < 0.03, "got {got}, want {want}");
+}
+
+#[test]
+fn nearer_mesh_wins_whatever_the_list_order() {
+    let scene = |red_first: bool| {
+        let red = json!({"id": "r", "type": "mesh", "x": 160, "y": 120, "z": 0,
+            "shape": {"type": "box", "width": 60, "height": 60, "depth": 60}, "material": {"color": "#FF0000"}});
+        let blue = json!({"id": "b", "type": "mesh", "x": 160, "y": 120, "z": 200,
+            "shape": {"type": "box", "width": 200, "height": 200, "depth": 60}, "material": {"color": "#0000FF"}});
+        if red_first {
+            comp(json!([red, blue]))
+        } else {
+            comp(json!([blue, red]))
+        }
+    };
+    for order in [true, false] {
+        let b = render(&scene(order), 0);
+        let c = px(&b, 160, 120);
+        assert!(c[0] > 100 && c[2] < 40, "red box in front: {c:?}");
+        let e = px(&b, 160, 65);
+        assert!(e[2] > 60 && e[0] < 40, "blue box around it: {e:?}");
+    }
+}
+
+#[test]
+fn box_faces_take_their_colors_and_light_from_the_key_light() {
+    // Front face only, lit head-on by a white directional light: exactly
+    // the face color (ambient 0, diffuse 1, no highlight at roughness 1).
+    let v = json!({"version": 1, "width": W, "height": H, "fps": 10, "duration": 1, "background": "#101010",
+        "lights": [{"type": "directional", "direction": [0, 0, 1]}],
+        "layers": [{"id": "b", "type": "mesh", "x": 160, "y": 120,
+            "shape": {"type": "box", "width": 100, "height": 100, "depth": 100},
+            "material": {"roughness": 1, "faceColors": ["#C08040", "#000000", "#000000", "#000000", "#000000", "#000000"]}}]});
+    let b = render(&v, 0);
+    assert!(
+        close(px(&b, 160, 120), [0xC0, 0x80, 0x40, 255], 2),
+        "{:?}",
+        px(&b, 160, 120)
+    );
+    // Ambient only: the color scaled in linear light.
+    let mut dim = v.clone();
+    dim["lights"] = json!([{"type": "ambient", "intensity": 0.5}]);
+    let c = px(&render(&dim, 0), 160, 120);
+    let lin = |c: u8| fluxframe_core::srgb_to_linear(c) * 0.5;
+    let want =
+        [0xC0, 0x80, 0x40].map(|c| (fluxframe_core::linear_to_srgb(lin(c)) * 255.0).round() as u8);
+    assert!(
+        close(c, [want[0], want[1], want[2], 255], 2),
+        "{c:?} vs {want:?}"
+    );
+}
+
+#[test]
+fn a_box_casts_a_shadow_on_the_floor() {
+    let scene = |shadow: bool| {
+        json!({"version": 1, "width": W, "height": H, "fps": 10, "duration": 1, "background": "#101010",
+            "camera": {"y": -300, "z": -400, "targetX": 160, "targetY": 120, "targetZ": 0},
+            "lights": [{"type": "ambient", "intensity": 0.2},
+                       {"type": "directional", "direction": [0, 1, 0], "castShadow": shadow}],
+            "layers": [
+                {"id": "floor", "type": "mesh", "x": 160, "y": 200, "rotationX": 90,
+                 "shape": {"type": "plane", "width": 600, "height": 600}, "material": {"color": "#FFFFFF", "roughness": 1}},
+                {"id": "box", "type": "mesh", "x": 160, "y": 100, "rotationY": 45,
+                 "shape": {"type": "box", "width": 60, "height": 20, "depth": 60}, "material": {"color": "#FF0000", "roughness": 1}}]})
+    };
+    let lit = render(&scene(false), 0);
+    let shaded = render(&scene(true), 0);
+    // Pixels that got darker: the shadow under the box.
+    let darker = (0..H)
+        .flat_map(|y| (0..W).map(move |x| (x, y)))
+        .filter(|&(x, y)| i32::from(px(&lit, x, y)[1]) > i32::from(px(&shaded, x, y)[1]) + 40)
+        .count();
+    assert!(darker > 500, "shadow pixels: {darker}");
+    // Far from the box the floor is lit the same.
+    assert_eq!(px(&lit, 10, H - 5), px(&shaded, 10, H - 5));
+}
+
+#[test]
+fn mesh_effects_and_motion_blur_match_uncached_and_are_deterministic() {
+    let v = json!({"version": 1, "width": 160, "height": 120, "fps": 10, "duration": 1, "background": "#101010",
+        "layers": [{"id": "t", "type": "mesh", "x": 80, "y": 60,
+            "shape": {"type": "cylinder", "radius": 20, "height": 50, "segments": 24},
+            "effects": [{"type": "shadow", "dx": 4, "dy": 4, "sigma": 3, "color": "#000000"}],
+            "motionBlur": {"samples": 4, "shutter": 0.5},
+            "animations": [{"property": "rotationX", "keyframes": [{"time": 0, "value": 0}, {"time": 0.9, "value": 90}]}]}]});
+    let s = scene(&v);
+    let frames = |limits: &Limits| -> Vec<Vec<u8>> {
+        let mut r = SkiaCpuRenderer::new(s.clone(), limits).expect("renderer");
+        [0, 9, 0, 9, 4]
+            .into_iter()
+            .map(|i| {
+                let mut b = vec![0u8; s.size.rgba_byte_len()];
+                r.render_frame(i, &mut b).expect("render");
+                b
+            })
+            .collect()
+    };
+    let off = Limits {
+        max_raster_cache_bytes: 0,
+        ..Limits::default()
+    };
+    let want = frames(&off);
+    assert_ne!(want[0], want[1]);
+    assert_eq!(want[0], want[2]);
+    assert_eq!(frames(&Limits::default()), want);
+}
+
+#[test]
+fn extruded_text_and_paths_render() {
+    let v = json!({"version": 1, "width": W, "height": H, "fps": 10, "duration": 1, "background": "#101010",
+        "assets": {"inter": {"type": "font", "src": "assets/Inter-Regular.ttf", "family": "Inter"}},
+        "layers": [
+            {"id": "t", "type": "mesh", "x": 160, "y": 70, "rotationY": 20,
+             "shape": {"type": "extrude", "text": "Hi", "fontFamily": "Inter", "fontSize": 80, "depth": 20}},
+            {"id": "p", "type": "mesh", "x": 160, "y": 180, "rotationX": -30,
+             "shape": {"type": "extrude", "d": "M0 0 H100 V40 H0 Z M30 10 H70 V30 H30 Z", "fillRule": "evenodd", "depth": 10}}]});
+    let b = render(&v, 0);
+    assert_ne!(px(&b, 195, 180), BG, "frame of the ring");
+    assert_eq!(px(&b, 160, 180), BG, "hole of the ring");
+    assert!(count(&b, |p| p != BG) > 3000);
+}
+
+#[test]
+fn meshes_behind_the_camera_are_skipped_and_cut_at_the_near_plane() {
+    // The camera stands inside a long box: only its far end is in view.
+    let v = json!({"version": 1, "width": W, "height": H, "fps": 10, "duration": 1, "background": "#101010",
+        "camera": {"z": 0, "targetZ": 100},
+        "layers": [
+            {"id": "behind", "type": "mesh", "x": 160, "y": 120, "z": -500,
+             "shape": {"type": "sphere", "radius": 40}},
+            {"id": "tunnel", "type": "mesh", "x": 160, "y": 120, "z": 0,
+             "shape": {"type": "box", "width": 100, "height": 100, "depth": 2000}}]});
+    let b = render(&v, 0);
+    // Inside a closed box every face is culled (seen from behind): nothing
+    // is drawn, and nothing behind the camera leaks in.
+    assert_eq!(count(&b, |p| p != BG), 0);
+}

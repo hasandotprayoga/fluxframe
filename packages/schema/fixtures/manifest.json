@@ -216,6 +216,11 @@
    "rust": "valid"
   },
   {
+   "file": "valid/three-d-solids.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
    "file": "invalid/audio-unknown-field.json",
    "schema": false,
    "rust": "parse",
@@ -1056,6 +1061,54 @@
    "path": "$.layers[0].preserve3d"
   },
   {
+   "file": "invalid/mesh-unknown-shape.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].shape.type"
+  },
+  {
+   "file": "invalid/mesh-missing-shape.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/mesh-segments-too-many.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].shape.segments"
+  },
+  {
+   "file": "invalid/mesh-zero-size.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].shape.width"
+  },
+  {
+   "file": "invalid/mesh-color-field.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].color"
+  },
+  {
+   "file": "invalid/mesh-roughness-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].material.roughness"
+  },
+  {
+   "file": "invalid/light-unknown-type.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.lights[0].type"
+  },
+  {
+   "file": "invalid/light-intensity-negative.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.lights[0].intensity"
+  },
+  {
    "file": "invalid/loudness-target-too-high.json",
    "schema": false,
    "rust": "invalid",
@@ -1570,6 +1623,48 @@
    "schema": true,
    "rust": "invalid",
    "path": "$.layers[0].perspective"
+  },
+  {
+   "file": "semantic/lights-without-mesh.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.lights"
+  },
+  {
+   "file": "semantic/mesh-not-3d.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].threeD"
+  },
+  {
+   "file": "semantic/mesh-inside-2d-group.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].children[0].type"
+  },
+  {
+   "file": "semantic/mesh-face-colors-not-box.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].material.faceColors"
+  },
+  {
+   "file": "semantic/light-direction-zero.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.lights[0].direction"
+  },
+  {
+   "file": "semantic/extrude-needs-one-source.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].shape"
+  },
+  {
+   "file": "semantic/extrude-unknown-font.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].shape.fontFamily"
   },
   {
    "file": "semantic/loudness-without-audio.json",

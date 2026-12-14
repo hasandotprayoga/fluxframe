@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "m",
+   "type": "mesh",
+   "shape": {
+    "type": "extrude",
+    "text": "A",
+    "fontFamily": "Nope",
+    "fontSize": 20,
+    "depth": 5
+   }
+  }
+ ]
+}

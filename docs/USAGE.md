@@ -160,6 +160,45 @@ Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, co
 - **Limits:** there is no lighting, shadows or depth of field yet, and no solid objects (planned in 3D.2). `perspective` is for 2D `rotationY` only and is rejected on 3D layers.
 - Details: docs/adr/0022-three-d-layers-and-camera.md.
 
+## Solid objects and lights (3D.2)
+```json
+"lights": [
+  {"type": "ambient", "intensity": 0.3},
+  {"type": "directional", "direction": [0.4, 1, 0.5], "intensity": 0.9, "castShadow": true},
+  {"type": "point", "color": "#60A5FA", "x": 1500, "y": 500, "z": 0, "range": 2000}
+],
+"layers": [
+  {"id": "floor", "type": "mesh", "x": 960, "y": 800, "rotationX": 90,
+   "shape": {"type": "plane", "width": 4000, "height": 4000}, "material": {"color": "#334155", "roughness": 0.9}},
+  {"id": "ball", "type": "mesh", "x": 960, "y": 680, "shape": {"type": "sphere", "radius": 120},
+   "material": {"color": "#E11D48", "roughness": 0.2}},
+  {"id": "logo", "type": "mesh", "x": 960, "y": 300,
+   "shape": {"type": "extrude", "text": "FLUX", "fontFamily": "Inter", "fontSize": 200, "depth": 40}}
+]
+```
+- **`mesh` layers** are solid objects, always 3D (top level or in a `preserve3d` group).
+  - Shapes: `box` (width, height, depth), `sphere` (radius, `segments` default 48), `cylinder` (radius, height, axis along y), `plane` (two-sided; `rotationX: 90` makes a floor) and `extrude`.
+  - `extrude` takes either `d` (SVG path data, holes via `fillRule`) or `text` (one line in a font asset), pushed `depth` pixels along z.
+  - The shape is centered on `x`, `y`, `z`; there is no `anchor`. `scale` also scales depth.
+  - They use the same transforms, animations, camera, effects, motion blur and blend modes as other 3D layers.
+- **`material`:**
+  - `color` (default light gray);
+  - `roughness` 0–1 (0 = sharp highlight, 1 = matte; default 0.5);
+  - `emissive` (glows without light);
+  - `faceColors` (box only: front, back, left, right, top, bottom).
+- **`lights`** (up to 8) light meshes only. 3D.1 planes are not lit.
+  - `ambient` lights everything evenly.
+  - `directional` travels along `direction` (world axes: x right, y down, z away). With `castShadow: true`, meshes cast shadows on meshes. A `plane` mesh receives shadows but casts none, so a large floor does not blur them.
+  - `point` sits at x, y, z and fades to 0 at `range`.
+  - Without `lights`, meshes get a soft ambient plus a shadow-casting key light from the upper left front.
+- **Rendering:**
+  - Each mesh is rasterized on the CPU with its own depth buffer and 2×2 supersampling, then composited.
+  - Meshes are ordered with planes the same way 3D layers are: a floor `plane` stays under the objects on it.
+  - Two solids that interpenetrate can show the wrong one in front; keep them apart.
+- **Speed:** a 1920×1080 scene with five meshes, shadows and a moving camera rendered 120 frames in 8.1 s end to end on an Apple-silicon Mac (one measurement, `/tmp` test scene; not a benchmark).
+- **Not supported:** textures on meshes, bevels, glTF models, lit 3D.1 planes, depth of field.
+- Details: docs/adr/0023-solid-meshes-and-lights.md.
+
 ## Symbols, rotationY, patterns, transparency, color emoji, preview (group C)
 
 - **Symbols.** Define reusable layers once in `"symbols": {"figure": {...group...}}`, then place instances: `{"id": "hero", "type": "use", "symbol": "figure", "x": 200, "start": 3, "scaleX": -1, "overrides": {"shirt": {"color": "#22C55E"}, "hat": {"visible": false}, "badge/dot": {"opacity": 0.4}}}`.

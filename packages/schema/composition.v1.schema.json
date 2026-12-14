@@ -147,6 +147,14 @@
     }
    }
   },
+  "lights": {
+   "description": "Lights of mesh layers (default: soft ambient plus a shadow-casting key light from the upper left front). Only allowed with mesh layers.",
+   "type": "array",
+   "maxItems": 8,
+   "items": {
+    "$ref": "#/$defs/light"
+   }
+  },
   "layers": {
    "type": "array",
    "items": {
@@ -1632,6 +1640,9 @@
     },
     {
      "$ref": "#/$defs/use"
+    },
+    {
+     "$ref": "#/$defs/mesh"
     }
    ]
   },
@@ -2069,6 +2080,317 @@
      }
     }
    ]
+  },
+  "meshShape": {
+   "description": "Geometry centered on the layer origin (x right, y down, z away from the viewer).",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "width",
+      "height",
+      "depth"
+     ],
+     "properties": {
+      "type": {
+       "const": "box"
+      },
+      "width": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "height": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "depth": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "radius"
+     ],
+     "properties": {
+      "type": {
+       "const": "sphere"
+      },
+      "radius": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "segments": {
+       "type": "integer",
+       "minimum": 3,
+       "maximum": 256,
+       "description": "Subdivisions around (default 48)."
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "radius",
+      "height"
+     ],
+     "properties": {
+      "type": {
+       "const": "cylinder"
+      },
+      "radius": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "height": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "segments": {
+       "type": "integer",
+       "minimum": 3,
+       "maximum": 256,
+       "description": "Subdivisions around (default 48)."
+      }
+     },
+     "description": "Axis along y."
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "width",
+      "height"
+     ],
+     "properties": {
+      "type": {
+       "const": "plane"
+      },
+      "width": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "height": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      }
+     },
+     "description": "Two-sided rectangle in the layer's x/y plane (use rotationX 90 for a floor)."
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "depth"
+     ],
+     "description": "Extrudes exactly one of `d` (SVG path data) or `text` (one line in a font asset) along z, centered on its bounds.",
+     "properties": {
+      "type": {
+       "const": "extrude"
+      },
+      "depth": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "d": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 1048576
+      },
+      "fillRule": {
+       "enum": [
+        "nonzero",
+        "evenodd"
+       ]
+      },
+      "text": {
+       "type": "string",
+       "minLength": 1
+      },
+      "fontFamily": {
+       "type": "string",
+       "minLength": 1
+      },
+      "fontSize": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0
+      },
+      "letterSpacing": {
+       "type": "number",
+       "minimum": -1000,
+       "maximum": 1000
+      }
+     }
+    }
+   ]
+  },
+  "material": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "color": {
+     "$ref": "#/$defs/color"
+    },
+    "roughness": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "0 = sharp highlight, 1 = matte (default 0.5)."
+    },
+    "emissive": {
+     "$ref": "#/$defs/color",
+     "description": "Light the surface gives off itself."
+    },
+    "faceColors": {
+     "type": "array",
+     "minItems": 6,
+     "maxItems": 6,
+     "items": {
+      "$ref": "#/$defs/color"
+     },
+     "description": "Box only: front, back, left, right, top, bottom."
+    }
+   }
+  },
+  "light": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type"
+     ],
+     "properties": {
+      "type": {
+       "const": "ambient"
+      },
+      "color": {
+       "$ref": "#/$defs/opaqueColor"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "direction"
+     ],
+     "properties": {
+      "type": {
+       "const": "directional"
+      },
+      "color": {
+       "$ref": "#/$defs/opaqueColor"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "direction": {
+       "type": "array",
+       "minItems": 3,
+       "maxItems": 3,
+       "items": {
+        "$ref": "#/$defs/coord"
+       },
+       "description": "Direction the light travels (world axes); not zero."
+      },
+      "castShadow": {
+       "type": "boolean",
+       "description": "Meshes cast shadows on meshes (default false)."
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "x",
+      "y",
+      "z"
+     ],
+     "properties": {
+      "type": {
+       "const": "point"
+      },
+      "color": {
+       "$ref": "#/$defs/opaqueColor"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "x": {
+       "$ref": "#/$defs/coord"
+      },
+      "y": {
+       "$ref": "#/$defs/coord"
+      },
+      "z": {
+       "$ref": "#/$defs/coord"
+      },
+      "range": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000.0,
+       "description": "Distance at which the light fades to 0 (linear); none = no falloff."
+      }
+     }
+    }
+   ]
+  },
+  "mesh": {
+   "description": "3D.2: solid object, always a 3D layer (top level or inside a preserve3d group), lit by `lights` and depth-tested within itself. No anchor (centered on its origin); `scale` also scales depth.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    }
+   ],
+   "required": [
+    "shape"
+   ],
+   "properties": {
+    "type": {
+     "const": "mesh"
+    },
+    "shape": {
+     "$ref": "#/$defs/meshShape"
+    },
+    "material": {
+     "$ref": "#/$defs/material"
+    }
+   },
+   "unevaluatedProperties": false
   }
  }
 }
