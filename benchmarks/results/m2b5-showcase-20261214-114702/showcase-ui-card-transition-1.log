@@ -1,0 +1,41 @@
+progress: 17/120 frames written
+progress: 24/120 frames written
+progress: 31/120 frames written
+progress: 38/120 frames written
+progress: 45/120 frames written
+progress: 51/120 frames written
+progress: 56/120 frames written
+progress: 61/120 frames written
+progress: 66/120 frames written
+progress: 70/120 frames written
+progress: 74/120 frames written
+progress: 78/120 frames written
+progress: 82/120 frames written
+progress: 86/120 frames written
+progress: 90/120 frames written
+progress: 94/120 frames written
+progress: 98/120 frames written
+progress: 102/120 frames written
+progress: 106/120 frames written
+progress: 110/120 frames written
+progress: 114/120 frames written
+progress: 118/120 frames written
+wrote benchmarks/results/m2b5-showcase-20261214-114702/showcase-ui-card-transition-1.mp4: 120 frames, 1920x1080 @ 30 fps, 4.000 s, H.264 yuv420p, 206347 bytes in 24.34 s (4.9 fps end-to-end)
+       24.34 real        26.64 user         0.35 sys
+           652951552  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               57900  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30361  voluntary context switches
+                6954  involuntary context switches
+        203682717278  instructions retired
+         81141916824  cycles elapsed
+           251396816  peak memory footprint

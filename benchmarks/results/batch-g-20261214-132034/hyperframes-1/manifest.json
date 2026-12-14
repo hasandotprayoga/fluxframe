@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "batchPath": "/Users/mine/project/mine/fluxframe/benchmarks/fixtures/g-rows.json",
+  "manifestPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/manifest.json",
+  "total": 20,
+  "completed": 20,
+  "failed": 0,
+  "skipped": 0,
+  "rows": [
+    {
+      "index": 0,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v01.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3911,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          16,
+          16,
+          16
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:26:56.954Z",
+      "completedAt": "2026-12-14T06:27:01.134Z",
+      "variables": {
+        "name": "v01",
+        "title": "Aurora Lamp",
+        "subtitle": "Only today: 10% off",
+        "titleColor": "#FFFFFF",
+        "background": "#101010"
+      }
+    },
+    {
+      "index": 1,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v02.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3685,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          15,
+          23,
+          42
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:01.135Z",
+      "completedAt": "2026-12-14T06:27:05.147Z",
+      "variables": {
+        "name": "v02",
+        "title": "Nimbus Chair",
+        "subtitle": "Only today: 11% off",
+        "titleColor": "#FDE68A",
+        "background": "#0F172A"
+      }
+    },
+    {
+      "index": 2,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v03.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3661,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          28,
+          25,
+          23
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:05.147Z",
+      "completedAt": "2026-12-14T06:27:09.144Z",
+      "variables": {
+        "name": "v03",
+        "title": "Quartz Watch",
+        "subtitle": "Only today: 12% off",
+        "titleColor": "#A7F3D0",
+        "background": "#1C1917"
+      }
+    },
+    {
+      "index": 3,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v04.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3666,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          17,
+          24,
+          39
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:09.144Z",
+      "completedAt": "2026-12-14T06:27:13.151Z",
+      "variables": {
+        "name": "v04",
+        "title": "Ember Kettle",
+        "subtitle": "Only today: 13% off",
+        "titleColor": "#BFDBFE",
+        "background": "#111827"
+      }
+    },
+    {
+      "index": 4,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v05.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3686,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          23,
+          37,
+          84
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:13.152Z",
+      "completedAt": "2026-12-14T06:27:17.177Z",
+      "variables": {
+        "name": "v05",
+        "title": "Atlas Backpack",
+        "subtitle": "Only today: 14% off",
+        "titleColor": "#FBCFE8",
+        "background": "#172554"
+      }
+    },
+    {
+      "index": 5,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v06.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3660,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          16,
+          16,
+          16
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:17.177Z",
+      "completedAt": "2026-12-14T06:27:21.179Z",
+      "variables": {
+        "name": "v06",
+        "title": "Lumen Desk",
+        "subtitle": "Only today: 15% off",
+        "titleColor": "#FFFFFF",
+        "background": "#101010"
+      }
+    },
+    {
+      "index": 6,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v07.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3679,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          15,
+          23,
+          42
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:21.180Z",
+      "completedAt": "2026-12-14T06:27:25.206Z",
+      "variables": {
+        "name": "v07",
+        "title": "Orbit Speaker",
+        "subtitle": "Only today: 16% off",
+        "titleColor": "#FDE68A",
+        "background": "#0F172A"
+      }
+    },
+    {
+      "index": 7,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v08.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3710,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          28,
+          25,
+          23
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:25.207Z",
+      "completedAt": "2026-12-14T06:27:29.255Z",
+      "variables": {
+        "name": "v08",
+        "title": "Cedar Shelf",
+        "subtitle": "Only today: 17% off",
+        "titleColor": "#A7F3D0",
+        "background": "#1C1917"
+      }
+    },
+    {
+      "index": 8,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v09.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3698,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          17,
+          24,
+          39
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:29.256Z",
+      "completedAt": "2026-12-14T06:27:33.304Z",
+      "variables": {
+        "name": "v09",
+        "title": "Pulse Earbuds",
+        "subtitle": "Only today: 18% off",
+        "titleColor": "#BFDBFE",
+        "background": "#111827"
+      }
+    },
+    {
+      "index": 9,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v10.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3658,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          23,
+          37,
+          84
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:33.305Z",
+      "completedAt": "2026-12-14T06:27:37.309Z",
+      "variables": {
+        "name": "v10",
+        "title": "Drift Sneaker",
+        "subtitle": "Only today: 19% off",
+        "titleColor": "#FBCFE8",
+        "background": "#172554"
+      }
+    },
+    {
+      "index": 10,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v11.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3700,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          16,
+          16,
+          16
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:37.310Z",
+      "completedAt": "2026-12-14T06:27:41.361Z",
+      "variables": {
+        "name": "v11",
+        "title": "Halo Mirror",
+        "subtitle": "Only today: 20% off",
+        "titleColor": "#FFFFFF",
+        "background": "#101010"
+      }
+    },
+    {
+      "index": 11,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v12.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3686,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          15,
+          23,
+          42
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:41.362Z",
+      "completedAt": "2026-12-14T06:27:45.400Z",
+      "variables": {
+        "name": "v12",
+        "title": "Vista Camera",
+        "subtitle": "Only today: 21% off",
+        "titleColor": "#FDE68A",
+        "background": "#0F172A"
+      }
+    },
+    {
+      "index": 12,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v13.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3705,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          28,
+          25,
+          23
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:45.401Z",
+      "completedAt": "2026-12-14T06:27:49.463Z",
+      "variables": {
+        "name": "v13",
+        "title": "Ripple Bottle",
+        "subtitle": "Only today: 22% off",
+        "titleColor": "#A7F3D0",
+        "background": "#1C1917"
+      }
+    },
+    {
+      "index": 13,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v14.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3626,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          17,
+          24,
+          39
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:49.463Z",
+      "completedAt": "2026-12-14T06:27:53.451Z",
+      "variables": {
+        "name": "v14",
+        "title": "Summit Jacket",
+        "subtitle": "Only today: 23% off",
+        "titleColor": "#BFDBFE",
+        "background": "#111827"
+      }
+    },
+    {
+      "index": 14,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v15.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3674,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          23,
+          37,
+          84
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:53.452Z",
+      "completedAt": "2026-12-14T06:27:57.491Z",
+      "variables": {
+        "name": "v15",
+        "title": "Fern Planter",
+        "subtitle": "Only today: 24% off",
+        "titleColor": "#FBCFE8",
+        "background": "#172554"
+      }
+    },
+    {
+      "index": 15,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v16.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3716,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          16,
+          16,
+          16
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:27:57.492Z",
+      "completedAt": "2026-12-14T06:28:01.576Z",
+      "variables": {
+        "name": "v16",
+        "title": "Echo Keyboard",
+        "subtitle": "Only today: 25% off",
+        "titleColor": "#FFFFFF",
+        "background": "#101010"
+      }
+    },
+    {
+      "index": 16,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v17.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3659,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          15,
+          23,
+          42
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:28:01.577Z",
+      "completedAt": "2026-12-14T06:28:05.604Z",
+      "variables": {
+        "name": "v17",
+        "title": "Nova Bike",
+        "subtitle": "Only today: 26% off",
+        "titleColor": "#FDE68A",
+        "background": "#0F172A"
+      }
+    },
+    {
+      "index": 17,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v18.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3723,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          28,
+          25,
+          23
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:28:05.605Z",
+      "completedAt": "2026-12-14T06:28:09.694Z",
+      "variables": {
+        "name": "v18",
+        "title": "Prism Glasses",
+        "subtitle": "Only today: 27% off",
+        "titleColor": "#A7F3D0",
+        "background": "#1C1917"
+      }
+    },
+    {
+      "index": 18,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v19.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3692,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          17,
+          24,
+          39
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:28:09.695Z",
+      "completedAt": "2026-12-14T06:28:13.747Z",
+      "variables": {
+        "name": "v19",
+        "title": "Terra Mug",
+        "subtitle": "Only today: 28% off",
+        "titleColor": "#BFDBFE",
+        "background": "#111827"
+      }
+    },
+    {
+      "index": 19,
+      "outputPath": "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v20.mp4",
+      "status": "completed",
+      "durationMs": 5000,
+      "renderTimeMs": 3683,
+      "reference_background": {
+        "kind": "solid",
+        "rgb": [
+          23,
+          37,
+          84
+        ]
+      },
+      "error": null,
+      "startedAt": "2026-12-14T06:28:13.747Z",
+      "completedAt": "2026-12-14T06:28:17.800Z",
+      "variables": {
+        "name": "v20",
+        "title": "Zen Diffuser",
+        "subtitle": "Only today: 29% off",
+        "titleColor": "#FBCFE8",
+        "background": "#172554"
+      }
+    }
+  ]
+}

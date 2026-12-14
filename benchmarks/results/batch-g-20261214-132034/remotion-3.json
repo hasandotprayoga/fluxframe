@@ -1,0 +1,13 @@
+{
+ "cmd": [
+  "node",
+  "render-batch.mjs",
+  "/Users/mine/project/mine/fluxframe/benchmarks/fixtures/g-rows.json",
+  "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/remotion-3"
+ ],
+ "cwd": "/Users/mine/project/mine/fluxframe/benchmarks/competitors/remotion",
+ "exit": 0,
+ "wall_s": 80.21217454200087,
+ "peak_tree_rss_mib": 2348.671875,
+ "procs_at_peak": 10
+}

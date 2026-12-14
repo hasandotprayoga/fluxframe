@@ -1,0 +1,67 @@
+{
+ "version": 1,
+ "width": 1080,
+ "height": 1920,
+ "fps": 60,
+ "duration": 5,
+ "background": "#101010",
+ "layers": [
+  {
+   "id": "box",
+   "type": "rect",
+   "y": 960.0,
+   "width": 300.0,
+   "height": 300.0,
+   "anchor": "center",
+   "color": "#7C3AED",
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 200.0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 5,
+       "value": 880.0
+      }
+     ]
+    },
+    {
+     "property": "scale",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.5,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 2.5,
+       "value": 1.2,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 5,
+       "value": 0.8
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.3
+      },
+      {
+       "time": 5,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

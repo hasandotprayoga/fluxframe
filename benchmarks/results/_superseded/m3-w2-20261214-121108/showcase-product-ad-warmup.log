@@ -1,0 +1,22 @@
+progress: 33/120 frames written
+progress: 63/120 frames written
+progress: 94/120 frames written
+wrote benchmarks/results/m3-w2-20261214-121108/showcase-product-ad-warmup.mp4: 120 frames, 1080x1920 @ 30 fps, 4.000 s, H.264 yuv420p, 1150729 bytes in 4.12 s (29.1 fps end-to-end)
+        4.13 real        12.19 user         0.37 sys
+           630079488  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               52047  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30385  voluntary context switches
+               11104  involuntary context switches
+         67669340817  instructions retired
+         25866195661  cycles elapsed
+           177128168  peak memory footprint

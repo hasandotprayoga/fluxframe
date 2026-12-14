@@ -1,0 +1,40 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/showcase-product-ad.json",
+  "output": "benchmarks/results/m2b5-showcase-20261214-114702/showcase-product-ad-1.mp4",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "frames": 120,
+  "duration_seconds": 4.0,
+  "workers": 1,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 27372.366792,
+    "parse_validate_ms": 0.341583,
+    "asset_setup_ms": 17.965334,
+    "draw_ms": 26805.450367999998,
+    "readback_ms": 174.222126,
+    "encode_write_ms": 218.844086,
+    "encode_finish_ms": 121.338959,
+    "probe_ms": 31.473709000000003
+  },
+  "render_fps": 4.447793057039027,
+  "end_to_end_fps": 4.383983340274099,
+  "output_bytes": 1150480,
+  "decoded_asset_bytes": 5941930,
+  "offscreen_peak_bytes": 44928000,
+  "probe": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "pix_fmt": "yuv420p",
+    "frames": 120,
+    "duration_seconds": 4.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

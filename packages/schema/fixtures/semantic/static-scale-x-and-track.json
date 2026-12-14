@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "r",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "scaleX": 2,
+   "animations": [
+    {
+     "property": "scaleX",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

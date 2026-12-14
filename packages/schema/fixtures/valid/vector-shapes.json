@@ -1,0 +1,117 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "e",
+   "type": "ellipse",
+   "width": 60,
+   "height": 36,
+   "color": "#F59E0B",
+   "x": 8,
+   "y": 8
+  },
+  {
+   "id": "rr",
+   "type": "rect",
+   "width": 70,
+   "height": 36,
+   "color": "#22C55E",
+   "x": 80,
+   "y": 8,
+   "cornerRadius": 12
+  },
+  {
+   "id": "pill",
+   "type": "rect",
+   "width": 60,
+   "height": 20,
+   "color": "#38BDF8",
+   "x": 8,
+   "y": 56,
+   "cornerRadius": 1000,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 3
+   }
+  },
+  {
+   "id": "ring",
+   "type": "ellipse",
+   "width": 36,
+   "height": 36,
+   "x": 80,
+   "y": 52,
+   "stroke": {
+    "color": "#E11D48",
+    "width": 6
+   }
+  },
+  {
+   "id": "caps",
+   "type": "path",
+   "d": "M0 0 H24 M0 10 H24 M0 20 H24",
+   "x": 124,
+   "y": 56,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 6,
+    "cap": "round"
+   }
+  },
+  {
+   "id": "joins",
+   "type": "path",
+   "d": "M0 20 L12 0 L24 20",
+   "x": 12,
+   "y": 92,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 6,
+    "join": "miter",
+    "miterLimit": 10
+   }
+  },
+  {
+   "id": "bevel",
+   "type": "path",
+   "d": "M0 20 L12 0 L24 20",
+   "x": 48,
+   "y": 92,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 6,
+    "join": "bevel"
+   }
+  },
+  {
+   "id": "round",
+   "type": "path",
+   "d": "M0 20 L12 0 L24 20",
+   "x": 84,
+   "y": 92,
+   "stroke": {
+    "color": "#F8FAFC",
+    "width": 6,
+    "join": "round",
+    "cap": "square"
+   }
+  },
+  {
+   "id": "curves",
+   "type": "path",
+   "d": "M0 20 Q12 -10 24 20 C30 0 40 0 44 20",
+   "color": "#7C3AED80",
+   "x": 112,
+   "y": 92,
+   "stroke": {
+    "color": "#F59E0B",
+    "width": 2
+   }
+  }
+ ]
+}

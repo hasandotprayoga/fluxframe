@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "e",
+   "type": "ellipse",
+   "width": 20,
+   "height": 20,
+   "fill": {
+    "type": "linear",
+    "from": [
+     0,
+     0
+    ],
+    "to": [
+     1,
+     0
+    ],
+    "stops": [
+     {
+      "offset": 0,
+      "color": "#000000"
+     },
+     {
+      "offset": 1.5,
+      "color": "#FFFFFF"
+     }
+    ]
+   }
+  }
+ ]
+}

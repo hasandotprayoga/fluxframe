@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FluxFrame fixture: restricted SVG subset -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="80" height="40" viewBox="0 0 80 40">
+  <title>badge</title>
+  <rect x="1" y="1" width="78" height="38" rx="8" fill="#1E293B" stroke="#F8FAFC" stroke-width="2"/>
+  <g transform="translate(20 20) rotate(45)" fill="#F59E0B">
+    <rect x="-8" y="-8" width="16" height="16"/>
+  </g>
+  <circle cx="44" cy="20" r="9" fill="#22C55E" fill-opacity="0.75"/>
+  <ellipse cx="64" cy="20" rx="10" ry="6" fill="none" stroke="#38BDF8" stroke-width="3"/>
+  <path d="M34 34 h40 v-4 h-40 z M38 33 h4 v-2 h-4 z" fill="#E11D48" fill-rule="evenodd"/>
+  <polyline points="4,36 10,30 16,36" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+  <g opacity="0.5"><polygon points="70,4 76,4 73,10" fill="#ff0"/><line x1="70" y1="4" x2="76" y2="10" stroke="#ff0"/></g>
+</svg>

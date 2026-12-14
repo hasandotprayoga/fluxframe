@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "lig",
+   "type": "text",
+   "text": "office affine",
+   "fontFamily": "Noto Sans",
+   "fontSize": 22,
+   "color": "#F8FAFC",
+   "x": 8,
+   "y": 8
+  },
+  {
+   "id": "marks",
+   "type": "text",
+   "text": "é q́ ñ ậ",
+   "fontFamily": "Noto Sans",
+   "fontSize": 22,
+   "color": "#F8FAFC",
+   "x": 8,
+   "y": 44
+  },
+  {
+   "id": "inter",
+   "type": "text",
+   "text": "Inter: fi ffi",
+   "fontFamily": "Inter",
+   "fontSize": 18,
+   "color": "#A5B4FC",
+   "x": 8,
+   "y": 84
+  }
+ ]
+}

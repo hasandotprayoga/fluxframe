@@ -1,0 +1,14 @@
+{
+ "cmd": [
+  "sh",
+  "benchmarks/fluxframe_batch.sh",
+  "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-1",
+  "4",
+  "1"
+ ],
+ "cwd": "/Users/mine/project/mine/fluxframe",
+ "exit": 0,
+ "wall_s": 28.86518183299995,
+ "peak_tree_rss_mib": 770.140625,
+ "procs_at_peak": 4
+}

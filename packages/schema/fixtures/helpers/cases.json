@@ -1,0 +1,762 @@
+{
+ "cases": [
+  {
+   "name": "sequence-gap0-merges-joint",
+   "op": "sequence",
+   "clips": [
+    [
+     {
+      "time": 0,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 1,
+      "value": 100
+     }
+    ],
+    [
+     {
+      "time": 0,
+      "value": 100,
+      "easing": "easeInQuad"
+     },
+     {
+      "time": 0.5,
+      "value": 50
+     }
+    ]
+   ],
+   "gap": 0,
+   "expect": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 100,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 1.5,
+     "value": 50
+    }
+   ]
+  },
+  {
+   "name": "sequence-gap-holds",
+   "op": "sequence",
+   "clips": [
+    [
+     {
+      "time": 0,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 1,
+      "value": 100
+     }
+    ],
+    [
+     {
+      "time": 0,
+      "value": 100,
+      "easing": "easeInQuad"
+     },
+     {
+      "time": 0.5,
+      "value": 50
+     }
+    ]
+   ],
+   "gap": 0.25,
+   "expect": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 100,
+     "easing": "linear"
+    },
+    {
+     "time": 1.25,
+     "value": 100,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 1.75,
+     "value": 50
+    }
+   ]
+  },
+  {
+   "name": "sequence-discontinuity",
+   "op": "sequence",
+   "clips": [
+    [
+     {
+      "time": 0,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 1,
+      "value": 100
+     }
+    ],
+    [
+     {
+      "time": 0,
+      "value": 90
+     },
+     {
+      "time": 1,
+      "value": 0
+     }
+    ]
+   ],
+   "gap": 0,
+   "error": "discontinuity"
+  },
+  {
+   "name": "sequence-negative-gap",
+   "op": "sequence",
+   "clips": [
+    [
+     {
+      "time": 0,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 1,
+      "value": 100
+     }
+    ],
+    [
+     {
+      "time": 0,
+      "value": 100,
+      "easing": "easeInQuad"
+     },
+     {
+      "time": 0.5,
+      "value": 50
+     }
+    ]
+   ],
+   "gap": -1,
+   "error": "bad_time"
+  },
+  {
+   "name": "clip-must-start-at-zero",
+   "op": "sequence",
+   "clips": [
+    [
+     {
+      "time": 0.5,
+      "value": 0
+     },
+     {
+      "time": 1,
+      "value": 1
+     }
+    ]
+   ],
+   "gap": 0,
+   "error": "clip_must_start_at_zero"
+  },
+  {
+   "name": "clip-not-increasing",
+   "op": "reverse",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0
+    },
+    {
+     "time": 0,
+     "value": 1
+    }
+   ],
+   "error": "not_increasing"
+  },
+  {
+   "name": "reverse-named-easings",
+   "op": "reverse",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 2,
+     "value": 10,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 3,
+     "value": 20
+    }
+   ],
+   "expect": [
+    {
+     "time": 0,
+     "value": 20,
+     "easing": {
+      "type": "cubicBezier",
+      "x1": 0.3333333333333333,
+      "y1": 0,
+      "x2": 0.6666666666666666,
+      "y2": 0
+     }
+    },
+    {
+     "time": 1,
+     "value": 10,
+     "easing": {
+      "type": "cubicBezier",
+      "x1": 0.3333333333333333,
+      "y1": 0.6666666666666666,
+      "x2": 0.6666666666666666,
+      "y2": 1
+     }
+    },
+    {
+     "time": 3,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "reverse-bezier",
+   "op": "reverse",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": {
+      "type": "cubicBezier",
+      "x1": 0.25,
+      "y1": 0.1,
+      "x2": 0.25,
+      "y2": 1
+     }
+    },
+    {
+     "time": 1,
+     "value": 1
+    }
+   ],
+   "expect": [
+    {
+     "time": 0,
+     "value": 1,
+     "easing": {
+      "type": "cubicBezier",
+      "x1": 0.75,
+      "y1": 0,
+      "x2": 0.75,
+      "y2": 0.9
+     }
+    },
+    {
+     "time": 1,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "reverse-symmetric-named",
+   "op": "reverse",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeInOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 5
+    }
+   ],
+   "expect": [
+    {
+     "time": 0,
+     "value": 5,
+     "easing": "easeInOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "reverse-spring-rejected",
+   "op": "reverse",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 1,
+     "value": 1
+    }
+   ],
+   "error": "spring_not_reversible"
+  },
+  {
+   "name": "repeat-closed-loop",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0
+    },
+    {
+     "time": 0.5,
+     "value": 1,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 1,
+     "value": 0
+    }
+   ],
+   "count": 3,
+   "expect": [
+    {
+     "time": 0,
+     "value": 0
+    },
+    {
+     "time": 0.5,
+     "value": 1,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 1,
+     "value": 0
+    },
+    {
+     "time": 1.5,
+     "value": 1,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 2,
+     "value": 0
+    },
+    {
+     "time": 2.5,
+     "value": 1,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 3,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "repeat-open-loop-rejected",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 100
+    }
+   ],
+   "count": 2,
+   "error": "not_loop_closed"
+  },
+  {
+   "name": "repeat-yoyo",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 100
+    }
+   ],
+   "count": 3,
+   "yoyo": true,
+   "expect": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 100,
+     "easing": {
+      "type": "cubicBezier",
+      "x1": 0.3333333333333333,
+      "y1": 0,
+      "x2": 0.6666666666666666,
+      "y2": 0
+     }
+    },
+    {
+     "time": 2,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 3,
+     "value": 100
+    }
+   ]
+  },
+  {
+   "name": "repeat-yoyo-spring-rejected",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 1,
+     "value": 1
+    }
+   ],
+   "count": 2,
+   "yoyo": true,
+   "error": "spring_not_reversible"
+  },
+  {
+   "name": "repeat-spring-forward-ok",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 1,
+     "value": 1,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 2,
+     "value": 0
+    }
+   ],
+   "count": 2,
+   "expect": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 1,
+     "value": 1,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 2,
+     "value": 0,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 3,
+     "value": 1,
+     "easing": {
+      "type": "spring",
+      "mass": 1,
+      "stiffness": 100,
+      "damping": 10
+     }
+    },
+    {
+     "time": 4,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "name": "repeat-count-zero",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0
+    },
+    {
+     "time": 0.5,
+     "value": 1,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 1,
+     "value": 0
+    }
+   ],
+   "count": 0,
+   "error": "bad_count"
+  },
+  {
+   "name": "repeat-bounded-expansion",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0
+    },
+    {
+     "time": 0.5,
+     "value": 1,
+     "easing": "easeInQuad"
+    },
+    {
+     "time": 1,
+     "value": 0
+    }
+   ],
+   "count": 100000,
+   "max": 100000,
+   "error": "too_many_keyframes"
+  },
+  {
+   "name": "repeat-zero-duration",
+   "op": "repeat",
+   "clip": [
+    {
+     "time": 0,
+     "value": 1
+    }
+   ],
+   "count": 2,
+   "error": "zero_duration"
+  },
+  {
+   "name": "stagger",
+   "op": "stagger",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 0.5,
+     "value": 1
+    }
+   ],
+   "count": 3,
+   "delay": 0.2,
+   "each": 0.1,
+   "expect": [
+    [
+     {
+      "time": 0.2,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 0.7,
+      "value": 1
+     }
+    ],
+    [
+     {
+      "time": 0.30000000000000004,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 0.8,
+      "value": 1
+     }
+    ],
+    [
+     {
+      "time": 0.4,
+      "value": 0,
+      "easing": "easeOutCubic"
+     },
+     {
+      "time": 0.9,
+      "value": 1
+     }
+    ]
+   ]
+  },
+  {
+   "name": "stagger-negative-each",
+   "op": "stagger",
+   "clip": [
+    {
+     "time": 0,
+     "value": 0,
+     "easing": "easeOutCubic"
+    },
+    {
+     "time": 1,
+     "value": 100
+    }
+   ],
+   "count": 2,
+   "delay": 0,
+   "each": -0.1,
+   "error": "bad_time"
+  },
+  {
+   "name": "parallel",
+   "op": "parallel",
+   "tracks": [
+    [
+     "y",
+     [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 100
+      }
+     ]
+    ],
+    [
+     "opacity",
+     [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    [
+     "opacity",
+     [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    ],
+    [
+     "y",
+     [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 100
+      }
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "parallel-conflict",
+   "op": "parallel",
+   "tracks": [
+    [
+     "x",
+     [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 100
+      }
+     ]
+    ],
+    [
+     "x",
+     [
+      {
+       "time": 0,
+       "value": 100,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 0.5,
+       "value": 50
+      }
+     ]
+    ]
+   ],
+   "error": "duplicate_property"
+  }
+ ]
+}

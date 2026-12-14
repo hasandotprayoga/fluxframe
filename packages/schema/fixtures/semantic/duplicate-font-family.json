@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "a": {
+   "type": "font",
+   "src": "x.ttf",
+   "family": "Inter"
+  },
+  "b": {
+   "type": "font",
+   "src": "y.ttf",
+   "family": "Inter"
+  }
+ },
+ "layers": []
+}

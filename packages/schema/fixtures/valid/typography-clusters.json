@@ -1,0 +1,138 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "kin",
+   "type": "text",
+   "text": "office motion",
+   "fontFamily": "Noto Sans",
+   "fontSize": 24,
+   "color": "#F8FAFC",
+   "x": 80,
+   "y": 60,
+   "anchor": "center",
+   "clusterAnimation": {
+    "stagger": 0.05,
+    "animations": [
+     {
+      "property": "opacity",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": 0
+       },
+       {
+        "time": 0.3,
+        "value": 1
+       }
+      ]
+     },
+     {
+      "property": "y",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": 18,
+        "easing": "easeOutCubic"
+       },
+       {
+        "time": 0.4,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "property": "scale",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": 0.4,
+        "easing": {
+         "type": "cubicBezier",
+         "x1": 0.34,
+         "y1": 1.56,
+         "x2": 0.64,
+         "y2": 1
+        }
+       },
+       {
+        "time": 0.4,
+        "value": 1
+       }
+      ]
+     },
+     {
+      "property": "rotation",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": -30,
+        "easing": "easeOutCubic"
+       },
+       {
+        "time": 0.4,
+        "value": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "rtl",
+   "type": "text",
+   "text": "سلام",
+   "fontFamily": "Noto Sans Arabic",
+   "fontSize": 20,
+   "color": "#F8FAFC",
+   "x": 80,
+   "y": 100,
+   "anchor": "center",
+   "clusterAnimation": {
+    "stagger": 0.1,
+    "animations": [
+     {
+      "property": "opacity",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": 0
+       },
+       {
+        "time": 0.2,
+        "value": 1
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

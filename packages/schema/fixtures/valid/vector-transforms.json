@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "spin",
+   "type": "path",
+   "d": "M30 4 L45 52 L5 22 H55 L15 52 Z",
+   "color": "#F59E0B",
+   "x": 40,
+   "y": 60,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 72
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g",
+   "type": "group",
+   "x": 80,
+   "y": 20,
+   "opacity": 0.8,
+   "children": [
+    {
+     "id": "morph",
+     "type": "rect",
+     "width": 60,
+     "height": 60,
+     "color": "#22C55E",
+     "stroke": {
+      "color": "#F8FAFC"
+     },
+     "animations": [
+      {
+       "property": "cornerRadius",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0
+        },
+        {
+         "time": 1,
+         "value": 30
+        }
+       ]
+      },
+      {
+       "property": "strokeWidth",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0
+        },
+        {
+         "time": 1,
+         "value": 8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dot",
+     "type": "ellipse",
+     "width": 16,
+     "height": 16,
+     "color": "#E11D48",
+     "x": 30,
+     "y": 30,
+     "anchor": "center",
+     "opacity": 0.5,
+     "stroke": {
+      "color": "#38BDF8",
+      "width": 6
+     },
+     "animations": [
+      {
+       "property": "scale",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 1
+        },
+        {
+         "time": 1,
+         "value": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,609 @@
+//! CLI integration tests (PRD §9). Require `ffmpeg` and `ffprobe` on PATH.
+
+use std::{
+    path::{Path, PathBuf},
+    process::{Command, Output},
+    time::{Duration, Instant},
+};
+
+fn bin() -> &'static str {
+    env!("CARGO_BIN_EXE_fluxframe")
+}
+
+fn examples() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples")
+}
+
+fn tempdir(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("fluxframe-cli-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("mkdir");
+    d
+}
+
+fn run(args: &[&std::ffi::OsStr]) -> Output {
+    Command::new(bin())
+        .args(args)
+        .output()
+        .expect("run fluxframe")
+}
+
+macro_rules! args {
+    ($($a:expr),* $(,)?) => { &[$(std::ffi::OsStr::new($a)),*] };
+}
+
+fn code(o: &Output) -> i32 {
+    o.status.code().unwrap_or(-1)
+}
+
+fn stderr(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stderr).into_owned()
+}
+
+/// Directory contains exactly `names` (no temp/partial files left behind).
+fn assert_dir_contents(dir: &Path, names: &[&str]) {
+    let mut found: Vec<String> = std::fs::read_dir(dir)
+        .expect("read_dir")
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+        .collect();
+    found.sort();
+    let mut want: Vec<String> = names.iter().map(|s| s.to_string()).collect();
+    want.sort();
+    assert_eq!(found, want, "unexpected files in {}", dir.display());
+}
+
+fn ffprobe_json(path: &Path) -> serde_json::Value {
+    let o = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-count_packets",
+            "-show_entries",
+            "stream=codec_name,width,height,nb_read_packets:format=duration",
+            "-of",
+            "json",
+        ])
+        .arg(path)
+        .output()
+        .expect("ffprobe must be installed for CLI integration tests");
+    assert!(
+        o.status.success(),
+        "ffprobe failed: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    serde_json::from_slice(&o.stdout).expect("ffprobe json")
+}
+
+#[test]
+fn renders_integration_fixture_to_valid_mp4() {
+    let dir = tempdir("render");
+    let out = dir.join("out.mp4");
+    let stats = dir.join("stats.json");
+    let comp = examples().join("m1_integration.json");
+    let o = run(args!["render", &comp, "-o", &out, "--stats-json", &stats]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let p = ffprobe_json(&out);
+    let s = &p["streams"][0];
+    assert_eq!(s["codec_name"], "h264");
+    assert_eq!(
+        (s["width"].as_u64(), s["height"].as_u64()),
+        (Some(320), Some(240))
+    );
+    assert_eq!(s["nb_read_packets"], "60");
+    let dur: f64 = p["format"]["duration"]
+        .as_str()
+        .and_then(|d| d.parse().ok())
+        .expect("duration");
+    assert!((dur - 2.0).abs() <= 1.0 / 30.0, "duration {dur}");
+    let st: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&stats).expect("stats")).expect("json");
+    assert_eq!(st["frames"], 60);
+    assert_eq!(st["probe"]["color_primaries"], "bt709");
+    assert_dir_contents(&dir, &["out.mp4", "stats.json"]);
+}
+
+#[test]
+fn encoded_colors_match_rendered_colors() {
+    // Solid purple frame survives RGB -> BT.709 YUV -> RGB within a small tolerance.
+    let dir = tempdir("color");
+    let comp = dir.join("solid.json");
+    std::fs::write(&comp, r##"{"version":1,"width":64,"height":64,"fps":30,"duration":0.2,"background":"#7C3AED","layers":[]}"##).expect("write");
+    let out = dir.join("solid.mp4");
+    let o = run(args!["render", &comp, "-o", &out]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let d = Command::new("ffmpeg")
+        .args(["-v", "error", "-i"])
+        .arg(&out)
+        .args(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+        .output()
+        .expect("ffmpeg");
+    assert!(d.status.success());
+    let c = &d.stdout[(32 * 64 + 32) * 4..(32 * 64 + 32) * 4 + 3];
+    for (got, want) in c.iter().zip([0x7C_u8, 0x3A, 0xED]) {
+        assert!(got.abs_diff(want) <= 3, "decoded {c:?} vs #7C3AED");
+    }
+}
+
+#[test]
+fn frame_png_is_deterministic() {
+    let dir = tempdir("frame");
+    let comp = examples().join("m1_integration.json");
+    for name in ["a.png", "b.png"] {
+        let o = run(args![
+            "frame",
+            &comp,
+            "--frame",
+            "30",
+            "-o",
+            &dir.join(name)
+        ]);
+        assert_eq!(code(&o), 0, "{}", stderr(&o));
+    }
+    let a = std::fs::read(dir.join("a.png")).expect("a");
+    assert_eq!(a, std::fs::read(dir.join("b.png")).expect("b"));
+    let o = run(args![
+        "frame",
+        &comp,
+        "--frame",
+        "60",
+        "-o",
+        &dir.join("c.png")
+    ]);
+    assert_eq!(code(&o), 2, "out-of-range frame");
+    assert_dir_contents(&dir, &["a.png", "b.png"]);
+}
+
+#[test]
+fn validate_reports_success_and_errors() {
+    let o = run(args!["validate", &examples().join("m1_integration.json")]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("60 frames"));
+
+    let dir = tempdir("validate");
+    let bad = dir.join("bad.json");
+    std::fs::write(
+        &bad,
+        r##"{"version":1,"width":320,"height":240,"fps":30,"duration":2,"background":"#000000",
+        "layers":[{"id":"r","type":"rect","width":10,"height":10,"color":"#fff","opacity":2}]}"##,
+    )
+    .expect("write");
+    let o = run(args!["validate", &bad]);
+    assert_eq!(code(&o), 2);
+    let e = stderr(&o);
+    assert!(
+        e.contains("$.layers[0].color") && e.contains("$.layers[0].opacity"),
+        "{e}"
+    );
+}
+
+/// Composition in `dir` with one image layer pointing at `src`.
+fn image_comp(dir: &Path, src: &str, width: u32) -> PathBuf {
+    let p = dir.join("comp.json");
+    std::fs::write(&p, format!(r##"{{"version":1,"width":{width},"height":240,"fps":30,"duration":1,"background":"#000000",
+        "assets":{{"img":{{"type":"image","src":"{src}"}}}},
+        "layers":[{{"id":"i","type":"image","asset":"img","width":10,"height":10}}]}}"##)).expect("write");
+    p
+}
+
+#[test]
+fn failures_exit_nonzero_without_artifacts() {
+    // Invalid JSON -> 2
+    let dir = tempdir("invalid-json");
+    let comp = dir.join("comp.json");
+    std::fs::write(&comp, "{ nope").expect("write");
+    let o = run(args!["render", &comp, "-o", &dir.join("o.mp4")]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert_dir_contents(&dir, &["comp.json"]);
+
+    // Missing image -> 3
+    let dir = tempdir("missing-image");
+    let comp = image_comp(&dir, "nope.png", 320);
+    let o = run(args!["render", &comp, "-o", &dir.join("o.mp4")]);
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    assert!(stderr(&o).contains("$.assets.img.src"));
+    assert_dir_contents(&dir, &["comp.json"]);
+
+    // Path traversal -> 3
+    let dir = tempdir("traversal");
+    let comp = image_comp(&dir, "../../../../etc/hosts", 320);
+    let o = run(args!["validate", &comp]);
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+
+    // Odd dimensions for MP4 -> 2
+    let dir = tempdir("odd");
+    std::fs::copy(
+        examples().join("assets/images/logo.png"),
+        dir.join("logo.png"),
+    )
+    .expect("copy");
+    let comp = image_comp(&dir, "logo.png", 321);
+    let o = run(args!["render", &comp, "-o", &dir.join("o.mp4")]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert!(stderr(&o).contains("even dimensions"));
+
+    // Out-of-range workers -> 2
+    for w in ["0", "65"] {
+        let o = run(args![
+            "render",
+            &examples().join("m1_integration.json"),
+            "-o",
+            &dir.join("o.mp4"),
+            "--workers",
+            w
+        ]);
+        assert_eq!(code(&o), 2, "{}", stderr(&o));
+    }
+    assert_dir_contents(&dir, &["comp.json", "logo.png"]);
+}
+
+#[test]
+fn missing_ffmpeg_exits_5() {
+    let dir = tempdir("no-ffmpeg");
+    let o = run(args![
+        "render",
+        &examples().join("m1_integration.json"),
+        "-o",
+        &dir.join("o.mp4"),
+        "--ffmpeg-path",
+        "/nonexistent/ffmpeg"
+    ]);
+    assert_eq!(code(&o), 5, "{}", stderr(&o));
+    assert!(stderr(&o).contains("cannot start ffmpeg"));
+    assert_dir_contents(&dir, &[]);
+}
+
+#[cfg(unix)]
+#[test]
+fn encoder_failure_exits_5_and_cleans_up() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempdir("encoder-fail");
+    let tools = tempdir("encoder-fail-tools");
+    let fake = tools.join("ffmpeg");
+    std::fs::write(
+        &fake,
+        "#!/bin/sh\necho 'simulated encoder failure' >&2\nexit 1\n",
+    )
+    .expect("write");
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let o = run(args![
+        "render",
+        &examples().join("m1_integration.json"),
+        "-o",
+        &dir.join("o.mp4"),
+        "--ffmpeg-path",
+        &fake
+    ]);
+    assert_eq!(code(&o), 5, "{}", stderr(&o));
+    assert!(
+        stderr(&o).contains("simulated encoder failure"),
+        "{}",
+        stderr(&o)
+    );
+    assert_dir_contents(&dir, &[]);
+}
+
+#[test]
+fn existing_output_requires_force() {
+    let dir = tempdir("exists");
+    let out = dir.join("o.mp4");
+    std::fs::write(&out, b"keep me").expect("write");
+    let comp = examples().join("m1_integration.json");
+    let o = run(args!["render", &comp, "-o", &out]);
+    assert_eq!(code(&o), 1, "{}", stderr(&o));
+    assert_eq!(std::fs::read(&out).expect("read"), b"keep me");
+    let o = run(args!["render", &comp, "-o", &out, "--force"]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert_ne!(std::fs::read(&out).expect("read"), b"keep me");
+    assert_dir_contents(&dir, &["o.mp4"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn sigint_cancels_and_removes_partial_output() {
+    sigint_case("1");
+}
+
+#[test]
+fn sigint_cancels_parallel_render() {
+    sigint_case("4");
+}
+
+fn sigint_case(workers: &str) {
+    let dir = tempdir(&format!("sigint-w{workers}"));
+    let comp = dir.join("long.json");
+    // Long enough (1080x1920, 60 s @ 60 fps) to still be running when interrupted.
+    std::fs::write(&comp, r##"{"version":1,"width":1080,"height":1920,"fps":60,"duration":60,"background":"#202020",
+        "layers":[{"id":"r","type":"rect","y":100,"width":200,"height":200,"color":"#ff0000",
+        "animations":[{"property":"x","keyframes":[{"time":0,"value":0},{"time":60,"value":800}]}]}]}"##).expect("write");
+    let out = dir.join("o.mp4");
+    let child = Command::new(bin())
+        .arg("render")
+        .arg(&comp)
+        .arg("-o")
+        .arg(&out)
+        .args(["--workers", workers])
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn");
+    // Wait until FFmpeg has created the partial file, then interrupt.
+    let t0 = Instant::now();
+    while t0.elapsed() < Duration::from_secs(20) {
+        let partial = std::fs::read_dir(&dir)
+            .expect("ls")
+            .filter_map(|e| e.ok())
+            .any(|e| e.file_name().to_string_lossy().ends_with(".partial"));
+        if partial {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    let k = Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .expect("kill");
+    assert!(k.success());
+    let o = child.wait_with_output().expect("wait");
+    assert_eq!(code(&o), 130, "{}", stderr(&o));
+    assert_dir_contents(&dir, &["long.json"]);
+}
+
+#[test]
+fn workers_n_output_is_byte_identical_to_serial() {
+    let dir = tempdir("workers-equal");
+    let mut bytes = Vec::new();
+    for w in ["1", "4"] {
+        let out = dir.join(format!("w{w}.mp4"));
+        let stats = dir.join(format!("w{w}.json"));
+        let o = run(args![
+            "render",
+            &examples().join("m1_integration.json"),
+            "-o",
+            &out,
+            "--workers",
+            w,
+            "--stats-json",
+            &stats
+        ]);
+        assert_eq!(code(&o), 0, "{}", stderr(&o));
+        let st: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&stats).expect("stats")).expect("json");
+        assert_eq!(st["workers"].as_u64(), Some(w.parse().expect("n")));
+        assert!(st["peak_in_flight_frames"].as_u64() <= st["max_in_flight_frames"].as_u64());
+        bytes.push(std::fs::read(&out).expect("mp4"));
+    }
+    // Same frames in the same order into a deterministic x264 → same file.
+    assert!(bytes[0] == bytes[1], "workers=4 MP4 differs from workers=1");
+}
+
+// ---------------------------------------------------------------- audio (P1)
+
+/// 16-bit PCM WAV: `f(t)` per channel sample at `rate` Hz for `secs` seconds.
+fn write_wav(path: &Path, rate: u32, channels: u16, secs: f64, f: impl Fn(f64) -> f64) {
+    let n = (secs * f64::from(rate)).round() as u32;
+    let data_len = n * u32::from(channels) * 2;
+    let mut b = Vec::with_capacity(44 + data_len as usize);
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&(36 + data_len).to_le_bytes());
+    b.extend_from_slice(b"WAVEfmt ");
+    b.extend_from_slice(&16u32.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&channels.to_le_bytes());
+    b.extend_from_slice(&rate.to_le_bytes());
+    b.extend_from_slice(&(rate * u32::from(channels) * 2).to_le_bytes());
+    b.extend_from_slice(&(channels * 2).to_le_bytes());
+    b.extend_from_slice(&16u16.to_le_bytes());
+    b.extend_from_slice(b"data");
+    b.extend_from_slice(&data_len.to_le_bytes());
+    for i in 0..n {
+        let v = (f(f64::from(i) / f64::from(rate)).clamp(-1.0, 1.0) * 32767.0) as i16;
+        for _ in 0..channels {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+    }
+    std::fs::write(path, b).expect("write wav");
+}
+
+/// 1 kHz tone at amplitude `amp` during [from, to), silence elsewhere.
+fn burst(from: f64, to: f64, amp: f64) -> impl Fn(f64) -> f64 {
+    move |t| {
+        if (from..to).contains(&t) {
+            amp * (2.0 * std::f64::consts::PI * 1000.0 * t).sin()
+        } else {
+            0.0
+        }
+    }
+}
+
+/// Decode the output's audio to mono f32 at 48 kHz.
+fn decode_audio(path: &Path) -> Vec<f32> {
+    let o = Command::new("ffmpeg")
+        .args(["-v", "error", "-i"])
+        .arg(path)
+        .args([
+            "-map", "0:a:0", "-f", "f32le", "-ac", "1", "-ar", "48000", "-",
+        ])
+        .output()
+        .expect("ffmpeg");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    o.stdout
+        .chunks_exact(4)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect()
+}
+
+/// First and last sample index with |x| > threshold.
+fn active_range(x: &[f32], threshold: f32) -> (usize, usize) {
+    let first = x
+        .iter()
+        .position(|v| v.abs() > threshold)
+        .expect("no signal");
+    let last = x
+        .iter()
+        .rposition(|v| v.abs() > threshold)
+        .expect("no signal");
+    (first, last)
+}
+
+fn rms(x: &[f32]) -> f64 {
+    (x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum::<f64>() / x.len() as f64).sqrt()
+}
+
+fn audio_comp(dir: &Path, fps: u32, duration: f64, audio: serde_json::Value) -> PathBuf {
+    let c = serde_json::json!({
+        "version": 1, "width": 64, "height": 64, "fps": fps, "duration": duration,
+        "background": "#000000",
+        "assets": {
+            "burst": {"type": "audio", "src": "burst.wav"},
+            "long": {"type": "audio", "src": "long.wav"}
+        },
+        "audio": audio,
+        "layers": [{"id": "r", "type": "rect", "width": 10, "height": 10, "color": "#FFFFFF",
+                    "animations": [{"property": "x", "keyframes": [{"time": 0, "value": 0}, {"time": duration, "value": 50}]}]}]
+    });
+    let p = dir.join("audio.json");
+    std::fs::write(&p, c.to_string()).expect("write comp");
+    p
+}
+
+#[test]
+fn audio_offset_trim_and_length_are_exact() {
+    let dir = tempdir("audio-align");
+    // 44.1 kHz stereo source (exercises resampling): burst at 0.5..0.6 s.
+    write_wav(&dir.join("burst.wav"), 44_100, 2, 2.0, burst(0.5, 0.6, 0.5));
+    // Mono source longer than the composition (must be trimmed, not extend the file).
+    write_wav(
+        &dir.join("long.wav"),
+        48_000,
+        1,
+        10.0,
+        burst(0.0, 10.0, 0.05),
+    );
+    for fps in [30u32, 60] {
+        // start 1.0 + (0.5 - trimStart 0.25) => burst at 1.25..1.35 s.
+        let comp = audio_comp(
+            &dir,
+            fps,
+            3.0,
+            serde_json::json!([{"asset": "burst", "start": 1.0, "trimStart": 0.25}]),
+        );
+        let out = dir.join(format!("a{fps}.mp4"));
+        let o = run(args![
+            "render",
+            comp.as_os_str(),
+            "-o",
+            out.as_os_str(),
+            "--force"
+        ]);
+        assert_eq!(code(&o), 0, "{}", stderr(&o));
+        let x = decode_audio(&out);
+        // Exact length: 3 s at 48 kHz (the AAC priming/padding is removed by the edit list).
+        assert_eq!(x.len(), 144_000, "fps {fps}");
+        let (on, off) = active_range(&x, 0.1);
+        let frame = 48_000 / fps as usize;
+        assert!(on.abs_diff(60_000) < frame / 8, "onset {on} (fps {fps})");
+        assert!(off.abs_diff(64_800) < frame / 8, "offset {off} (fps {fps})");
+    }
+
+    // A source longer than the composition is cut at N/fps; the video is unchanged.
+    let comp = audio_comp(&dir, 30, 2.0, serde_json::json!([{"asset": "long"}]));
+    let out = dir.join("long.mp4");
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        out.as_os_str(),
+        "--force"
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert_eq!(decode_audio(&out).len(), 96_000);
+    let v = ffprobe_json(&out);
+    assert_eq!(v["streams"][0]["nb_read_packets"], "60");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn audio_duration_gain_and_mixing() {
+    let dir = tempdir("audio-mix");
+    write_wav(&dir.join("burst.wav"), 48_000, 1, 2.0, burst(0.0, 2.0, 0.4));
+    write_wav(&dir.join("long.wav"), 48_000, 1, 1.0, burst(0.0, 1.0, 0.4));
+    // Track 0: 0.0..0.5 s at 0 dB (duration-limited). Track 1: 1.0..2.0 s at -6 dB.
+    let comp = audio_comp(
+        &dir,
+        30,
+        3.0,
+        serde_json::json!([
+            {"asset": "burst", "duration": 0.5},
+            {"asset": "long", "start": 1.0, "gainDb": -6.0206}
+        ]),
+    );
+    let out = dir.join("mix.mp4");
+    let stats = dir.join("mix.stats.json");
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        out.as_os_str(),
+        "--stats-json",
+        stats.as_os_str()
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let x = decode_audio(&out);
+    assert_eq!(x.len(), 144_000);
+    let a = rms(&x[2_400..21_600]); // 0.05..0.45 s
+    let gap = rms(&x[26_400..45_600]); // 0.55..0.95 s: silent
+    let b = rms(&x[50_400..93_600]); // 1.05..1.95 s
+    let tail = rms(&x[100_800..]); // 2.1 s..end: silent (padded)
+    assert!((a - 0.4 / 2f64.sqrt()).abs() < 0.01, "track 0 rms {a}");
+    assert!(
+        (b / a - 0.5).abs() < 0.01,
+        "-6.02 dB must halve amplitude: {}",
+        b / a
+    );
+    assert!(gap < 1e-3 && tail < 1e-3, "silence: {gap} {tail}");
+    let s: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&stats).expect("stats")).expect("json");
+    assert_eq!(s["audio"]["tracks"], 2);
+    assert_eq!(s["audio"]["sample_rate"], 48_000);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn audio_errors_are_reported_without_artifacts() {
+    let dir = tempdir("audio-errors");
+    write_wav(&dir.join("burst.wav"), 48_000, 1, 1.0, burst(0.0, 1.0, 0.4));
+    std::fs::write(dir.join("long.wav"), b"not audio at all").expect("write");
+    let out = dir.join("x.mp4");
+    // Not decodable as audio: asset error (3).
+    let comp = audio_comp(&dir, 30, 1.0, serde_json::json!([{"asset": "long"}]));
+    let o = run(args!["render", comp.as_os_str(), "-o", out.as_os_str()]);
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    assert!(stderr(&o).contains("$.assets.long"), "{}", stderr(&o));
+    // Trim past the end of the source: asset error (3), never silently empty.
+    let comp = audio_comp(
+        &dir,
+        30,
+        1.0,
+        serde_json::json!([{"asset": "burst", "trimStart": 1.5}]),
+    );
+    let o = run(args!["render", comp.as_os_str(), "-o", out.as_os_str()]);
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    assert!(
+        stderr(&o).contains("$.audio[0].trimStart"),
+        "{}",
+        stderr(&o)
+    );
+    // Placement errors are validation errors (2).
+    let comp = audio_comp(
+        &dir,
+        30,
+        1.0,
+        serde_json::json!([{"asset": "burst", "start": 1.0}]),
+    );
+    let o = run(args!["validate", comp.as_os_str()]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    assert_dir_contents(&dir, &["audio.json", "burst.wav", "long.wav"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

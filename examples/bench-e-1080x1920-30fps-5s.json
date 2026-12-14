@@ -1,0 +1,346 @@
+{
+ "version": 1,
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 5,
+ "background": "#334155",
+ "layers": [
+  {
+   "id": "card0",
+   "type": "group",
+   "x": 270.0,
+   "y": 480.0,
+   "opacity": 0.9,
+   "blendMode": "normal",
+   "mask": {
+    "d": "M-260.0 -260.0 H260.0 V260.0 H-260.0 Z M-86.66666666666667 -86.66666666666667 H86.66666666666667 V86.66666666666667 H-86.66666666666667 Z",
+    "fillRule": "evenodd"
+   },
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 0,
+     "dy": 12.0,
+     "sigma": 16.0,
+     "color": "#000000AA"
+    }
+   ],
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 5,
+       "value": 90
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "in0",
+     "type": "group",
+     "effects": [
+      {
+       "type": "blur"
+      }
+     ],
+     "animations": [
+      {
+       "property": "effects[0].sigma",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0,
+         "easing": "easeInOutCubic"
+        },
+        {
+         "time": 5,
+         "value": 12.0
+        }
+       ]
+      }
+     ],
+     "children": [
+      {
+       "id": "a0",
+       "type": "ellipse",
+       "x": -260.0,
+       "y": -260.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#E11D48"
+      },
+      {
+       "id": "b0",
+       "type": "ellipse",
+       "x": -104.0,
+       "y": -104.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#22C55E"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "card1",
+   "type": "group",
+   "x": 810.0,
+   "y": 480.0,
+   "opacity": 0.9,
+   "blendMode": "screen",
+   "mask": {
+    "d": "M-260.0 -260.0 H260.0 V260.0 H-260.0 Z M-86.66666666666667 -86.66666666666667 H86.66666666666667 V86.66666666666667 H-86.66666666666667 Z",
+    "fillRule": "evenodd"
+   },
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 0,
+     "dy": 12.0,
+     "sigma": 16.0,
+     "color": "#000000AA"
+    }
+   ],
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 5,
+       "value": 90
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "in1",
+     "type": "group",
+     "effects": [
+      {
+       "type": "blur"
+      }
+     ],
+     "animations": [
+      {
+       "property": "effects[0].sigma",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0,
+         "easing": "easeInOutCubic"
+        },
+        {
+         "time": 5,
+         "value": 12.0
+        }
+       ]
+      }
+     ],
+     "children": [
+      {
+       "id": "a1",
+       "type": "ellipse",
+       "x": -260.0,
+       "y": -260.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#E11D48"
+      },
+      {
+       "id": "b1",
+       "type": "ellipse",
+       "x": -104.0,
+       "y": -104.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#22C55E"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "card2",
+   "type": "group",
+   "x": 270.0,
+   "y": 1440.0,
+   "opacity": 0.9,
+   "blendMode": "multiply",
+   "mask": {
+    "d": "M-260.0 -260.0 H260.0 V260.0 H-260.0 Z M-86.66666666666667 -86.66666666666667 H86.66666666666667 V86.66666666666667 H-86.66666666666667 Z",
+    "fillRule": "evenodd"
+   },
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 0,
+     "dy": 12.0,
+     "sigma": 16.0,
+     "color": "#000000AA"
+    }
+   ],
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 5,
+       "value": 90
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "in2",
+     "type": "group",
+     "effects": [
+      {
+       "type": "blur"
+      }
+     ],
+     "animations": [
+      {
+       "property": "effects[0].sigma",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0,
+         "easing": "easeInOutCubic"
+        },
+        {
+         "time": 5,
+         "value": 12.0
+        }
+       ]
+      }
+     ],
+     "children": [
+      {
+       "id": "a2",
+       "type": "ellipse",
+       "x": -260.0,
+       "y": -260.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#E11D48"
+      },
+      {
+       "id": "b2",
+       "type": "ellipse",
+       "x": -104.0,
+       "y": -104.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#22C55E"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "card3",
+   "type": "group",
+   "x": 810.0,
+   "y": 1440.0,
+   "opacity": 0.9,
+   "blendMode": "add",
+   "mask": {
+    "d": "M-260.0 -260.0 H260.0 V260.0 H-260.0 Z M-86.66666666666667 -86.66666666666667 H86.66666666666667 V86.66666666666667 H-86.66666666666667 Z",
+    "fillRule": "evenodd"
+   },
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 0,
+     "dy": 12.0,
+     "sigma": 16.0,
+     "color": "#000000AA"
+    }
+   ],
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 5,
+       "value": 90
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "in3",
+     "type": "group",
+     "effects": [
+      {
+       "type": "blur"
+      }
+     ],
+     "animations": [
+      {
+       "property": "effects[0].sigma",
+       "keyframes": [
+        {
+         "time": 0,
+         "value": 0,
+         "easing": "easeInOutCubic"
+        },
+        {
+         "time": 5,
+         "value": 12.0
+        }
+       ]
+      }
+     ],
+     "children": [
+      {
+       "id": "a3",
+       "type": "ellipse",
+       "x": -260.0,
+       "y": -260.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#E11D48"
+      },
+      {
+       "id": "b3",
+       "type": "ellipse",
+       "x": -104.0,
+       "y": -104.0,
+       "width": 364.0,
+       "height": 364.0,
+       "color": "#22C55E"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

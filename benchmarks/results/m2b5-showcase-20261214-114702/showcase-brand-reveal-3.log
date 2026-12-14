@@ -1,0 +1,30 @@
+progress: 16/120 frames written
+progress: 29/120 frames written
+progress: 42/120 frames written
+progress: 55/120 frames written
+progress: 61/120 frames written
+progress: 67/120 frames written
+progress: 73/120 frames written
+progress: 79/120 frames written
+progress: 85/120 frames written
+progress: 96/120 frames written
+progress: 109/120 frames written
+wrote benchmarks/results/m2b5-showcase-20261214-114702/showcase-brand-reveal-3.mp4: 120 frames, 1920x1080 @ 30 fps, 4.000 s, H.264 yuv420p, 494905 bytes in 12.66 s (9.5 fps end-to-end)
+       12.66 real        15.73 user         0.36 sys
+           634175488  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               75474  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30361  voluntary context switches
+                8288  involuntary context switches
+        101875177072  instructions retired
+         41363733020  cycles elapsed
+           557794240  peak memory footprint

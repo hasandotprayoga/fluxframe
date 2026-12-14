@@ -1,0 +1,15 @@
+[package]
+name = "fluxframe-renderer"
+description = "FluxFrame renderer (Skia CPU raster backend)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+fluxframe-core.workspace = true
+skia-safe = { workspace = true, features = ["textlayout"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

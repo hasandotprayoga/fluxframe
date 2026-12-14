@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "ar",
+   "type": "text",
+   "text": "مرحبا بالعالم",
+   "fontFamily": "Noto Sans Arabic",
+   "fontSize": 22,
+   "color": "#F8FAFC",
+   "x": 8,
+   "y": 4,
+   "maxWidth": 144,
+   "align": "right"
+  },
+  {
+   "id": "he",
+   "type": "text",
+   "text": "שלום עולם 123",
+   "fontFamily": "Noto Sans Hebrew",
+   "fontSize": 20,
+   "color": "#F8FAFC",
+   "x": 8,
+   "y": 46,
+   "maxWidth": 144,
+   "direction": "auto",
+   "fallbackFamilies": [
+    "Noto Sans"
+   ]
+  },
+  {
+   "id": "mixed",
+   "type": "text",
+   "text": "Hi שלום!",
+   "fontFamily": "Inter",
+   "fontSize": 18,
+   "color": "#FDE68A",
+   "x": 8,
+   "y": 84,
+   "fallbackFamilies": [
+    "Noto Sans Hebrew"
+   ]
+  }
+ ]
+}

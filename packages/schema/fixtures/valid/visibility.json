@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "always",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "x": 10,
+   "y": 10
+  },
+  {
+   "id": "late",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "x": 40,
+   "y": 10,
+   "start": 0.5
+  },
+  {
+   "id": "early",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "x": 70,
+   "y": 10,
+   "end": 0.5
+  },
+  {
+   "id": "window",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "x": 100,
+   "y": 10,
+   "start": 0.25,
+   "end": 0.75
+  },
+  {
+   "id": "one-frame",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#FFFFFF",
+   "x": 130,
+   "y": 10,
+   "start": 0.5,
+   "end": 0.51
+  }
+ ]
+}

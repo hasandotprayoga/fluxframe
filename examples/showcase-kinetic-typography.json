@@ -1,0 +1,269 @@
+{
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "fps": 30,
+ "duration": 4,
+ "background": "#0B0B0F",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "inter-bold": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Bold.ttf",
+   "family": "Inter Bold"
+  }
+ },
+ "layers": [
+  {
+   "id": "all",
+   "type": "group",
+   "children": [
+    {
+     "id": "l1",
+     "type": "text",
+     "text": "RENDER",
+     "fontFamily": "Inter Bold",
+     "fontSize": 220,
+     "color": "#F8FAFC",
+     "x": 960,
+     "y": 300,
+     "anchor": "center",
+     "clusterAnimation": {
+      "stagger": 0.07,
+      "animations": [
+       {
+        "property": "y",
+        "keyframes": [
+         {
+          "time": 0.0,
+          "value": -220,
+          "easing": {
+           "type": "spring",
+           "mass": 1,
+           "stiffness": 220,
+           "damping": 16
+          }
+         },
+         {
+          "time": 0.9,
+          "value": 0
+         }
+        ]
+       },
+       {
+        "property": "rotation",
+        "keyframes": [
+         {
+          "time": 0.0,
+          "value": -25,
+          "easing": "easeOutCubic"
+         },
+         {
+          "time": 0.7,
+          "value": 0
+         }
+        ]
+       },
+       {
+        "property": "opacity",
+        "keyframes": [
+         {
+          "time": 0.0,
+          "value": 0
+         },
+         {
+          "time": 0.2,
+          "value": 1
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "l2",
+     "type": "text",
+     "text": "EVERY FRAME",
+     "fontFamily": "Inter Bold",
+     "fontSize": 150,
+     "color": "#F472B6",
+     "x": 960,
+     "y": 540,
+     "anchor": "center",
+     "clusterAnimation": {
+      "stagger": 0.045,
+      "animations": [
+       {
+        "property": "scale",
+        "keyframes": [
+         {
+          "time": 0.8,
+          "value": 0,
+          "easing": {
+           "type": "cubicBezier",
+           "x1": 0.34,
+           "y1": 1.56,
+           "x2": 0.64,
+           "y2": 1
+          }
+         },
+         {
+          "time": 1.25,
+          "value": 1
+         }
+        ]
+       },
+       {
+        "property": "opacity",
+        "keyframes": [
+         {
+          "time": 0.8,
+          "value": 0
+         },
+         {
+          "time": 0.95,
+          "value": 1
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "underline",
+     "type": "group",
+     "children": [
+      {
+       "id": "u",
+       "type": "rect",
+       "width": 980,
+       "height": 12,
+       "color": "#F472B6",
+       "cornerRadius": 6
+      }
+     ],
+     "x": 470,
+     "y": 640,
+     "animations": [
+      {
+       "property": "scaleX",
+       "keyframes": [
+        {
+         "time": 1.4,
+         "value": 0,
+         "easing": {
+          "type": "cubicBezier",
+          "x1": 0.65,
+          "y1": 0,
+          "x2": 0.35,
+          "y2": 1
+         }
+        },
+        {
+         "time": 2.0,
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "l3",
+     "type": "text",
+     "text": "deterministic · random access · no browser",
+     "fontFamily": "Inter",
+     "fontSize": 52,
+     "color": "#94A3B8",
+     "x": 960,
+     "y": 760,
+     "anchor": "center",
+     "clusterAnimation": {
+      "stagger": 0.012,
+      "animations": [
+       {
+        "property": "opacity",
+        "keyframes": [
+         {
+          "time": 1.7,
+          "value": 0
+         },
+         {
+          "time": 1.9,
+          "value": 1
+         }
+        ]
+       },
+       {
+        "property": "y",
+        "keyframes": [
+         {
+          "time": 1.7,
+          "value": 14,
+          "easing": "easeOutCubic"
+         },
+         {
+          "time": 2.0,
+          "value": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "effects": [
+    {
+     "type": "blur"
+    }
+   ],
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 3.3,
+       "value": 1,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 3.9,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "property": "scale",
+     "keyframes": [
+      {
+       "time": 3.3,
+       "value": 1,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 3.9,
+       "value": 1.08
+      }
+     ]
+    },
+    {
+     "property": "effects[0].sigma",
+     "keyframes": [
+      {
+       "time": 3.3,
+       "value": 0,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 3.9,
+       "value": 16
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

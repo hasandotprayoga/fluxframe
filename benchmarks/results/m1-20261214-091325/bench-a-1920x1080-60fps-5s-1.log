@@ -1,0 +1,20 @@
+progress: 214/300 frames written
+wrote benchmarks/results/m1-20261214-091325/bench-a-1920x1080-60fps-5s-1.mp4: 300 frames, 1920x1080 @ 60 fps, 5.000 s, H.264 yuv420p, 76986 bytes in 1.57 s (191.0 fps end-to-end)
+        1.57 real         7.13 user         0.89 sys
+           663797760  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               44227  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               75893  voluntary context switches
+               15651  involuntary context switches
+          6598826871  instructions retired
+          2749208872  cycles elapsed
+            19563024  peak memory footprint

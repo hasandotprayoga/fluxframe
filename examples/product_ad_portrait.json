@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "duration": 5,
+  "background": "#101010",
+  "assets": {
+    "photo": {"type": "image", "src": "assets/images/product.jpg"},
+    "logo": {"type": "image", "src": "assets/images/logo.png"},
+    "inter-bold": {"type": "font", "src": "assets/fonts/Inter-Bold.ttf", "family": "Inter Bold"},
+    "inter": {"type": "font", "src": "assets/fonts/Inter-Regular.ttf", "family": "Inter"}
+  },
+  "layers": [
+    {"id": "band", "type": "rect", "x": 0, "width": 1080, "height": 260, "color": "#7C3AED",
+     "animations": [{"property": "y", "keyframes": [{"time": 0, "value": 1920, "easing": "easeOutCubic"}, {"time": 0.8, "value": 1660}]}]},
+    {"id": "photo", "type": "image", "asset": "photo", "x": 540, "y": 700, "width": 800, "height": 800, "anchor": "center", "fit": "contain",
+     "animations": [{"property": "scale", "keyframes": [{"time": 0, "value": 0.85, "easing": "easeOutCubic"}, {"time": 1.5, "value": 1}]},
+                    {"property": "opacity", "keyframes": [{"time": 0, "value": 0, "easing": "linear"}, {"time": 0.6, "value": 1}]}]},
+    {"id": "logo", "type": "image", "asset": "logo", "x": 120, "y": 120, "width": 120, "height": 120, "anchor": "center", "fit": "contain",
+     "start": 0.3},
+    {"id": "title", "type": "text", "text": "Hello World", "fontFamily": "Inter Bold", "fontSize": 96, "color": "#FFFFFF",
+     "x": 540, "y": 1300, "anchor": "center",
+     "animations": [{"property": "opacity", "keyframes": [{"time": 0.6, "value": 0, "easing": "easeInOutCubic"}, {"time": 1.4, "value": 1}]}]},
+    {"id": "subtitle", "type": "text", "text": "Rendered without a browser", "fontFamily": "Inter", "fontSize": 48, "color": "#C4B5FD",
+     "x": 540, "y": 1420, "anchor": "center", "start": 1.2,
+     "animations": [{"property": "scale", "keyframes": [{"time": 1.2, "value": 0.9, "easing": "easeOutCubic"}, {"time": 2, "value": 1}]}]},
+    {"id": "cta", "type": "text", "text": "Shop now", "fontFamily": "Inter Bold", "fontSize": 64, "color": "#FFFFFF",
+     "x": 540, "y": 1790, "anchor": "center", "start": 0.8}
+  ]
+}

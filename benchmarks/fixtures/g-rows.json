@@ -1,0 +1,144 @@
+{
+ "rows": [
+  {
+   "name": "v01",
+   "title": "Aurora Lamp",
+   "subtitle": "Only today: 10% off",
+   "titleColor": "#FFFFFF",
+   "background": "#101010"
+  },
+  {
+   "name": "v02",
+   "title": "Nimbus Chair",
+   "subtitle": "Only today: 11% off",
+   "titleColor": "#FDE68A",
+   "background": "#0F172A"
+  },
+  {
+   "name": "v03",
+   "title": "Quartz Watch",
+   "subtitle": "Only today: 12% off",
+   "titleColor": "#A7F3D0",
+   "background": "#1C1917"
+  },
+  {
+   "name": "v04",
+   "title": "Ember Kettle",
+   "subtitle": "Only today: 13% off",
+   "titleColor": "#BFDBFE",
+   "background": "#111827"
+  },
+  {
+   "name": "v05",
+   "title": "Atlas Backpack",
+   "subtitle": "Only today: 14% off",
+   "titleColor": "#FBCFE8",
+   "background": "#172554"
+  },
+  {
+   "name": "v06",
+   "title": "Lumen Desk",
+   "subtitle": "Only today: 15% off",
+   "titleColor": "#FFFFFF",
+   "background": "#101010"
+  },
+  {
+   "name": "v07",
+   "title": "Orbit Speaker",
+   "subtitle": "Only today: 16% off",
+   "titleColor": "#FDE68A",
+   "background": "#0F172A"
+  },
+  {
+   "name": "v08",
+   "title": "Cedar Shelf",
+   "subtitle": "Only today: 17% off",
+   "titleColor": "#A7F3D0",
+   "background": "#1C1917"
+  },
+  {
+   "name": "v09",
+   "title": "Pulse Earbuds",
+   "subtitle": "Only today: 18% off",
+   "titleColor": "#BFDBFE",
+   "background": "#111827"
+  },
+  {
+   "name": "v10",
+   "title": "Drift Sneaker",
+   "subtitle": "Only today: 19% off",
+   "titleColor": "#FBCFE8",
+   "background": "#172554"
+  },
+  {
+   "name": "v11",
+   "title": "Halo Mirror",
+   "subtitle": "Only today: 20% off",
+   "titleColor": "#FFFFFF",
+   "background": "#101010"
+  },
+  {
+   "name": "v12",
+   "title": "Vista Camera",
+   "subtitle": "Only today: 21% off",
+   "titleColor": "#FDE68A",
+   "background": "#0F172A"
+  },
+  {
+   "name": "v13",
+   "title": "Ripple Bottle",
+   "subtitle": "Only today: 22% off",
+   "titleColor": "#A7F3D0",
+   "background": "#1C1917"
+  },
+  {
+   "name": "v14",
+   "title": "Summit Jacket",
+   "subtitle": "Only today: 23% off",
+   "titleColor": "#BFDBFE",
+   "background": "#111827"
+  },
+  {
+   "name": "v15",
+   "title": "Fern Planter",
+   "subtitle": "Only today: 24% off",
+   "titleColor": "#FBCFE8",
+   "background": "#172554"
+  },
+  {
+   "name": "v16",
+   "title": "Echo Keyboard",
+   "subtitle": "Only today: 25% off",
+   "titleColor": "#FFFFFF",
+   "background": "#101010"
+  },
+  {
+   "name": "v17",
+   "title": "Nova Bike",
+   "subtitle": "Only today: 26% off",
+   "titleColor": "#FDE68A",
+   "background": "#0F172A"
+  },
+  {
+   "name": "v18",
+   "title": "Prism Glasses",
+   "subtitle": "Only today: 27% off",
+   "titleColor": "#A7F3D0",
+   "background": "#1C1917"
+  },
+  {
+   "name": "v19",
+   "title": "Terra Mug",
+   "subtitle": "Only today: 28% off",
+   "titleColor": "#BFDBFE",
+   "background": "#111827"
+  },
+  {
+   "name": "v20",
+   "title": "Zen Diffuser",
+   "subtitle": "Only today: 29% off",
+   "titleColor": "#FBCFE8",
+   "background": "#172554"
+  }
+ ]
+}

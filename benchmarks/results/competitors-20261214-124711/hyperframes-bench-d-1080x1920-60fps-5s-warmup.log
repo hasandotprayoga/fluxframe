@@ -1,0 +1,76 @@
+
+◆  Rendering bench-d-1080x1920-60fps-5s → /Users/mine/project/mine/fluxframe/benchmarks/results/competitors-20261214-124711/hyperframes-bench-d-1080x1920-60fps-5s-warmup.mp4
+   60fps · looks (CRF 20) · auto workers (8 cores usable)
+   GPU: browser GPU (auto-detect)
+
+
+  Lint: 0 error(s), 1 warning(s) — run `hyperframes lint` for full output.
+  Continuing render despite lint issues. Use --strict to block errors.
+
+Checking browser...
+Browser: cache
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"98af7041-7d04-4f3a-8ca5-d828711ce7e2","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/300 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":300,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  26%  Capturing frame 8/300 (5 workers)
+@hf-progress {"code":"capture","done":8,"total":300,"pct":26}
+  ███████░░░░░░░░░░░░░░░░░░  28%  Capturing frame 22/300 (5 workers)
+@hf-progress {"code":"capture","done":22,"total":300,"pct":28}
+  ████████░░░░░░░░░░░░░░░░░  33%  Capturing frame 54/300 (5 workers)
+@hf-progress {"code":"capture","done":54,"total":300,"pct":33}
+  ██████████░░░░░░░░░░░░░░░  43%  Capturing frame 120/300 (5 workers)
+@hf-progress {"code":"capture","done":120,"total":300,"pct":43}
+[static-dedup] reused 35/60 frame(s) (58%), est. ~1400ms saved (avg 40ms/frame)
+  ███████████░░░░░░░░░░░░░░  47%  Capturing frame 144/300 (5 workers)
+@hf-progress {"code":"capture","done":144,"total":300,"pct":47}
+  █████████████████░░░░░░░░  70%  Capturing frame 300/300 (5 workers)
+@hf-progress {"code":"capture","done":300,"total":300,"pct":70}
+[static-dedup] reused 34/60 frame(s) (57%), est. ~1292ms saved (avg 38ms/frame)
+[static-dedup] reused 35/60 frame(s) (58%), est. ~1330ms saved (avg 38ms/frame)
+[static-dedup] reused 35/60 frame(s) (58%), est. ~1365ms saved (avg 39ms/frame)
+[static-dedup] reused 34/60 frame(s) (57%), est. ~1292ms saved (avg 38ms/frame)
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":300,"pct":75}
+  ███████████████████░░░░░░  79%  Encoding frame 84/300
+@hf-progress {"code":"encode","done":84,"total":300,"pct":79}
+  ████████████████████░░░░░  82%  Encoding frame 133/300
+@hf-progress {"code":"encode","done":133,"total":300,"pct":82}
+  █████████████████████░░░░  84%  Encoding frame 182/300
+@hf-progress {"code":"encode","done":182,"total":300,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 233/300
+@hf-progress {"code":"encode","done":233,"total":300,"pct":87}
+  ██████████████████████░░░  89%  Encoding frame 281/300
+@hf-progress {"code":"encode","done":281,"total":300,"pct":89}
+  ██████████████████████░░░  90%  Encoding frame 300/300
+@hf-progress {"code":"encode","done":300,"total":300,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/competitors-20261214-124711/hyperframes-bench-d-1080x1920-60fps-5s-warmup.mp4
+   367.1 KB · 5.0s video · rendered in 4.9s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.6s · capture 2.6s · encode 1.4s · assemble 0.0s
+   Keep editing by chatting with Framey in the HyperFrames desktop app → https://hyperframes.studio/studio/download?src=cli
+@hf-result {"version":1,"operation":"render","reference_background":{"kind":"solid","rgb":[11,11,15]}}

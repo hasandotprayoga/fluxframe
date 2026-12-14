@@ -1,0 +1,133 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "dot0",
+   "type": "ellipse",
+   "width": 20,
+   "height": 20,
+   "color": "#F59E0B",
+   "x": 20,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.0,
+       "value": 100,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 0.3,
+       "value": 20,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.3333333333333333,
+        "y1": 0,
+        "x2": 0.6666666666666666,
+        "y2": 0
+       }
+      },
+      {
+       "time": 0.6,
+       "value": 100,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 0.8999999999999999,
+       "value": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dot1",
+   "type": "ellipse",
+   "width": 20,
+   "height": 20,
+   "color": "#22C55E",
+   "x": 65,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.1,
+       "value": 100,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 0.4,
+       "value": 20,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.3333333333333333,
+        "y1": 0,
+        "x2": 0.6666666666666666,
+        "y2": 0
+       }
+      },
+      {
+       "time": 0.7,
+       "value": 100,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 0.9999999999999999,
+       "value": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dot2",
+   "type": "ellipse",
+   "width": 20,
+   "height": 20,
+   "color": "#38BDF8",
+   "x": 110,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.2,
+       "value": 100,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 0.5,
+       "value": 20,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.3333333333333333,
+        "y1": 0,
+        "x2": 0.6666666666666666,
+        "y2": 0
+       }
+      },
+      {
+       "time": 0.8,
+       "value": 100,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1.0999999999999999,
+       "value": 20
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "i",
+   "type": "image",
+   "asset": "nope",
+   "width": 10,
+   "height": 10
+  }
+ ]
+}

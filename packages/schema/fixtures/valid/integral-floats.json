@@ -1,0 +1,19 @@
+{
+ "version": 1.0,
+ "width": 160.0,
+ "height": 120.0,
+ "fps": 30.0,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "r",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "x": 10.0,
+   "y": 10.0
+  }
+ ]
+}

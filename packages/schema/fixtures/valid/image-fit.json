@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "red": {
+   "type": "image",
+   "src": "assets/red_40x20.png"
+  },
+  "photo": {
+   "type": "image",
+   "src": "assets/photo_64.jpg"
+  },
+  "logo": {
+   "type": "image",
+   "src": "assets/logo_32.png"
+  },
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "badge": {
+   "type": "svg",
+   "src": "assets/badge.svg"
+  }
+ },
+ "layers": [
+  {
+   "id": "contain",
+   "type": "image",
+   "asset": "red",
+   "x": 5,
+   "y": 5,
+   "width": 40,
+   "height": 40,
+   "fit": "contain"
+  },
+  {
+   "id": "cover",
+   "type": "image",
+   "asset": "photo",
+   "x": 55,
+   "y": 5,
+   "width": 40,
+   "height": 20,
+   "fit": "cover"
+  },
+  {
+   "id": "stretch",
+   "type": "image",
+   "asset": "photo",
+   "x": 105,
+   "y": 5,
+   "width": 50,
+   "height": 30,
+   "fit": "stretch"
+  },
+  {
+   "id": "logo",
+   "type": "image",
+   "asset": "logo",
+   "x": 80,
+   "y": 85,
+   "width": 48,
+   "height": 48,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "scale",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.25,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": -90
+      },
+      {
+       "time": 1,
+       "value": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

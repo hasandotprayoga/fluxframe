@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "width": 320,
+  "height": 240,
+  "fps": 30,
+  "duration": 2,
+  "background": "#101029",
+  "assets": {
+    "product": {"type": "image", "src": "assets/images/product.jpg"},
+    "logo": {"type": "image", "src": "assets/images/logo.png"},
+    "inter": {"type": "font", "src": "assets/fonts/Inter-Regular.ttf", "family": "Inter"}
+  },
+  "layers": [
+    {"id": "card", "type": "rect", "y": 20, "width": 120, "height": 120, "color": "#7C3AED",
+     "animations": [{"property": "x", "keyframes": [{"time": 0, "value": -120, "easing": "easeOutCubic"}, {"time": 1, "value": 20}]}]},
+    {"id": "photo", "type": "image", "asset": "product", "x": 230, "y": 80, "width": 140, "height": 120, "anchor": "center", "fit": "cover",
+     "animations": [{"property": "scale", "keyframes": [{"time": 0, "value": 0.6, "easing": "easeInOutCubic"}, {"time": 2, "value": 1}]}]},
+    {"id": "logo", "type": "image", "asset": "logo", "x": 80, "y": 80, "width": 64, "height": 64, "anchor": "center", "fit": "contain",
+     "start": 0.5},
+    {"id": "title", "type": "text", "text": "Hello FluxFrame", "fontFamily": "Inter", "fontSize": 28, "color": "#FFFFFF",
+     "x": 160, "y": 200, "anchor": "center",
+     "animations": [{"property": "opacity", "keyframes": [{"time": 0.25, "value": 0, "easing": "easeInQuad"}, {"time": 1.25, "value": 1}]}]}
+  ]
+}

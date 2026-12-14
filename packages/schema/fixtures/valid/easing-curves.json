@@ -1,0 +1,181 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "css-ease",
+   "type": "rect",
+   "width": 14,
+   "height": 14,
+   "color": "#F8FAFC",
+   "y": 4,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 8,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.25,
+        "y1": 0.1,
+        "x2": 0.25,
+        "y2": 1
+       }
+      },
+      {
+       "time": 0.8,
+       "value": 130
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "back-overshoot",
+   "type": "rect",
+   "width": 14,
+   "height": 14,
+   "color": "#F59E0B",
+   "y": 23,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 8,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.34,
+        "y1": 1.56,
+        "x2": 0.64,
+        "y2": 1
+       }
+      },
+      {
+       "time": 0.8,
+       "value": 130
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spring-under",
+   "type": "rect",
+   "width": 14,
+   "height": 14,
+   "color": "#22C55E",
+   "y": 42,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 8,
+       "easing": {
+        "type": "spring",
+        "mass": 1,
+        "stiffness": 200,
+        "damping": 6
+       }
+      },
+      {
+       "time": 0.8,
+       "value": 130
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spring-critical",
+   "type": "rect",
+   "width": 14,
+   "height": 14,
+   "color": "#38BDF8",
+   "y": 61,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 8,
+       "easing": {
+        "type": "spring",
+        "mass": 1,
+        "stiffness": 100,
+        "damping": 20
+       }
+      },
+      {
+       "time": 0.8,
+       "value": 130
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spring-over",
+   "type": "rect",
+   "width": 14,
+   "height": 14,
+   "color": "#7C3AED",
+   "y": 80,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 8,
+       "easing": {
+        "type": "spring",
+        "mass": 1,
+        "stiffness": 100,
+        "damping": 60
+       }
+      },
+      {
+       "time": 0.8,
+       "value": 130
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "named",
+   "type": "rect",
+   "width": 14,
+   "height": 14,
+   "color": "#E11D48",
+   "y": 99,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 8,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 0.8,
+       "value": 130
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "cmd": [
+  "/Users/mine/project/mine/fluxframe/benchmarks/competitors/hyperframes/node_modules/.bin/hyperframes",
+  "render",
+  "--crf",
+  "20",
+  "--fps",
+  "60",
+  "--no-browser-gpu",
+  "-o",
+  "/Users/mine/project/mine/fluxframe/benchmarks/results/competitors-20261214-124711/hyperframes-cpu-bench-a-1080x1920-60fps-30s-2.mp4"
+ ],
+ "cwd": "/Users/mine/project/mine/fluxframe/benchmarks/competitors/hyperframes/bench-a-1080x1920-60fps-30s",
+ "exit": 0,
+ "wall_s": 25.798960249998345,
+ "peak_tree_rss_mib": 1844.71875,
+ "procs_at_peak": 18
+}

@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "img": {
+   "type": "image",
+   "src": "assets/script.svg"
+  }
+ },
+ "layers": [
+  {
+   "id": "v",
+   "type": "svg",
+   "asset": "img",
+   "width": 80,
+   "height": 40
+  }
+ ]
+}

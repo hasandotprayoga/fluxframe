@@ -1,0 +1,117 @@
+# FluxFrame usage (M4)
+
+```sh
+cargo build --release -p fluxframe-cli          # binary: target/release/fluxframe
+fluxframe validate examples/m1_integration.json
+fluxframe frame examples/m1_integration.json --frame 30 -o frame.png [--force]
+fluxframe render examples/product_ad_portrait.json -o ad.mp4 [--preset fast] [--crf 20] \
+  [--stats-json stats.json] [--force] [--ffmpeg-path PATH] [--ffprobe-path PATH] [--workers N]
+```
+
+Exit codes: 0 ok · 1 output/IO (e.g. exists without `--force`) · 2 invalid input · 3 asset error · 4 render error · 5 encoder error · 130 interrupted.
+
+## Composition v1
+JSON Schema: `packages/schema/composition.v1.schema.json` (structural rules; the Rust validator also enforces the semantic rules listed in `packages/schema/README.md`).
+
+```json
+{
+  "version": 1, "width": 1080, "height": 1920, "fps": 60, "duration": 5,
+  "background": "#101010",
+  "assets": {
+    "photo": {"type": "image", "src": "assets/images/product.jpg"},
+    "inter": {"type": "font", "src": "assets/fonts/Inter-Regular.ttf", "family": "Inter"}
+  },
+  "layers": [
+    {"id": "box", "type": "rect", "x": 0, "y": 0, "width": 200, "height": 100, "color": "#7C3AED80"},
+    {"id": "photo", "type": "image", "asset": "photo", "x": 540, "y": 700, "width": 800, "height": 800,
+     "anchor": "center", "fit": "contain"},
+    {"id": "title", "type": "text", "text": "Hello", "fontFamily": "Inter", "fontSize": 80, "color": "#FFFFFF",
+     "x": 540, "y": 1400, "anchor": "center", "start": 0.5, "end": 4,
+     "animations": [{"property": "opacity", "keyframes": [
+       {"time": 0.5, "value": 0, "easing": "easeOutCubic"}, {"time": 1.5, "value": 1}]}]}
+  ]
+}
+```
+- Common layer fields: `id`, `type`, `x`, `y` (default 0), `scale` (1), `scaleX`/`scaleY` (1, multiplied with `scale`), `rotation` (0, clockwise degrees), `opacity` (1), `start`/`end` seconds (`[start,end)`, default whole duration), `animations`. Leaf layers also accept `anchor` (`top-left` | `center`).
+- `rect`: `width`, `height` plus paint (see vector shapes below). `image`: `asset`, `width`, `height`, `fit` (`contain` default | `cover` | `stretch`). `text`: `text` (`\n` breaks lines), `fontFamily`, `fontSize`, `color`; see Typography below.
+- `group`: `children` (layers in the group's local coordinates). No `anchor`; rotation and scale pivot at the group origin. Group opacity composites the children as one layer. Children are visible only while every ancestor is visible.
+  ```json
+  {"id": "card", "type": "group", "x": 540, "y": 960, "rotation": 5, "opacity": 0.8, "children": [
+    {"id": "bg", "type": "rect", "x": -200, "y": -100, "width": 400, "height": 200, "color": "#7C3AED"},
+    {"id": "label", "type": "text", "text": "Card", "fontFamily": "Inter", "fontSize": 48, "color": "#FFFFFF", "anchor": "center"}
+  ]}
+  ```
+- Vector shapes (`rect`, `ellipse`, `path`) take `color` (solid shorthand) **or** `fill`, and/or `stroke`; at least one is required.
+  - `rect`: `width`, `height`, optional `cornerRadius` (clamped to half the shorter side). `ellipse`: `width`, `height`.
+  - `path`: `d` (SVG path data, commands M L H V C Q Z, absolute or relative; no arcs/S/T), `fillRule` (`nonzero` default | `evenodd`). `anchor: "top-left"` keeps the authored coordinates; `"center"` uses the geometry's bounds.
+  - `fill`: `{"type": "solid", "color"}`, `{"type": "linear", "from": [x,y], "to": [x,y], "stops"}`, `{"type": "radial", "center": [x,y], "radius", "stops"}`; `stops` = 2–64 `{"offset": 0..1, "color"}`, non-decreasing (equal offsets = hard stop). Coordinates are layer-local pixels; interpolation is unpremultiplied sRGB, clamped outside the stops.
+  - `stroke`: `{"color", "width" (default 1, 0 = none), "cap": butt|round|square, "join": miter|round|bevel, "miterLimit" (default 4)}`, centered on the outline, drawn after the fill.
+  ```json
+  {"id": "badge", "type": "path", "d": "M30 4 L45 52 L5 22 H55 L15 52 Z", "fillRule": "evenodd", "anchor": "center",
+   "fill": {"type": "linear", "from": [0, 0], "to": [60, 60], "stops": [{"offset": 0, "color": "#22C55E"}, {"offset": 1, "color": "#7C3AED"}]},
+   "stroke": {"color": "#FFFFFF", "width": 2, "join": "round"}}
+  ```
+- `svg` layer: `asset` (an asset `{"type": "svg", "src": "logo.svg"}`), `width`, `height`, `fit` (`contain` default | `cover` | `stretch`); the viewBox is fitted into the box and clipped to it. Only a restricted static subset is accepted (root `viewBox` required; `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`; hex/`none`/`black`/`white` paints; `transform`, `opacity`, fill/stroke attributes). Anything else (scripts, CSS/`style`, `use`, `image`, links, gradients, text, arcs) is rejected with exit code 3 and the SVG line/column. Details: docs/adr/0005-vector-shapes-and-restricted-svg.md.
+- Animatable: `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `opacity`, `cornerRadius` (rect), `strokeWidth` (needs `stroke`; give the static width there or animate it, not both).
+- Easing (outgoing segment): `linear`, `easeInQuad`, `easeOutCubic`, `easeInOutCubic`, or
+  - `{"type": "cubicBezier", "x1": 0.34, "y1": 1.56, "x2": 0.64, "y2": 1}`: x in [0,1], y in [-100,100] (overshoot allowed);
+  - `{"type": "spring", "mass": 1, "stiffness": 200, "damping": 12}`: starts at rest, runs in real seconds from the segment start, and is scaled so the segment ends exactly at the next keyframe. Pick a segment long enough for the spring to settle, or it will stop abruptly. A segment in which the spring barely moves is rejected.
+  - Overshoot policy: opacity is clamped to [0,1], scales to ≥ 0, cornerRadius/strokeWidth to ≥ 0; position and rotation are not clamped.
+- Compositing (any layer): `blendMode` (`normal` | `multiply` | `screen` | `add`), `effects` (up to 8, applied in order): `{"type": "blur", "sigma": 6}`, `{"type": "shadow", "dx": 0, "dy": 8, "sigma": 12, "color": "#00000080"}`. Sigma is animatable as `effects[0].sigma`. Groups also take `clipPath` `{"d", "fillRule"}` and `mask` `{"d", "fillRule", "opacity"}` in local coordinates. Order: clip → effects → mask → opacity → blend.
+  ```json
+  {"id": "card", "type": "group", "x": 100, "y": 200, "opacity": 0.9, "blendMode": "screen",
+   "clipPath": {"d": "M0 0 H400 V240 H0 Z"}, "mask": {"d": "M0 0 H400 V240 H0 Z", "opacity": 0.8},
+   "effects": [{"type": "shadow", "dy": 10, "sigma": 16, "color": "#00000099"}],
+   "children": [{"id": "bg", "type": "rect", "width": 400, "height": 240, "cornerRadius": 24, "color": "#7C3AED"}]}
+  ```
+  Offscreen layers per frame are limited to 256 MiB (estimated); exceeding it fails with exit code 4. `--stats-json` reports `offscreen_peak_bytes`.
+- Stagger/repeat/yoyo/sequence are authoring helpers that produce plain keyframes (docs/timing-helpers.md); the JSON has no helper syntax.
+## Typography (M2B.4)
+
+Text is shaped with Skia paragraph (HarfBuzz + embedded ICU data): ligatures, combining marks, Arabic joining and bidi work for scripts the registered fonts cover.
+
+```json
+{"id": "title", "type": "text", "text": "Hello שלום", "fontFamily": "Inter", "fallbackFamilies": ["Noto Sans Hebrew"],
+ "fontSize": 40, "color": "#FFFFFF", "maxWidth": 600, "lineHeight": 48, "align": "center", "direction": "auto",
+ "clusterAnimation": {"stagger": 0.04, "animations": [
+   {"property": "opacity", "keyframes": [{"time": 0, "value": 0}, {"time": 0.3, "value": 1}]},
+   {"property": "y", "keyframes": [{"time": 0, "value": 20, "easing": "easeOutCubic"}, {"time": 0.4, "value": 0}]}]}}
+```
+
+- `fallbackFamilies`: registered families tried in order for characters the primary font lacks. There is never a system fallback. A character no listed font covers is an error (exit 2) naming the code points.
+- `maxWidth` wraps lines and sets the box width (otherwise the box is the widest line). A word wider than `maxWidth` is broken between grapheme clusters. `lineHeight` is in pixels for every line. `align`: `left` (default) | `center` | `right`. `direction`: `auto` (default, first strong character) | `ltr` | `rtl`.
+- `clusterAnimation` applies template tracks (`x`, `y`, `scale`, `rotation`, `opacity`; values relative to each cluster) to every shaped cluster. Cluster `i` samples the template at `t − i·stagger`. Clusters are counted in visual order (top line first, left to right), also for RTL text, so Arabic/Hebrew words reveal from the left edge; use a reversed template if you need right-to-left reveal. A cluster is one grapheme, or a whole ligature (`ffi` animates as one).
+- Not supported: rich text (mixed styles), justify, vertical text, text on path, tabs and other control characters, color emoji fonts (not tested), font features/variations, hyphenation. Details: docs/adr/0008-typography.md.
+
+- Asset paths are relative to the composition file and must stay inside its directory. Fonts must be registered; there is no system font fallback.
+- Semantics and limits: docs/adr/0002-composition-v1-p0-semantics.md.
+
+## Rendering performance (M3)
+- `--workers N` (1–64, default min(4, CPU threads)) renders frames on N threads. `--workers 1` is the serial reference path. Each thread has its own renderer, so assets are decoded once per worker. Frames go to FFmpeg strictly in order, at most `max_in_flight_frames` frame buffers exist at once (2×N, capped at 512 MiB), and the MP4 is byte-identical to `--workers 1`. Choose N from measurements on your own scenes (docs/PROGRESS.md, M3). More workers cost memory (one renderer, frame buffer and raster cache per worker) and stop helping once FFmpeg or memory bandwidth is the bottleneck.
+- Effect layers (blur, shadow) are rendered only inside their content bounds. An effect subtree that does not change between frames (same device transform, opacity, sigmas and child state) is reused from a raster cache (128 MiB per worker). Output is identical with or without the cache.
+- `--stats-json` timing fields: `draw_ms`, `readback_ms`, `encode_write_ms` (with workers > 1, draw/readback are summed over workers and `encode_write_ms` is time spent handing frames to FFmpeg), `pipeline_wall_ms`, `worker_setup_ms`, `encode_finish_ms`, `probe_ms`. Memory fields: `max_in_flight_frames`, `peak_in_flight_frames`, `frame_buffer_bound_bytes`, `offscreen_peak_bytes`, `raster_cache{hits, misses, not_stored, peak_bytes, limit_bytes_per_worker}`.
+
+## Audio (M4)
+```json
+"assets": {"music": {"type": "audio", "src": "assets/music.mp3"}, "whoosh": {"type": "audio", "src": "assets/whoosh.wav"}},
+"audio": [
+  {"asset": "music", "gainDb": -12},
+  {"asset": "whoosh", "start": 1.25, "trimStart": 0.1, "duration": 0.8}
+]
+```
+- Track fields: `start` (composition seconds, default 0, must be before the end), `trimStart` (seconds skipped in the source, default 0), `duration` (maximum seconds played, default: until the source or the composition ends), `gainDb` (−60…24, default 0). Up to 16 tracks.
+- Output: AAC-LC 192 kb/s, 48 kHz stereo. Every source is resampled to 48 kHz stereo, and tracks are summed over silence. The mix is exactly `frames / fps` seconds long (rounded to the nearest sample): longer sources are cut and gaps are silent. `-shortest` is not used.
+- Positions are converted to whole samples at 48 kHz, so a sound placed at 1.25 s starts at sample 60000 (tested). Tracks are summed without normalization or a limiter, so loud overlapping tracks can clip; lower `gainDb` if needed.
+- Containers: WAV, MP3, FLAC, Ogg, M4A/MP4, AIFF, ADTS AAC (checked with ffprobe). The file is opened with that demuxer forced and only the `file` protocol allowed. An unreadable file or a `trimStart` past the end of the source fails with exit code 3. `fluxframe frame` ignores audio.
+- Not supported: fades/envelopes, animated gain, looping, pitch/tempo changes, audio from video files with several streams (the first audio stream is used), sample-accurate sync beyond the 48 kHz grid.
+
+## TypeScript SDK (M4)
+`packages/sdk` contains typed builders and timing helpers that produce canonical JSON. The SDK does not render or sample animation; validate with `fluxframe validate`.
+```ts
+import { composition, group, rect, text, track, tween, sequence, stagger, repeat, Clip, toJSON } from "@fluxframe/sdk";
+const pop = tween(0, 1, 0.4, "easeOutCubic");
+const c = composition({ width: 1080, height: 1920, fps: 30, duration: 4, background: "#0F172A",
+  layers: [rect("bg", { width: 1080, height: 1920, color: "#1E293B", animations: [track("opacity", pop)] })] });
+process.stdout.write(toJSON(c));
+```
+Helpers (`sequence`, `repeat(…, yoyo)`, `stagger`, `reverse`, `parallel`) follow docs/timing-helpers.md and pass the shared contract cases bit-exactly. Requires Node ≥ 22.18 (runs `.ts` directly through type stripping); see packages/sdk/README.md.

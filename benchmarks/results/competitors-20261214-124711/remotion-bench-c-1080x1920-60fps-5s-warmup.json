@@ -1,0 +1,19 @@
+{
+ "cmd": [
+  "/Users/mine/project/mine/fluxframe/benchmarks/competitors/remotion/node_modules/.bin/remotion",
+  "render",
+  "src/index.ts",
+  "bench-c-1080x1920-60fps-5s",
+  "/Users/mine/project/mine/fluxframe/benchmarks/results/competitors-20261214-124711/remotion-bench-c-1080x1920-60fps-5s-warmup.mp4",
+  "--codec=h264",
+  "--crf=20",
+  "--x264-preset=faster",
+  "--pixel-format=yuv420p",
+  "--color-space=bt709"
+ ],
+ "cwd": "/Users/mine/project/mine/fluxframe/benchmarks/competitors/remotion",
+ "exit": 0,
+ "wall_s": 6.820311707999281,
+ "peak_tree_rss_mib": 2324.6875,
+ "procs_at_peak": 10
+}

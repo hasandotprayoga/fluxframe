@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "red": {
+   "type": "image",
+   "src": "assets/red_40x20.png"
+  },
+  "photo": {
+   "type": "image",
+   "src": "assets/photo_64.jpg"
+  },
+  "logo": {
+   "type": "image",
+   "src": "assets/logo_32.png"
+  },
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "badge": {
+   "type": "svg",
+   "src": "assets/badge.svg"
+  }
+ },
+ "layers": [
+  {
+   "id": "left",
+   "type": "text",
+   "text": "FluxFrame",
+   "fontFamily": "Inter",
+   "fontSize": 18,
+   "color": "#FFFFFF",
+   "x": 6,
+   "y": 6
+  },
+  {
+   "id": "center",
+   "type": "text",
+   "text": "Hello, World!",
+   "fontFamily": "Inter",
+   "fontSize": 20,
+   "color": "#C4B5FD",
+   "x": 80,
+   "y": 60,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 0.6,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "scale",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.8
+      },
+      {
+       "time": 1,
+       "value": 1.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "translucent",
+   "type": "text",
+   "text": "äöü ß €",
+   "fontFamily": "Inter",
+   "fontSize": 16,
+   "color": "#FFFFFF80",
+   "x": 6,
+   "y": 95
+  }
+ ]
+}

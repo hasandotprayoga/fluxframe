@@ -1,0 +1,209 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "g31",
+   "type": "group",
+   "children": [
+    {
+     "id": "g30",
+     "type": "group",
+     "children": [
+      {
+       "id": "g29",
+       "type": "group",
+       "children": [
+        {
+         "id": "g28",
+         "type": "group",
+         "children": [
+          {
+           "id": "g27",
+           "type": "group",
+           "children": [
+            {
+             "id": "g26",
+             "type": "group",
+             "children": [
+              {
+               "id": "g25",
+               "type": "group",
+               "children": [
+                {
+                 "id": "g24",
+                 "type": "group",
+                 "children": [
+                  {
+                   "id": "g23",
+                   "type": "group",
+                   "children": [
+                    {
+                     "id": "g22",
+                     "type": "group",
+                     "children": [
+                      {
+                       "id": "g21",
+                       "type": "group",
+                       "children": [
+                        {
+                         "id": "g20",
+                         "type": "group",
+                         "children": [
+                          {
+                           "id": "g19",
+                           "type": "group",
+                           "children": [
+                            {
+                             "id": "g18",
+                             "type": "group",
+                             "children": [
+                              {
+                               "id": "g17",
+                               "type": "group",
+                               "children": [
+                                {
+                                 "id": "g16",
+                                 "type": "group",
+                                 "children": [
+                                  {
+                                   "id": "g15",
+                                   "type": "group",
+                                   "children": [
+                                    {
+                                     "id": "g14",
+                                     "type": "group",
+                                     "children": [
+                                      {
+                                       "id": "g13",
+                                       "type": "group",
+                                       "children": [
+                                        {
+                                         "id": "g12",
+                                         "type": "group",
+                                         "children": [
+                                          {
+                                           "id": "g11",
+                                           "type": "group",
+                                           "children": [
+                                            {
+                                             "id": "g10",
+                                             "type": "group",
+                                             "children": [
+                                              {
+                                               "id": "g9",
+                                               "type": "group",
+                                               "children": [
+                                                {
+                                                 "id": "g8",
+                                                 "type": "group",
+                                                 "children": [
+                                                  {
+                                                   "id": "g7",
+                                                   "type": "group",
+                                                   "children": [
+                                                    {
+                                                     "id": "g6",
+                                                     "type": "group",
+                                                     "children": [
+                                                      {
+                                                       "id": "g5",
+                                                       "type": "group",
+                                                       "children": [
+                                                        {
+                                                         "id": "g4",
+                                                         "type": "group",
+                                                         "children": [
+                                                          {
+                                                           "id": "g3",
+                                                           "type": "group",
+                                                           "children": [
+                                                            {
+                                                             "id": "g2",
+                                                             "type": "group",
+                                                             "children": [
+                                                              {
+                                                               "id": "g1",
+                                                               "type": "group",
+                                                               "children": [
+                                                                {
+                                                                 "id": "g0",
+                                                                 "type": "group",
+                                                                 "children": [
+                                                                  {
+                                                                   "id": "leaf",
+                                                                   "type": "rect",
+                                                                   "width": 20,
+                                                                   "height": 20,
+                                                                   "color": "#7C3AED"
+                                                                  }
+                                                                 ]
+                                                                }
+                                                               ]
+                                                              }
+                                                             ]
+                                                            }
+                                                           ]
+                                                          }
+                                                         ]
+                                                        }
+                                                       ]
+                                                      }
+                                                     ]
+                                                    }
+                                                   ]
+                                                  }
+                                                 ]
+                                                }
+                                               ]
+                                              }
+                                             ]
+                                            }
+                                           ]
+                                          }
+                                         ]
+                                        }
+                                       ]
+                                      }
+                                     ]
+                                    }
+                                   ]
+                                  }
+                                 ]
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

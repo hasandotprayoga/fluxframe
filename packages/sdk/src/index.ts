@@ -1,0 +1,330 @@
+// FluxFrame TypeScript SDK (M4): typed builders and timing helpers that
+// compile to canonical composition JSON (packages/schema/composition.v1.schema.json).
+//
+// The SDK never renders and never samples animation. The Rust core stays
+// authoritative for validation (`fluxframe validate`) and evaluation. Helpers
+// follow the contract in docs/timing-helpers.md and must reproduce
+// packages/schema/fixtures/helpers/cases.json exactly (IEEE-754 doubles in the
+// specified order, no rounding).
+//
+// Written with erasable TypeScript only (no enums/namespaces/parameter
+// properties), so Node >= 22.18 can run it directly with type stripping.
+
+// ---------------------------------------------------------------- easing
+
+export type NamedEasing = "linear" | "easeInQuad" | "easeOutCubic" | "easeInOutCubic";
+export interface CubicBezier { type: "cubicBezier"; x1: number; y1: number; x2: number; y2: number }
+export interface Spring { type: "spring"; mass: number; stiffness: number; damping: number }
+export type Easing = NamedEasing | CubicBezier | Spring;
+
+export const cubicBezier = (x1: number, y1: number, x2: number, y2: number): CubicBezier =>
+  ({ type: "cubicBezier", x1, y1, x2, y2 });
+export const spring = (mass: number, stiffness: number, damping: number): Spring =>
+  ({ type: "spring", mass, stiffness, damping });
+
+/** Time-reversed easing g(u) = 1 - f(1 - u); `null` for springs. */
+export function reversedEasing(e: Easing): Easing | null {
+  const T1 = 1.0 / 3.0;
+  const T2 = 2.0 / 3.0;
+  if (typeof e === "string") {
+    switch (e) {
+      case "linear": return "linear";
+      case "easeInOutCubic": return "easeInOutCubic";
+      case "easeInQuad": return cubicBezier(T1, T2, T2, 1.0);
+      case "easeOutCubic": return cubicBezier(T1, 0.0, T2, 0.0);
+    }
+  }
+  if (e.type === "cubicBezier") return cubicBezier(1.0 - e.x2, 1.0 - e.y2, 1.0 - e.x1, 1.0 - e.y1);
+  return null;
+}
+
+// ---------------------------------------------------------------- keyframes
+
+export interface Keyframe { time: number; value: number; easing?: Easing }
+
+const easingOf = (k: Keyframe): Easing => k.easing ?? "linear";
+const kf = (time: number, value: number, easing: Easing): Keyframe =>
+  easing === "linear" ? { time, value } : { time, value, easing };
+
+export type HelperErrorCode =
+  | "empty_clip" | "clip_must_start_at_zero" | "not_increasing" | "discontinuity"
+  | "not_loop_closed" | "spring_not_reversible" | "bad_count" | "bad_time"
+  | "zero_duration" | "too_many_keyframes" | "duplicate_property";
+
+export class HelperError extends Error {
+  readonly code: HelperErrorCode;
+  constructor(code: HelperErrorCode, message: string) {
+    super(message);
+    this.code = code;
+    this.name = "HelperError";
+  }
+}
+
+/** Default expansion bound: the composition keyframe limit. */
+export const MAX_KEYFRAMES = 100_000;
+
+function checkTime(what: string, v: number): void {
+  if (!(Number.isFinite(v) && v >= 0)) throw new HelperError("bad_time", `${what} must be finite and >= 0`);
+}
+
+/** Keyframes relative to the clip start (first time exactly 0). */
+export class Clip {
+  readonly keyframes: readonly Keyframe[];
+
+  constructor(keyframes: readonly Keyframe[]) {
+    if (keyframes.length === 0) throw new HelperError("empty_clip", "a clip needs at least one keyframe");
+    if (keyframes[0].time !== 0) {
+      throw new HelperError("clip_must_start_at_zero", "a clip must start at time 0 (use an offset or delay instead)");
+    }
+    const finite = keyframes.every((k) => Number.isFinite(k.time) && Number.isFinite(k.value));
+    const increasing = keyframes.every((k, i) => i === 0 || keyframes[i - 1].time < k.time);
+    if (!finite || !increasing) {
+      throw new HelperError("not_increasing", "clip keyframe times must be finite and strictly increasing");
+    }
+    this.keyframes = keyframes.map((k) => kf(k.time, k.value, easingOf(k)));
+  }
+
+  get duration(): number {
+    return this.keyframes[this.keyframes.length - 1].time;
+  }
+
+  /** Absolute keyframes starting at `offset` seconds. */
+  at(offset: number): Keyframe[] {
+    checkTime("offset", offset);
+    return this.keyframes.map((k) => kf(k.time + offset, k.value, easingOf(k)));
+  }
+}
+
+/** A clip from `from` to `to` over `duration` seconds (explicit initial value). */
+export function tween(from: number, to: number, duration: number, easing: Easing = "linear"): Clip {
+  return new Clip([kf(0, from, easing), { time: duration, value: to }]);
+}
+
+/** Play `clip` backwards with time-reversed easings; springs are rejected. */
+export function reverse(clip: Clip): Clip {
+  const ks = clip.keyframes;
+  const n = ks.length;
+  const d = clip.duration;
+  const out: Keyframe[] = [];
+  for (let j = 0; j < n; j++) {
+    const src = ks[n - 1 - j];
+    let easing: Easing = "linear";
+    if (j + 1 < n) {
+      const seg = n - 2 - j;
+      const r = reversedEasing(easingOf(ks[seg]));
+      if (r === null) {
+        throw new HelperError("spring_not_reversible", `segment ${seg} uses a spring easing, which cannot be time-reversed`);
+      }
+      easing = r;
+    }
+    out.push(kf(d - src.time, src.value, easing));
+  }
+  return new Clip(out);
+}
+
+function append(out: Keyframe[], next: Clip, start: number, index: number): void {
+  const ks = next.keyframes;
+  if (out.length === 0) {
+    for (const k of ks) out.push(kf(k.time + start, k.value, easingOf(k)));
+    return;
+  }
+  const last = out[out.length - 1];
+  if (last.value !== ks[0].value) {
+    throw new HelperError("discontinuity",
+      `clip ${index} starts at value ${ks[0].value} but the previous clip ends at ${last.value}; sequences must be continuous`);
+  }
+  let skip = 0;
+  if (last.time === start) {
+    out[out.length - 1] = kf(last.time, last.value, easingOf(ks[0]));
+    skip = 1;
+  } else {
+    out[out.length - 1] = kf(last.time, last.value, "linear");
+  }
+  for (const k of ks.slice(skip)) out.push(kf(k.time + start, k.value, easingOf(k)));
+}
+
+function bounded(out: Keyframe[], max: number): void {
+  if (out.length > max) throw new HelperError("too_many_keyframes", `expansion exceeds ${max} keyframes`);
+}
+
+/** Play clips one after another with `gap` seconds between them. */
+export function sequence(clips: readonly Clip[], gap = 0, maxKeyframes = MAX_KEYFRAMES): Clip {
+  checkTime("gap", gap);
+  const out: Keyframe[] = [];
+  let offset = 0.0;
+  clips.forEach((c, i) => {
+    if (i > 0) offset = offset + clips[i - 1].duration + gap;
+    append(out, c, offset, i);
+    bounded(out, maxKeyframes);
+  });
+  return new Clip(out);
+}
+
+/** Play `clip` `count` times; with `yoyo`, odd iterations play it reversed. */
+export function repeat(clip: Clip, count: number, yoyo = false, maxKeyframes = MAX_KEYFRAMES): Clip {
+  if (!(Number.isInteger(count) && count >= 1)) throw new HelperError("bad_count", "count must be at least 1");
+  const d = clip.duration;
+  if (count > 1 && d <= 0) throw new HelperError("zero_duration", "repeat needs a clip with duration > 0");
+  const first = clip.keyframes[0].value;
+  const last = clip.keyframes[clip.keyframes.length - 1].value;
+  if (!yoyo && count > 1 && first !== last) {
+    throw new HelperError("not_loop_closed",
+      `repeat without yoyo needs a closed loop (first value ${first} != last value ${last})`);
+  }
+  const estimate = count * Math.max(clip.keyframes.length - 1, 0) + 1;
+  if (estimate > maxKeyframes) throw new HelperError("too_many_keyframes", `expansion exceeds ${maxKeyframes} keyframes`);
+  const back = yoyo && count > 1 ? reverse(clip) : null;
+  const out: Keyframe[] = [];
+  for (let k = 0; k < count; k++) {
+    const c = back !== null && k % 2 === 1 ? back : clip;
+    append(out, c, k * d, k);
+  }
+  return new Clip(out);
+}
+
+/** One absolute track per target: target `i` starts at `delay + i * each`. */
+export function stagger(clip: Clip, count: number, delay = 0, each = 0): Keyframe[][] {
+  if (!(Number.isInteger(count) && count >= 1)) throw new HelperError("bad_count", "count must be at least 1");
+  checkTime("delay", delay);
+  checkTime("each", each);
+  const out: Keyframe[][] = [];
+  for (let i = 0; i < count; i++) out.push(clip.at(delay + i * each));
+  return out;
+}
+
+/** Combine per-property tracks; a property may appear only once. Sorted by property name. */
+export function parallel(tracks: ReadonlyArray<readonly [string, Keyframe[]]>): Array<[string, Keyframe[]]> {
+  const seen = new Map<string, Keyframe[]>();
+  for (const [prop, kfs] of tracks) {
+    if (seen.has(prop)) throw new HelperError("duplicate_property", `property \`${prop}\` is animated by more than one track`);
+    seen.set(prop, kfs);
+  }
+  return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+// ---------------------------------------------------------------- composition builders
+
+export type Property =
+  | "x" | "y" | "scale" | "scaleX" | "scaleY" | "rotation" | "opacity" | "cornerRadius" | "strokeWidth"
+  | `effects[${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}].sigma`;
+
+export interface Track { property: Property; keyframes: Keyframe[] }
+
+export const track = (property: Property, keyframes: Keyframe[] | Clip, offset = 0): Track => ({
+  property,
+  keyframes: keyframes instanceof Clip ? keyframes.at(offset) : keyframes,
+});
+
+export interface GradientStop { offset: number; color: string }
+export type Fill =
+  | { type: "solid"; color: string }
+  | { type: "linear"; from: [number, number]; to: [number, number]; stops: GradientStop[] }
+  | { type: "radial"; center: [number, number]; radius: number; stops: GradientStop[] };
+export interface Stroke {
+  color: string; width?: number; cap?: "butt" | "round" | "square";
+  join?: "miter" | "round" | "bevel"; miterLimit?: number;
+}
+export type Effect =
+  | { type: "blur"; sigma?: number }
+  | { type: "shadow"; dx: number; dy: number; sigma?: number; color: string };
+export type BlendMode = "normal" | "multiply" | "screen" | "add";
+
+export interface Common {
+  x?: number; y?: number; scale?: number; scaleX?: number; scaleY?: number; rotation?: number; opacity?: number;
+  start?: number; end?: number; animations?: Track[]; effects?: Effect[]; blendMode?: BlendMode;
+}
+export interface Paint { color?: string; fill?: Fill; stroke?: Stroke }
+type Anchor = { anchor?: "top-left" | "center" };
+
+export interface RectLayer extends Common, Paint, Anchor { id: string; type: "rect"; width: number; height: number; cornerRadius?: number }
+export interface EllipseLayer extends Common, Paint, Anchor { id: string; type: "ellipse"; width: number; height: number }
+export interface PathLayer extends Common, Paint, Anchor { id: string; type: "path"; d: string; fillRule?: "nonzero" | "evenodd" }
+export interface ImageLayer extends Common, Anchor {
+  id: string; type: "image"; asset: string; width: number; height: number; fit?: "contain" | "cover" | "stretch";
+}
+export interface SvgLayer extends Common, Anchor {
+  id: string; type: "svg"; asset: string; width: number; height: number; fit?: "contain" | "cover" | "stretch";
+}
+export interface ClusterAnimation { stagger?: number; animations: Track[] }
+export interface TextLayer extends Common, Anchor {
+  id: string; type: "text"; text: string; fontFamily: string; fontSize: number; color: string;
+  fallbackFamilies?: string[]; maxWidth?: number; lineHeight?: number;
+  align?: "left" | "center" | "right"; direction?: "auto" | "ltr" | "rtl"; clusterAnimation?: ClusterAnimation;
+}
+export interface PathShape { d: string; fillRule?: "nonzero" | "evenodd" }
+export interface GroupLayer extends Common {
+  id: string; type: "group"; children: Layer[]; clipPath?: PathShape; mask?: PathShape & { opacity?: number };
+}
+export type Layer = RectLayer | EllipseLayer | PathLayer | ImageLayer | SvgLayer | TextLayer | GroupLayer;
+
+export type Asset =
+  | { type: "image"; src: string }
+  | { type: "svg"; src: string }
+  | { type: "font"; src: string; family: string }
+  | { type: "audio"; src: string };
+
+export interface AudioTrack { asset: string; start?: number; trimStart?: number; duration?: number; gainDb?: number }
+
+export interface Composition {
+  version: 1; width: number; height: number; fps: number; duration: number; background?: string;
+  assets?: Record<string, Asset>; audio?: AudioTrack[]; layers: Layer[];
+}
+
+type Props<L> = Omit<L, "id" | "type">;
+
+export const rect = (id: string, p: Props<RectLayer>): RectLayer => ({ id, type: "rect", ...p });
+export const ellipse = (id: string, p: Props<EllipseLayer>): EllipseLayer => ({ id, type: "ellipse", ...p });
+export const path = (id: string, p: Props<PathLayer>): PathLayer => ({ id, type: "path", ...p });
+export const image = (id: string, p: Props<ImageLayer>): ImageLayer => ({ id, type: "image", ...p });
+export const svg = (id: string, p: Props<SvgLayer>): SvgLayer => ({ id, type: "svg", ...p });
+export const text = (id: string, p: Props<TextLayer>): TextLayer => ({ id, type: "text", ...p });
+export const group = (id: string, children: Layer[], p: Omit<Props<GroupLayer>, "children"> = {}): GroupLayer =>
+  ({ id, type: "group", ...p, children });
+
+/** Static values and tracks for the same property conflict (as in the Rust validator). */
+const STATIC_PROPS: ReadonlyArray<keyof Common | "cornerRadius"> =
+  ["x", "y", "scale", "scaleX", "scaleY", "rotation", "opacity", "cornerRadius"];
+
+export class CompositionError extends Error {
+  readonly path: string;
+  constructor(path: string, message: string) {
+    super(`${path}: ${message}`);
+    this.path = path;
+    this.name = "CompositionError";
+  }
+}
+
+function checkLayers(layers: readonly Layer[], base: string, ids: Set<string>): void {
+  layers.forEach((l, i) => {
+    const p = `${base}[${i}]`;
+    if (ids.has(l.id)) throw new CompositionError(`${p}.id`, `duplicate layer id "${l.id}"`);
+    ids.add(l.id);
+    const props = new Set<string>();
+    (l.animations ?? []).forEach((t, ti) => {
+      if (props.has(t.property)) {
+        throw new CompositionError(`${p}.animations[${ti}].property`, `duplicate track for property \`${t.property}\``);
+      }
+      props.add(t.property);
+    });
+    for (const sp of STATIC_PROPS) {
+      if (props.has(sp) && (l as unknown as Record<string, unknown>)[sp] !== undefined) {
+        throw new CompositionError(`${p}.${sp}`, `\`${sp}\` has both a static value and an animation track`);
+      }
+    }
+    if (l.type === "group") checkLayers(l.children, `${p}.children`, ids);
+  });
+}
+
+/**
+ * Build a composition. Performs the checks the SDK can do locally (unique
+ * ids, one track per property, static-vs-track conflicts); everything else
+ * is validated by the Rust core (`fluxframe validate`).
+ */
+export function composition(c: Omit<Composition, "version">): Composition {
+  const out: Composition = { version: 1, ...c };
+  checkLayers(out.layers, "$.layers", new Set());
+  return out;
+}
+
+/** Canonical JSON text (2-space indentation, trailing newline). */
+export const toJSON = (c: Composition): string => JSON.stringify(c, null, 2) + "\n";

@@ -1,0 +1,36 @@
+# FluxFrame CI (M4). Written locally; NOT yet run on GitHub Actions (no remote
+# repository). Linux is untested until this runs; see docs/PROGRESS.md.
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: System dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang pkg-config libfontconfig1-dev libfreetype-dev ffmpeg
+      - name: System dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tool versions
+        run: rustc --version && cargo --version && ffmpeg -version | head -1 && ffprobe -version | head -1 && node --version
+      - name: Acceptance suite
+        # Goldens are pixel-exact per platform (macos-aarch64 only so far); on
+        # other platforms the golden test reports missing goldens instead of
+        # comparing. Absolute timings are never asserted.
+        run: sh scripts/acceptance.sh

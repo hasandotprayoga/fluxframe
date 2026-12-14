@@ -1,0 +1,39 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/bench-a-1080x1920-60fps-5s.json",
+  "output": "benchmarks/results/m1-20261214-091325/bench-a-1080x1920-60fps-5s-3.mp4",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "frames": 300,
+  "duration_seconds": 5.0,
+  "workers": 1,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 1594.106875,
+    "parse_validate_ms": 0.10029199999999999,
+    "asset_setup_ms": 11.398708000000001,
+    "draw_ms": 163.153129,
+    "readback_ms": 507.359924,
+    "encode_write_ms": 791.145706,
+    "encode_finish_ms": 89.936792,
+    "probe_ms": 29.791
+  },
+  "render_fps": 447.4185829160883,
+  "end_to_end_fps": 188.19315361148543,
+  "output_bytes": 75952,
+  "decoded_asset_bytes": 0,
+  "probe": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "pix_fmt": "yuv420p",
+    "frames": 300,
+    "duration_seconds": 5.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

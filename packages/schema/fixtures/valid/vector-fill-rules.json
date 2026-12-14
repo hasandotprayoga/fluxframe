@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "sq-nz",
+   "type": "path",
+   "d": "M10 10 H50 V50 H10 Z M20 20 H40 V40 H20 Z",
+   "color": "#F59E0B"
+  },
+  {
+   "id": "sq-eo",
+   "type": "path",
+   "d": "M10 10 H50 V50 H10 Z M20 20 H40 V40 H20 Z",
+   "color": "#F59E0B",
+   "x": 50,
+   "fillRule": "evenodd"
+  },
+  {
+   "id": "star-nz",
+   "type": "path",
+   "d": "M30 4 L45 52 L5 22 H55 L15 52 Z",
+   "color": "#22C55E",
+   "y": 60
+  },
+  {
+   "id": "star-eo",
+   "type": "path",
+   "d": "M30 4 L45 52 L5 22 H55 L15 52 Z",
+   "color": "#22C55E",
+   "x": 60,
+   "y": 60,
+   "fillRule": "evenodd"
+  },
+  {
+   "id": "rel",
+   "type": "path",
+   "d": "m110 10 h40 v40 h-40 z m10 10 v20 h20 v-20 z",
+   "color": "#38BDF8"
+  }
+ ]
+}

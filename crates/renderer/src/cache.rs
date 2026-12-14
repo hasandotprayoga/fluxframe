@@ -1,0 +1,177 @@
+//! Static raster cache (PRD architecture §5, MOTION_GRAPHICS performance).
+//!
+//! A node with effects (and no mask) is rendered as: content → isolated
+//! filter layer in an offscreen device-space surface → blit with the node's
+//! opacity and blend. The offscreen result depends only on the node's device
+//! matrix, the visible device region and the sampled state of its subtree.
+//! Those are hashed into a signature, and an unchanged signature reuses the
+//! stored image. The cache only memoizes this path, so output is identical
+//! with the cache enabled or disabled (tested), for any frame order.
+//!
+//! Entries: at most one per node (the latest signature), bounded by bytes.
+
+use std::collections::HashMap;
+
+use fluxframe_core::{Node, NodeKind, Prop};
+use skia_safe::{IPoint, IRect, Image, Matrix};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CacheStats {
+    pub hits: u64,
+    pub misses: u64,
+    /// Misses that could not be stored because the byte cap was reached.
+    pub not_stored: u64,
+    pub bytes: u64,
+    pub peak_bytes: u64,
+}
+
+struct Entry {
+    sig: u64,
+    image: Image,
+    origin: IPoint,
+    bytes: u64,
+}
+
+pub(crate) struct RasterCache {
+    entries: HashMap<usize, Entry>,
+    max: u64,
+    pub stats: CacheStats,
+}
+
+impl RasterCache {
+    pub fn new(max: u64) -> Self {
+        Self {
+            entries: HashMap::new(),
+            max,
+            stats: CacheStats::default(),
+        }
+    }
+
+    pub fn get(&mut self, index: usize, sig: u64) -> Option<(Image, IPoint)> {
+        match self.entries.get(&index) {
+            Some(e) if e.sig == sig => {
+                self.stats.hits += 1;
+                Some((e.image.clone(), e.origin))
+            }
+            _ => {
+                self.stats.misses += 1;
+                None
+            }
+        }
+    }
+
+    pub fn insert(&mut self, index: usize, sig: u64, image: Image, origin: IPoint) {
+        if let Some(old) = self.entries.remove(&index) {
+            self.stats.bytes -= old.bytes;
+        }
+        let bytes = image.width() as u64 * image.height() as u64 * 4;
+        if self.stats.bytes + bytes > self.max {
+            self.stats.not_stored += 1;
+            return;
+        }
+        self.stats.bytes += bytes;
+        self.stats.peak_bytes = self.stats.peak_bytes.max(self.stats.bytes);
+        self.entries.insert(
+            index,
+            Entry {
+                sig,
+                image,
+                origin,
+                bytes,
+            },
+        );
+    }
+}
+
+/// FNV-1a 64 (explicit and stable; no per-process random seed).
+pub(crate) struct Fnv(u64);
+
+impl Fnv {
+    pub fn new() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+    pub fn u64(&mut self, v: u64) {
+        for b in v.to_le_bytes() {
+            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    pub fn f64(&mut self, v: f64) {
+        self.u64(v.to_bits());
+    }
+    pub fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+/// Signature of what the offscreen for `node` would contain at `(frame, t)`.
+pub(crate) fn signature(
+    node: &Node,
+    frame: u32,
+    t: f64,
+    opacity: f32,
+    m: &Matrix,
+    region: IRect,
+) -> u64 {
+    let mut h = Fnv::new();
+    h.u64(node.index as u64);
+    h.u64(u64::from(opacity.to_bits()));
+    for i in 0..9 {
+        h.f64(f64::from(m[i]));
+    }
+    for v in [region.left, region.top, region.right, region.bottom] {
+        h.u64(v as u64);
+    }
+    // The node's own transform is in `m`; its blend is applied at blit.
+    for e in &node.effects {
+        h.f64(e.sigma().sample(t));
+    }
+    content(node, frame, t, &mut h);
+    h.finish()
+}
+
+fn prop(p: &Prop, t: f64, h: &mut Fnv) {
+    h.f64(p.sample(t));
+}
+
+fn content(node: &Node, frame: u32, t: f64, h: &mut Fnv) {
+    match &node.kind {
+        NodeKind::Rect {
+            corner_radius,
+            stroke,
+            ..
+        } => {
+            prop(corner_radius, t, h);
+            if let Some(s) = stroke {
+                prop(&s.width, t, h);
+            }
+        }
+        NodeKind::Ellipse { stroke, .. } | NodeKind::Path { stroke, .. } => {
+            if let Some(s) = stroke {
+                prop(&s.width, t, h);
+            }
+        }
+        NodeKind::Text { cluster, .. } => {
+            if cluster.is_some() {
+                h.f64(t); // cluster states depend on t
+            }
+        }
+        NodeKind::Image { .. } | NodeKind::Svg { .. } => {}
+        NodeKind::Group { children, .. } => {
+            for c in children {
+                let visible = c.is_visible(frame);
+                h.u64(u64::from(visible));
+                if !visible {
+                    continue;
+                }
+                let st = c.state_at(t);
+                for v in [st.x, st.y, st.scale_x, st.scale_y, st.rotation, st.opacity] {
+                    h.f64(v);
+                }
+                for e in &c.effects {
+                    h.f64(e.sigma().sample(t));
+                }
+                content(c, frame, t, h);
+            }
+        }
+    }
+}

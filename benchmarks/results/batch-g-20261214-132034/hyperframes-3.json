@@ -1,0 +1,20 @@
+{
+ "cmd": [
+  "/Users/mine/project/mine/fluxframe/benchmarks/competitors/hyperframes/node_modules/.bin/hyperframes",
+  "render",
+  "--batch",
+  "/Users/mine/project/mine/fluxframe/benchmarks/fixtures/g-rows.json",
+  "--strict-variables",
+  "--crf",
+  "20",
+  "--fps",
+  "30",
+  "-o",
+  "/Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-3/{name}.mp4"
+ ],
+ "cwd": "/Users/mine/project/mine/fluxframe/benchmarks/competitors/hyperframes/bench-g",
+ "exit": 0,
+ "wall_s": 84.94965220800077,
+ "peak_tree_rss_mib": 3029.28125,
+ "procs_at_peak": 28
+}

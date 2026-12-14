@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "bg",
+   "type": "rect",
+   "width": 160,
+   "height": 120,
+   "color": "#0F172A"
+  },
+  {
+   "id": "all",
+   "type": "group",
+   "x": 10,
+   "y": 10,
+   "opacity": 0.85,
+   "blendMode": "screen",
+   "clipPath": {
+    "d": "M0 0 H140 V100 H0 Z"
+   },
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 6,
+     "dy": 6,
+     "sigma": 3,
+     "color": "#7C3AEDCC"
+    },
+    {
+     "type": "blur",
+     "sigma": 1.5
+    }
+   ],
+   "mask": {
+    "d": "M0 0 H140 V100 H0 Z M50 30 H90 V70 H50 Z",
+    "fillRule": "evenodd"
+   },
+   "children": [
+    {
+     "id": "a",
+     "type": "ellipse",
+     "width": 80,
+     "height": 80,
+     "color": "#E11D48",
+     "x": -20,
+     "y": -20,
+     "opacity": 0.6
+    },
+    {
+     "id": "b",
+     "type": "ellipse",
+     "width": 80,
+     "height": 80,
+     "color": "#22C55E",
+     "x": 40,
+     "y": 10,
+     "opacity": 0.6
+    },
+    {
+     "id": "c",
+     "type": "ellipse",
+     "width": 80,
+     "height": 80,
+     "color": "#38BDF8",
+     "x": 90,
+     "y": 40,
+     "opacity": 0.6
+    }
+   ]
+  }
+ ]
+}

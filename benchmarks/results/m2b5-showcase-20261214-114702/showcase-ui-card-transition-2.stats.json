@@ -1,0 +1,40 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/showcase-ui-card-transition.json",
+  "output": "benchmarks/results/m2b5-showcase-20261214-114702/showcase-ui-card-transition-2.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 120,
+  "duration_seconds": 4.0,
+  "workers": 1,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 24354.101499999997,
+    "parse_validate_ms": 0.3545,
+    "asset_setup_ms": 13.862083,
+    "draw_ms": 23809.465,
+    "readback_ms": 175.770418,
+    "encode_write_ms": 243.567543,
+    "encode_finish_ms": 78.54612499999999,
+    "probe_ms": 30.086125
+  },
+  "render_fps": 5.003077848047496,
+  "end_to_end_fps": 4.927301465011961,
+  "output_bytes": 206347,
+  "decoded_asset_bytes": 0,
+  "offscreen_peak_bytes": 59529216,
+  "probe": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "frames": 120,
+    "duration_seconds": 4.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

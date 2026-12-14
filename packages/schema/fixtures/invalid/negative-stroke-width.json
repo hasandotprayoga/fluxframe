@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "e",
+   "type": "ellipse",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "stroke": {
+    "color": "#FFFFFF",
+    "width": -1
+   }
+  }
+ ]
+}

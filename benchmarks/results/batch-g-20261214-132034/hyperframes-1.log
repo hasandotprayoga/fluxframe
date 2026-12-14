@@ -1,0 +1,1105 @@
+
+  Lint: 0 error(s), 1 warning(s) — run `hyperframes lint` for full output.
+  Continuing render despite lint issues. Use --strict to block errors.
+
+Checking browser...
+Browser: cache
+
+◆  Batch rendering 20 rows → /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/manifest.json
+   batch concurrency: 1
+
+Batch row 0: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v01.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"1c54a7e4-6334-4e62-beb2-e7c79f90b20d","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 33/150 (5 workers)
+@hf-progress {"code":"capture","done":33,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 66/150 (5 workers)
+@hf-progress {"code":"capture","done":66,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 101/150 (5 workers)
+@hf-progress {"code":"capture","done":101,"total":150,"pct":55}
+  ████████████████░░░░░░░░░  64%  Capturing frame 131/150 (5 workers)
+@hf-progress {"code":"capture","done":131,"total":150,"pct":64}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  80%  Encoding frame 53/150
+@hf-progress {"code":"encode","done":53,"total":150,"pct":80}
+  █████████████████████░░░░  84%  Encoding frame 88/150
+@hf-progress {"code":"encode","done":88,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 116/150
+@hf-progress {"code":"encode","done":116,"total":150,"pct":87}
+  ██████████████████████░░░  89%  Encoding frame 143/150
+@hf-progress {"code":"encode","done":143,"total":150,"pct":89}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v01.mp4
+   2.1 MB · 5.0s video · rendered in 3.9s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.6s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 1: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v02.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"8b6fa716-6da2-482c-a67e-87da5f5eee50","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 32/150 (5 workers)
+@hf-progress {"code":"capture","done":32,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 68/150 (5 workers)
+@hf-progress {"code":"capture","done":68,"total":150,"pct":45}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 103/150 (5 workers)
+@hf-progress {"code":"capture","done":103,"total":150,"pct":56}
+  ████████████████░░░░░░░░░  64%  Capturing frame 129/150 (5 workers)
+@hf-progress {"code":"capture","done":129,"total":150,"pct":64}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 60/150
+@hf-progress {"code":"encode","done":60,"total":150,"pct":81}
+  █████████████████████░░░░  85%  Encoding frame 96/150
+@hf-progress {"code":"encode","done":96,"total":150,"pct":85}
+  █████████████████████░░░░  87%  Encoding frame 124/150
+@hf-progress {"code":"encode","done":124,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v02.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 0.9s · assemble 0.1s
+Batch row 2: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v03.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"b35c48a6-d253-4c72-afee-c3b734d4beaf","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  █████████░░░░░░░░░░░░░░░░  36%  Capturing frame 35/150 (5 workers)
+@hf-progress {"code":"capture","done":35,"total":150,"pct":36}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 67/150 (5 workers)
+@hf-progress {"code":"capture","done":67,"total":150,"pct":45}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 102/150 (5 workers)
+@hf-progress {"code":"capture","done":102,"total":150,"pct":56}
+  ███████████████░░░░░░░░░░  63%  Capturing frame 128/150 (5 workers)
+@hf-progress {"code":"capture","done":128,"total":150,"pct":63}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 57/150
+@hf-progress {"code":"encode","done":57,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 90/150
+@hf-progress {"code":"encode","done":90,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 119/150
+@hf-progress {"code":"encode","done":119,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 147/150
+@hf-progress {"code":"encode","done":147,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v03.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 3: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v04.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"93dfcd20-49a8-429d-b326-7fe02d629704","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 32/150 (5 workers)
+@hf-progress {"code":"capture","done":32,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 68/150 (5 workers)
+@hf-progress {"code":"capture","done":68,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 100/150 (5 workers)
+@hf-progress {"code":"capture","done":100,"total":150,"pct":55}
+  ████████████████░░░░░░░░░  65%  Capturing frame 133/150 (5 workers)
+@hf-progress {"code":"capture","done":133,"total":150,"pct":65}
+  █████████████████░░░░░░░░  70%  Capturing frame 149/150 (5 workers)
+@hf-progress {"code":"capture","done":149,"total":150,"pct":70}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 61/150
+@hf-progress {"code":"encode","done":61,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 90/150
+@hf-progress {"code":"encode","done":90,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 118/150
+@hf-progress {"code":"encode","done":118,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 146/150
+@hf-progress {"code":"encode","done":146,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v04.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 4: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v05.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"48ee0466-273c-4218-bba0-cebc17f2669c","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 34/150 (5 workers)
+@hf-progress {"code":"capture","done":34,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  46%  Capturing frame 69/150 (5 workers)
+@hf-progress {"code":"capture","done":69,"total":150,"pct":46}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 101/150 (5 workers)
+@hf-progress {"code":"capture","done":101,"total":150,"pct":55}
+  ████████████████░░░░░░░░░  64%  Capturing frame 131/150 (5 workers)
+@hf-progress {"code":"capture","done":131,"total":150,"pct":64}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 61/150
+@hf-progress {"code":"encode","done":61,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 91/150
+@hf-progress {"code":"encode","done":91,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 120/150
+@hf-progress {"code":"encode","done":120,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 148/150
+@hf-progress {"code":"encode","done":148,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v05.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 5: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v06.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"c345ec93-db13-4d1d-82ae-df9ab5b9fff4","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  33%  Capturing frame 28/150 (5 workers)
+@hf-progress {"code":"capture","done":28,"total":150,"pct":33}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 65/150 (5 workers)
+@hf-progress {"code":"capture","done":65,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 99/150 (5 workers)
+@hf-progress {"code":"capture","done":99,"total":150,"pct":55}
+  ████████████████░░░░░░░░░  64%  Capturing frame 131/150 (5 workers)
+@hf-progress {"code":"capture","done":131,"total":150,"pct":64}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 56/150
+@hf-progress {"code":"encode","done":56,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 86/150
+@hf-progress {"code":"encode","done":86,"total":150,"pct":84}
+  █████████████████████░░░░  86%  Encoding frame 113/150
+@hf-progress {"code":"encode","done":113,"total":150,"pct":86}
+  ██████████████████████░░░  89%  Encoding frame 142/150
+@hf-progress {"code":"encode","done":142,"total":150,"pct":89}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v06.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 1.9s · encode 1.0s · assemble 0.1s
+Batch row 6: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v07.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"18e42db5-d11b-40f7-abad-9c811ca9a499","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 33/150 (5 workers)
+@hf-progress {"code":"capture","done":33,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 68/150 (5 workers)
+@hf-progress {"code":"capture","done":68,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 101/150 (5 workers)
+@hf-progress {"code":"capture","done":101,"total":150,"pct":55}
+  ████████████████░░░░░░░░░  65%  Capturing frame 132/150 (5 workers)
+@hf-progress {"code":"capture","done":132,"total":150,"pct":65}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  80%  Encoding frame 51/150
+@hf-progress {"code":"encode","done":51,"total":150,"pct":80}
+  ████████████████████░░░░░  83%  Encoding frame 83/150
+@hf-progress {"code":"encode","done":83,"total":150,"pct":83}
+  █████████████████████░░░░  86%  Encoding frame 111/150
+@hf-progress {"code":"encode","done":111,"total":150,"pct":86}
+  ██████████████████████░░░  89%  Encoding frame 138/150
+@hf-progress {"code":"encode","done":138,"total":150,"pct":89}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v07.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 1.9s · encode 1.0s · assemble 0.1s
+Batch row 7: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v08.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"36870c98-41fa-4f6d-a425-742a7fd739c2","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  34%  Capturing frame 30/150 (5 workers)
+@hf-progress {"code":"capture","done":30,"total":150,"pct":34}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 66/150 (5 workers)
+@hf-progress {"code":"capture","done":66,"total":150,"pct":45}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 103/150 (5 workers)
+@hf-progress {"code":"capture","done":103,"total":150,"pct":56}
+  ████████████████░░░░░░░░░  66%  Capturing frame 136/150 (5 workers)
+@hf-progress {"code":"capture","done":136,"total":150,"pct":66}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 56/150
+@hf-progress {"code":"encode","done":56,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 86/150
+@hf-progress {"code":"encode","done":86,"total":150,"pct":84}
+  █████████████████████░░░░  86%  Encoding frame 114/150
+@hf-progress {"code":"encode","done":114,"total":150,"pct":86}
+  ██████████████████████░░░  89%  Encoding frame 142/150
+@hf-progress {"code":"encode","done":142,"total":150,"pct":89}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v08.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 8: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v09.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"eb10f0bc-5574-474a-a76d-876455deb5f4","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  33%  Capturing frame 26/150 (5 workers)
+@hf-progress {"code":"capture","done":26,"total":150,"pct":33}
+  ███████████░░░░░░░░░░░░░░  44%  Capturing frame 62/150 (5 workers)
+@hf-progress {"code":"capture","done":62,"total":150,"pct":44}
+  █████████████░░░░░░░░░░░░  52%  Capturing frame 89/150 (5 workers)
+@hf-progress {"code":"capture","done":89,"total":150,"pct":52}
+  ███████████████░░░░░░░░░░  60%  Capturing frame 118/150 (5 workers)
+@hf-progress {"code":"capture","done":118,"total":150,"pct":60}
+  █████████████████░░░░░░░░  69%  Capturing frame 146/150 (5 workers)
+@hf-progress {"code":"capture","done":146,"total":150,"pct":69}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 56/150
+@hf-progress {"code":"encode","done":56,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 91/150
+@hf-progress {"code":"encode","done":91,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 118/150
+@hf-progress {"code":"encode","done":118,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 146/150
+@hf-progress {"code":"encode","done":146,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v09.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 9: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v10.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"212bf69a-22d7-4a38-8427-a485e29bfc23","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  34%  Capturing frame 30/150 (5 workers)
+@hf-progress {"code":"capture","done":30,"total":150,"pct":34}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 67/150 (5 workers)
+@hf-progress {"code":"capture","done":67,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 99/150 (5 workers)
+@hf-progress {"code":"capture","done":99,"total":150,"pct":55}
+  ███████████████░░░░░░░░░░  63%  Capturing frame 127/150 (5 workers)
+@hf-progress {"code":"capture","done":127,"total":150,"pct":63}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 57/150
+@hf-progress {"code":"encode","done":57,"total":150,"pct":81}
+  █████████████████████░░░░  85%  Encoding frame 95/150
+@hf-progress {"code":"encode","done":95,"total":150,"pct":85}
+  █████████████████████░░░░  87%  Encoding frame 122/150
+@hf-progress {"code":"encode","done":122,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v10.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 0.9s · assemble 0.1s
+Batch row 10: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v11.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"40b6c54e-0b98-4846-a45e-91d97274b05c","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  34%  Capturing frame 30/150 (5 workers)
+@hf-progress {"code":"capture","done":30,"total":150,"pct":34}
+  ███████████░░░░░░░░░░░░░░  44%  Capturing frame 63/150 (5 workers)
+@hf-progress {"code":"capture","done":63,"total":150,"pct":44}
+  █████████████░░░░░░░░░░░░  54%  Capturing frame 97/150 (5 workers)
+@hf-progress {"code":"capture","done":97,"total":150,"pct":54}
+  ███████████████░░░░░░░░░░  62%  Capturing frame 124/150 (5 workers)
+@hf-progress {"code":"capture","done":124,"total":150,"pct":62}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  80%  Encoding frame 52/150
+@hf-progress {"code":"encode","done":52,"total":150,"pct":80}
+  █████████████████████░░░░  84%  Encoding frame 91/150
+@hf-progress {"code":"encode","done":91,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 118/150
+@hf-progress {"code":"encode","done":118,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 149/150
+@hf-progress {"code":"encode","done":149,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v11.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 11: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v12.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"b74cabdf-4a02-4ec8-88f4-06439833603d","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 32/150 (5 workers)
+@hf-progress {"code":"capture","done":32,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  46%  Capturing frame 69/150 (5 workers)
+@hf-progress {"code":"capture","done":69,"total":150,"pct":46}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 102/150 (5 workers)
+@hf-progress {"code":"capture","done":102,"total":150,"pct":56}
+  ████████████████░░░░░░░░░  66%  Capturing frame 135/150 (5 workers)
+@hf-progress {"code":"capture","done":135,"total":150,"pct":66}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 56/150
+@hf-progress {"code":"encode","done":56,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 91/150
+@hf-progress {"code":"encode","done":91,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 118/150
+@hf-progress {"code":"encode","done":118,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 147/150
+@hf-progress {"code":"encode","done":147,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v12.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 12: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v13.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"1ab9a047-001e-423e-a2f7-074a6495a1ff","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 33/150 (5 workers)
+@hf-progress {"code":"capture","done":33,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 68/150 (5 workers)
+@hf-progress {"code":"capture","done":68,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 101/150 (5 workers)
+@hf-progress {"code":"capture","done":101,"total":150,"pct":55}
+  ███████████████░░░░░░░░░░  63%  Capturing frame 128/150 (5 workers)
+@hf-progress {"code":"capture","done":128,"total":150,"pct":63}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 59/150
+@hf-progress {"code":"encode","done":59,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 88/150
+@hf-progress {"code":"encode","done":88,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 117/150
+@hf-progress {"code":"encode","done":117,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 145/150
+@hf-progress {"code":"encode","done":145,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v13.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 13: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v14.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"f8b8dec6-f742-4882-ae51-050db1270fbc","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  █████████░░░░░░░░░░░░░░░░  36%  Capturing frame 37/150 (5 workers)
+@hf-progress {"code":"capture","done":37,"total":150,"pct":36}
+  ███████████░░░░░░░░░░░░░░  47%  Capturing frame 72/150 (5 workers)
+@hf-progress {"code":"capture","done":72,"total":150,"pct":47}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 103/150 (5 workers)
+@hf-progress {"code":"capture","done":103,"total":150,"pct":56}
+  ████████████████░░░░░░░░░  64%  Capturing frame 129/150 (5 workers)
+@hf-progress {"code":"capture","done":129,"total":150,"pct":64}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 59/150
+@hf-progress {"code":"encode","done":59,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 92/150
+@hf-progress {"code":"encode","done":92,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 121/150
+@hf-progress {"code":"encode","done":121,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 149/150
+@hf-progress {"code":"encode","done":149,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v14.mp4
+   2.1 MB · 5.0s video · rendered in 3.6s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 0.9s · assemble 0.1s
+Batch row 14: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v15.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"19c3167f-cb72-45a2-bdd6-144fa4e9ebb6","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  █████████░░░░░░░░░░░░░░░░  36%  Capturing frame 35/150 (5 workers)
+@hf-progress {"code":"capture","done":35,"total":150,"pct":36}
+  ███████████░░░░░░░░░░░░░░  47%  Capturing frame 74/150 (5 workers)
+@hf-progress {"code":"capture","done":74,"total":150,"pct":47}
+  ██████████████░░░░░░░░░░░  57%  Capturing frame 106/150 (5 workers)
+@hf-progress {"code":"capture","done":106,"total":150,"pct":57}
+  ████████████████░░░░░░░░░  65%  Capturing frame 134/150 (5 workers)
+@hf-progress {"code":"capture","done":134,"total":150,"pct":65}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 63/150
+@hf-progress {"code":"encode","done":63,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 94/150
+@hf-progress {"code":"encode","done":94,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 122/150
+@hf-progress {"code":"encode","done":122,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v15.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 0.9s · assemble 0.1s
+Batch row 15: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v16.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"1e0fdcfb-b6a3-43cf-bcac-981c9c5550cf","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  35%  Capturing frame 33/150 (5 workers)
+@hf-progress {"code":"capture","done":33,"total":150,"pct":35}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 68/150 (5 workers)
+@hf-progress {"code":"capture","done":68,"total":150,"pct":45}
+  █████████████░░░░░░░░░░░░  55%  Capturing frame 101/150 (5 workers)
+@hf-progress {"code":"capture","done":101,"total":150,"pct":55}
+  ███████████████░░░░░░░░░░  63%  Capturing frame 127/150 (5 workers)
+@hf-progress {"code":"capture","done":127,"total":150,"pct":63}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 64/150
+@hf-progress {"code":"encode","done":64,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 93/150
+@hf-progress {"code":"encode","done":93,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 123/150
+@hf-progress {"code":"encode","done":123,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v16.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.1s · encode 0.9s · assemble 0.1s
+Batch row 16: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v17.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"302ffae1-0f0d-4f9d-b6ef-1456a5f10eb9","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  █████████░░░░░░░░░░░░░░░░  37%  Capturing frame 39/150 (5 workers)
+@hf-progress {"code":"capture","done":39,"total":150,"pct":37}
+  ███████████░░░░░░░░░░░░░░  47%  Capturing frame 72/150 (5 workers)
+@hf-progress {"code":"capture","done":72,"total":150,"pct":47}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 103/150 (5 workers)
+@hf-progress {"code":"capture","done":103,"total":150,"pct":56}
+  ████████████████░░░░░░░░░  65%  Capturing frame 132/150 (5 workers)
+@hf-progress {"code":"capture","done":132,"total":150,"pct":65}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 59/150
+@hf-progress {"code":"encode","done":59,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 91/150
+@hf-progress {"code":"encode","done":91,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 120/150
+@hf-progress {"code":"encode","done":120,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v17.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 0.9s · assemble 0.1s
+Batch row 17: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v18.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"c1a1ac68-0925-4abc-91c1-9a24e06b8fef","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  ████████░░░░░░░░░░░░░░░░░  33%  Capturing frame 25/150 (5 workers)
+@hf-progress {"code":"capture","done":25,"total":150,"pct":33}
+  ██████████░░░░░░░░░░░░░░░  43%  Capturing frame 59/150 (5 workers)
+@hf-progress {"code":"capture","done":59,"total":150,"pct":43}
+  █████████████░░░░░░░░░░░░  52%  Capturing frame 90/150 (5 workers)
+@hf-progress {"code":"capture","done":90,"total":150,"pct":52}
+  ███████████████░░░░░░░░░░  60%  Capturing frame 118/150 (5 workers)
+@hf-progress {"code":"capture","done":118,"total":150,"pct":60}
+  █████████████████░░░░░░░░  69%  Capturing frame 145/150 (5 workers)
+@hf-progress {"code":"capture","done":145,"total":150,"pct":69}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 64/150
+@hf-progress {"code":"encode","done":64,"total":150,"pct":81}
+  █████████████████████░░░░  85%  Encoding frame 99/150
+@hf-progress {"code":"encode","done":99,"total":150,"pct":85}
+  ██████████████████████░░░  88%  Encoding frame 126/150
+@hf-progress {"code":"encode","done":126,"total":150,"pct":88}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v18.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.1s · encode 0.9s · assemble 0.1s
+Batch row 18: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v19.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"8a93bbc2-d48d-445b-998f-c1fb2f106081","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  █████████░░░░░░░░░░░░░░░░  36%  Capturing frame 36/150 (5 workers)
+@hf-progress {"code":"capture","done":36,"total":150,"pct":36}
+  ███████████░░░░░░░░░░░░░░  45%  Capturing frame 67/150 (5 workers)
+@hf-progress {"code":"capture","done":67,"total":150,"pct":45}
+  ██████████████░░░░░░░░░░░  56%  Capturing frame 102/150 (5 workers)
+@hf-progress {"code":"capture","done":102,"total":150,"pct":56}
+  ████████████████░░░░░░░░░  64%  Capturing frame 131/150 (5 workers)
+@hf-progress {"code":"capture","done":131,"total":150,"pct":64}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 57/150
+@hf-progress {"code":"encode","done":57,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 92/150
+@hf-progress {"code":"encode","done":92,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 121/150
+@hf-progress {"code":"encode","done":121,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v19.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+Batch row 19: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v20.mp4
+  █░░░░░░░░░░░░░░░░░░░░░░░░  5%  Compiling composition
+@hf-progress {"code":"compile","pct":5}
+  ██░░░░░░░░░░░░░░░░░░░░░░░  10%  Extracting video frames
+@hf-progress {"code":"extract_video","pct":10}
+  █████░░░░░░░░░░░░░░░░░░░░  20%  Processing audio tracks
+@hf-progress {"code":"process_audio","pct":20}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Checking browser GPU
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Measuring capture speed
+@hf-progress {"code":"start_browsers","pct":25}
+[INFO] streaming-encode gate {"renderJobId":"d023bd4e-8b35-49df-9baa-d15b750a6c77","enabled":false,"reason":"multi_worker","configFlag":true,"durationCapEnabled":false,"outputFormat":"mp4","workerCount":5,"durationSeconds":5,"maxDurationSeconds":240}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting frame capture
+@hf-progress {"code":"start_browsers","pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (0/5 ready)
+@hf-progress {"code":"start_browsers","done":0,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Starting browsers (1/5 ready)
+@hf-progress {"code":"start_browsers","done":1,"total":5,"pct":25}
+  ██████░░░░░░░░░░░░░░░░░░░  25%  Capturing frame 1/150 (5 workers)
+@hf-progress {"code":"capture","done":1,"total":150,"pct":25}
+  █████████░░░░░░░░░░░░░░░░  36%  Capturing frame 38/150 (5 workers)
+@hf-progress {"code":"capture","done":38,"total":150,"pct":36}
+  ███████████░░░░░░░░░░░░░░  47%  Capturing frame 73/150 (5 workers)
+@hf-progress {"code":"capture","done":73,"total":150,"pct":47}
+  ██████████████░░░░░░░░░░░  57%  Capturing frame 106/150 (5 workers)
+@hf-progress {"code":"capture","done":106,"total":150,"pct":57}
+  ████████████████░░░░░░░░░  66%  Capturing frame 137/150 (5 workers)
+@hf-progress {"code":"capture","done":137,"total":150,"pct":66}
+  █████████████████░░░░░░░░  70%  Capturing frame 150/150 (5 workers)
+@hf-progress {"code":"capture","done":150,"total":150,"pct":70}
+  ██████████████████░░░░░░░  75%  Encoding video
+@hf-progress {"code":"encode","done":0,"total":150,"pct":75}
+  ████████████████████░░░░░  81%  Encoding frame 56/150
+@hf-progress {"code":"encode","done":56,"total":150,"pct":81}
+  █████████████████████░░░░  84%  Encoding frame 87/150
+@hf-progress {"code":"encode","done":87,"total":150,"pct":84}
+  █████████████████████░░░░  87%  Encoding frame 116/150
+@hf-progress {"code":"encode","done":116,"total":150,"pct":87}
+  ██████████████████████░░░  90%  Encoding frame 147/150
+@hf-progress {"code":"encode","done":147,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Encoding frame 150/150
+@hf-progress {"code":"encode","done":150,"total":150,"pct":90}
+  ██████████████████████░░░  90%  Assembling final video
+@hf-progress {"code":"assemble","done":0,"total":5,"pct":90}
+  ████████████████████████░  99%  Assembling final video
+@hf-progress {"code":"assemble","done":5,"total":5,"pct":99}
+  █████████████████████████  100%  Render complete
+
+◇  /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/v20.mp4
+   2.1 MB · 5.0s video · rendered in 3.7s
+   screenshot capture · hardware gpu · compile 0.1s · extract 0.0s · audio 0.0s · probe 0.0s · setup 0.4s · capture 2.0s · encode 1.0s · assemble 0.1s
+
+Batch complete: 20 completed.
+Manifest: /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/hyperframes-1/manifest.json

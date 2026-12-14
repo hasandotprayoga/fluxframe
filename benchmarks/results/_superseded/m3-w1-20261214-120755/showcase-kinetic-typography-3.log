@@ -1,0 +1,20 @@
+progress: 109/120 frames written
+wrote benchmarks/results/m3-w1-20261214-120755/showcase-kinetic-typography-3.mp4: 120 frames, 1920x1080 @ 30 fps, 4.000 s, H.264 yuv420p, 245547 bytes in 1.61 s (74.8 fps end-to-end)
+        1.61 real         3.97 user         0.37 sys
+           665632768  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               56487  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30358  voluntary context switches
+               11657  involuntary context switches
+         12068812251  instructions retired
+          4112497875  cycles elapsed
+           215073536  peak memory footprint

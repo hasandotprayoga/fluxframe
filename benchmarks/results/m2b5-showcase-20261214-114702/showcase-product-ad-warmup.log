@@ -1,0 +1,43 @@
+progress: 7/120 frames written
+progress: 13/120 frames written
+progress: 19/120 frames written
+progress: 25/120 frames written
+progress: 30/120 frames written
+progress: 35/120 frames written
+progress: 41/120 frames written
+progress: 47/120 frames written
+progress: 52/120 frames written
+progress: 56/120 frames written
+progress: 60/120 frames written
+progress: 65/120 frames written
+progress: 70/120 frames written
+progress: 75/120 frames written
+progress: 80/120 frames written
+progress: 84/120 frames written
+progress: 88/120 frames written
+progress: 92/120 frames written
+progress: 96/120 frames written
+progress: 100/120 frames written
+progress: 104/120 frames written
+progress: 108/120 frames written
+progress: 112/120 frames written
+progress: 117/120 frames written
+wrote benchmarks/results/m2b5-showcase-20261214-114702/showcase-product-ad-warmup.mp4: 120 frames, 1080x1920 @ 30 fps, 4.000 s, H.264 yuv420p, 1150480 bytes in 27.36 s (4.4 fps end-to-end)
+       27.36 real        30.85 user         0.36 sys
+           630030336  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               45890  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30363  voluntary context switches
+                8496  involuntary context switches
+        224210500461  instructions retired
+         91148109539  cycles elapsed
+            76251712  peak memory footprint

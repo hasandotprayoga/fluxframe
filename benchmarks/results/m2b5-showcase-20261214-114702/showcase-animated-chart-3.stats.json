@@ -1,0 +1,40 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/showcase-animated-chart.json",
+  "output": "benchmarks/results/m2b5-showcase-20261214-114702/showcase-animated-chart-3.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 120,
+  "duration_seconds": 4.0,
+  "workers": 1,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 2915.47625,
+    "parse_validate_ms": 0.441541,
+    "asset_setup_ms": 13.652667000000001,
+    "draw_ms": 2367.537037,
+    "readback_ms": 179.096256,
+    "encode_write_ms": 248.988001,
+    "encode_finish_ms": 75.16275,
+    "probe_ms": 29.424459
+  },
+  "render_fps": 47.12103636194785,
+  "end_to_end_fps": 41.15965616252233,
+  "output_bytes": 105488,
+  "decoded_asset_bytes": 0,
+  "offscreen_peak_bytes": 29844288,
+  "probe": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "frames": 120,
+    "duration_seconds": 4.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

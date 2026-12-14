@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "g",
+   "type": "group",
+   "x": 20,
+   "y": 20,
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 1
+      },
+      {
+       "time": 1,
+       "value": 0.25
+      }
+     ]
+    }
+   ],
+   "children": [
+    {
+     "id": "a",
+     "type": "rect",
+     "width": 60,
+     "height": 40,
+     "color": "#E11D48"
+    },
+    {
+     "id": "b",
+     "type": "rect",
+     "width": 60,
+     "height": 40,
+     "color": "#38BDF8",
+     "x": 30,
+     "y": 20
+    }
+   ]
+  },
+  {
+   "id": "ref-a",
+   "type": "rect",
+   "width": 60,
+   "height": 40,
+   "color": "#E11D48",
+   "x": 20,
+   "y": 75,
+   "opacity": 0.5
+  },
+  {
+   "id": "ref-b",
+   "type": "rect",
+   "width": 60,
+   "height": 40,
+   "color": "#38BDF8",
+   "x": 50,
+   "y": 85,
+   "opacity": 0.5
+  }
+ ]
+}

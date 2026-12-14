@@ -1,0 +1,52 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/bench-e-1080x1920-60fps-5s.json",
+  "output": "benchmarks/results/m3-w2-20261214-121907/bench-e-1080x1920-60fps-5s-warmup.mp4",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "frames": 300,
+  "duration_seconds": 5.0,
+  "workers": 2,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 12003.764374999999,
+    "parse_validate_ms": 0.220042,
+    "asset_setup_ms": 11.32175,
+    "draw_ms": 23180.476505000002,
+    "readback_ms": 445.965659,
+    "encode_write_ms": 567.6555079999999,
+    "encode_finish_ms": 83.113292,
+    "pipeline_wall_ms": 11846.1695,
+    "worker_setup_ms": 24.398208,
+    "probe_ms": 62.059999999999995
+  },
+  "render_fps": 12.697637584092748,
+  "end_to_end_fps": 24.9921600114714,
+  "output_bytes": 512542,
+  "decoded_asset_bytes": 0,
+  "offscreen_peak_bytes": 21428144,
+  "max_in_flight_frames": 4,
+  "peak_in_flight_frames": 3,
+  "frame_buffer_bound_bytes": 33177600,
+  "raster_cache": {
+    "hits": 0,
+    "misses": 1200,
+    "not_stored": 0,
+    "peak_bytes": 20275712,
+    "limit_bytes_per_worker": 134217728
+  },
+  "probe": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "pix_fmt": "yuv420p",
+    "frames": 300,
+    "duration_seconds": 5.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/showcase-kinetic-typography.json",
+  "output": "benchmarks/results/m2b5-showcase-20261214-114702/showcase-kinetic-typography-1.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 120,
+  "duration_seconds": 4.0,
+  "workers": 1,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 1606.7314999999999,
+    "parse_validate_ms": 0.219583,
+    "asset_setup_ms": 13.496084,
+    "draw_ms": 955.5314179999999,
+    "readback_ms": 182.226788,
+    "encode_write_ms": 285.142953,
+    "encode_finish_ms": 139.571458,
+    "probe_ms": 29.431915999999998
+  },
+  "render_fps": 105.47056427910307,
+  "end_to_end_fps": 74.68578290772291,
+  "output_bytes": 245547,
+  "decoded_asset_bytes": 0,
+  "offscreen_peak_bytes": 28296768,
+  "probe": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "frames": 120,
+    "duration_seconds": 4.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

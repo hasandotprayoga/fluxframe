@@ -1,0 +1,20 @@
+progress: 68/120 frames written
+wrote benchmarks/results/m3-w2-20261214-121108/showcase-ui-card-transition-2.mp4: 120 frames, 1920x1080 @ 30 fps, 4.000 s, H.264 yuv420p, 206676 bytes in 1.45 s (82.8 fps end-to-end)
+        1.45 real         5.45 user         0.45 sys
+           662339584  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               63595  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30399  voluntary context switches
+                8125  involuntary context switches
+         18949775541  instructions retired
+          7468514892  cycles elapsed
+           335135560  peak memory footprint

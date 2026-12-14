@@ -1,0 +1,1204 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:fluxframe:schema:composition:v1",
+ "title": "FluxFrame composition v1",
+ "description": "Structural contract for FluxFrame compositions (M4: rect, ellipse, path, image, svg, text, group; easings; clip, mask, effects, blend modes; shaped text; audio tracks). Semantic rules that JSON Schema cannot express are enforced by the Rust validator and listed in packages/schema/README.md.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "width",
+  "height",
+  "fps",
+  "duration",
+  "background",
+  "layers"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "width": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 4096
+  },
+  "height": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 4096
+  },
+  "fps": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 120
+  },
+  "duration": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 300
+  },
+  "background": {
+   "$ref": "#/$defs/opaqueColor"
+  },
+  "assets": {
+   "type": "object",
+   "propertyNames": {
+    "minLength": 1
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/asset"
+   }
+  },
+  "audio": {
+   "description": "Audio tracks mixed into the MP4 (AAC, 48 kHz stereo, exactly frames/fps long). Placement rules beyond the schema: see packages/schema/README.md.",
+   "type": "array",
+   "maxItems": 16,
+   "items": {
+    "$ref": "#/$defs/audioTrack"
+   }
+  },
+  "layers": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/layer"
+   }
+  }
+ },
+ "$defs": {
+  "color": {
+   "type": "string",
+   "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+  },
+  "opaqueColor": {
+   "type": "string",
+   "pattern": "^#[0-9A-Fa-f]{6}([Ff]{2})?$"
+  },
+  "coord": {
+   "type": "number",
+   "minimum": -1000000,
+   "maximum": 1000000
+  },
+  "dimension": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 1000000
+  },
+  "scale": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1000
+  },
+  "opacity": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "time": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1000000
+  },
+  "easing": {
+   "description": "Outgoing segment easing. Spring segments are additionally checked by the Rust validator (the spring must move measurably within the segment).",
+   "oneOf": [
+    {
+     "enum": [
+      "linear",
+      "easeInQuad",
+      "easeOutCubic",
+      "easeInOutCubic"
+     ]
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "x1",
+      "y1",
+      "x2",
+      "y2"
+     ],
+     "properties": {
+      "type": {
+       "const": "cubicBezier"
+      },
+      "x1": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "y1": {
+       "type": "number",
+       "minimum": -100,
+       "maximum": 100
+      },
+      "x2": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "y2": {
+       "type": "number",
+       "minimum": -100,
+       "maximum": 100
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "mass",
+      "stiffness",
+      "damping"
+     ],
+     "properties": {
+      "type": {
+       "const": "spring"
+      },
+      "mass": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000
+      },
+      "stiffness": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1000000
+      },
+      "damping": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 100000
+      }
+     }
+    }
+   ]
+  },
+  "anchor": {
+   "enum": [
+    "top-left",
+    "center"
+   ]
+  },
+  "assetSrc": {
+   "description": "Local path relative to the composition directory. No URLs/schemes (':'), absolute paths or NUL. Directory escapes are checked by the Rust validator against the filesystem.",
+   "type": "string",
+   "pattern": "^[^:/\\\\\\x00][^:\\x00]*$"
+  },
+  "asset": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "src"
+     ],
+     "properties": {
+      "type": {
+       "const": "image"
+      },
+      "src": {
+       "$ref": "#/$defs/assetSrc"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "src",
+      "family"
+     ],
+     "properties": {
+      "type": {
+       "const": "font"
+      },
+      "src": {
+       "$ref": "#/$defs/assetSrc"
+      },
+      "family": {
+       "type": "string",
+       "pattern": "\\S"
+      }
+     }
+    },
+    {
+     "description": "Restricted static SVG (see docs/USAGE.md). Content is validated by the Rust loader; unsupported content is an asset error.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "src"
+     ],
+     "properties": {
+      "type": {
+       "const": "svg"
+      },
+      "src": {
+       "$ref": "#/$defs/assetSrc"
+      }
+     }
+    },
+    {
+     "description": "Local audio file decoded by FFmpeg (WAV, MP3, FLAC, Ogg, M4A/MP4, AIFF or ADTS AAC); checked with ffprobe at render time.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "src"
+     ],
+     "properties": {
+      "type": {
+       "const": "audio"
+      },
+      "src": {
+       "$ref": "#/$defs/assetSrc"
+      }
+     }
+    }
+   ]
+  },
+  "point": {
+   "type": "array",
+   "prefixItems": [
+    {
+     "$ref": "#/$defs/coord"
+    },
+    {
+     "$ref": "#/$defs/coord"
+    }
+   ],
+   "minItems": 2,
+   "maxItems": 2
+  },
+  "stops": {
+   "description": "Offsets must be non-decreasing (checked by the Rust validator).",
+   "type": "array",
+   "minItems": 2,
+   "maxItems": 64,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "offset",
+     "color"
+    ],
+    "properties": {
+     "offset": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "color": {
+      "$ref": "#/$defs/color"
+     }
+    }
+   }
+  },
+  "fill": {
+   "description": "Coordinates are in the layer's local pixels. Gradients interpolate unpremultiplied sRGB and clamp outside the stops.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "color"
+     ],
+     "properties": {
+      "type": {
+       "const": "solid"
+      },
+      "color": {
+       "$ref": "#/$defs/color"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "from",
+      "to",
+      "stops"
+     ],
+     "properties": {
+      "type": {
+       "const": "linear"
+      },
+      "from": {
+       "$ref": "#/$defs/point"
+      },
+      "to": {
+       "$ref": "#/$defs/point"
+      },
+      "stops": {
+       "$ref": "#/$defs/stops"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "center",
+      "radius",
+      "stops"
+     ],
+     "properties": {
+      "type": {
+       "const": "radial"
+      },
+      "center": {
+       "$ref": "#/$defs/point"
+      },
+      "radius": {
+       "$ref": "#/$defs/dimension"
+      },
+      "stops": {
+       "$ref": "#/$defs/stops"
+      }
+     }
+    }
+   ]
+  },
+  "stroke": {
+   "description": "Solid stroke centered on the geometry, drawn after the fill. Width 0 draws nothing.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "color"
+   ],
+   "properties": {
+    "color": {
+     "$ref": "#/$defs/color"
+    },
+    "width": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 10000
+    },
+    "cap": {
+     "enum": [
+      "butt",
+      "round",
+      "square"
+     ]
+    },
+    "join": {
+     "enum": [
+      "miter",
+      "round",
+      "bevel"
+     ]
+    },
+    "miterLimit": {
+     "type": "number",
+     "minimum": 1,
+     "maximum": 1000
+    }
+   }
+  },
+  "shape": {
+   "description": "Paint rules shared by rect, ellipse and path: `color` (solid shorthand) and `fill` are exclusive; at least one of color/fill/stroke.",
+   "type": "object",
+   "properties": {
+    "color": {
+     "$ref": "#/$defs/color"
+    },
+    "fill": {
+     "$ref": "#/$defs/fill"
+    },
+    "stroke": {
+     "$ref": "#/$defs/stroke"
+    }
+   },
+   "anyOf": [
+    {
+     "required": [
+      "color"
+     ]
+    },
+    {
+     "required": [
+      "fill"
+     ]
+    },
+    {
+     "required": [
+      "stroke"
+     ]
+    }
+   ],
+   "not": {
+    "required": [
+     "color",
+     "fill"
+    ]
+   }
+  },
+  "keyframes": {
+   "description": "Template; `value` is constrained per property in `track`.",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "time",
+     "value"
+    ],
+    "properties": {
+     "time": {
+      "$ref": "#/$defs/time"
+     },
+     "value": {
+      "type": "number"
+     },
+     "easing": {
+      "$ref": "#/$defs/easing"
+     }
+    }
+   }
+  },
+  "track": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "property",
+    "keyframes"
+   ],
+   "properties": {
+    "property": {
+     "description": "cornerRadius applies to rect layers only; strokeWidth requires a stroke; effects[i].sigma requires effect i (checked by the Rust validator).",
+     "anyOf": [
+      {
+       "enum": [
+        "x",
+        "y",
+        "scale",
+        "scaleX",
+        "scaleY",
+        "rotation",
+        "opacity",
+        "cornerRadius",
+        "strokeWidth"
+       ]
+      },
+      {
+       "type": "string",
+       "pattern": "^effects\\[[0-7]\\]\\.sigma$"
+      }
+     ]
+    },
+    "keyframes": {
+     "$ref": "#/$defs/keyframes"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "enum": [
+         "x",
+         "y",
+         "rotation"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "$ref": "#/$defs/coord"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "enum": [
+         "scale",
+         "scaleX",
+         "scaleY"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "$ref": "#/$defs/scale"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "const": "opacity"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "$ref": "#/$defs/opacity"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "const": "cornerRadius"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1000000
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "type": "string",
+        "pattern": "^effects\\["
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 100
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "const": "strokeWidth"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 10000
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "common": {
+   "type": "object",
+   "required": [
+    "id",
+    "type"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "x": {
+     "$ref": "#/$defs/coord"
+    },
+    "y": {
+     "$ref": "#/$defs/coord"
+    },
+    "scale": {
+     "$ref": "#/$defs/scale"
+    },
+    "scaleX": {
+     "$ref": "#/$defs/scale"
+    },
+    "scaleY": {
+     "$ref": "#/$defs/scale"
+    },
+    "rotation": {
+     "$ref": "#/$defs/coord"
+    },
+    "opacity": {
+     "$ref": "#/$defs/opacity"
+    },
+    "start": {
+     "$ref": "#/$defs/time"
+    },
+    "end": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 1000000
+    },
+    "animations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/track"
+     }
+    },
+    "effects": {
+     "description": "Applied in order to the isolated layer after the group clip, before the mask, opacity and blend.",
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/$defs/effect"
+     }
+    },
+    "blendMode": {
+     "enum": [
+      "normal",
+      "multiply",
+      "screen",
+      "add"
+     ]
+    }
+   }
+  },
+  "sigma": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 100
+  },
+  "effect": {
+   "description": "sigma is required unless animated via effects[i].sigma (checked by the Rust validator).",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type"
+     ],
+     "properties": {
+      "type": {
+       "const": "blur"
+      },
+      "sigma": {
+       "$ref": "#/$defs/sigma"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "color"
+     ],
+     "properties": {
+      "type": {
+       "const": "shadow"
+      },
+      "dx": {
+       "type": "number",
+       "minimum": -1000,
+       "maximum": 1000
+      },
+      "dy": {
+       "type": "number",
+       "minimum": -1000,
+       "maximum": 1000
+      },
+      "sigma": {
+       "$ref": "#/$defs/sigma"
+      },
+      "color": {
+       "$ref": "#/$defs/color"
+      }
+     }
+    }
+   ]
+  },
+  "localPath": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "d"
+   ],
+   "properties": {
+    "d": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1048576
+    },
+    "fillRule": {
+     "enum": [
+      "nonzero",
+      "evenodd"
+     ]
+    }
+   }
+  },
+  "rect": {
+   "description": "cornerRadius is clamped to half the shorter side when drawn.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    },
+    {
+     "$ref": "#/$defs/shape"
+    }
+   ],
+   "required": [
+    "width",
+    "height"
+   ],
+   "properties": {
+    "type": {
+     "const": "rect"
+    },
+    "anchor": {
+     "$ref": "#/$defs/anchor"
+    },
+    "width": {
+     "$ref": "#/$defs/dimension"
+    },
+    "height": {
+     "$ref": "#/$defs/dimension"
+    },
+    "cornerRadius": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "ellipse": {
+   "description": "Ellipse inscribed in width x height.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    },
+    {
+     "$ref": "#/$defs/shape"
+    }
+   ],
+   "required": [
+    "width",
+    "height"
+   ],
+   "properties": {
+    "type": {
+     "const": "ellipse"
+    },
+    "anchor": {
+     "$ref": "#/$defs/anchor"
+    },
+    "width": {
+     "$ref": "#/$defs/dimension"
+    },
+    "height": {
+     "$ref": "#/$defs/dimension"
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "path": {
+   "description": "SVG path data subset M/L/H/V/C/Q/Z (absolute and relative; no arcs or smooth curves; grammar checked by the Rust validator, max 10000 commands). Anchor top-left keeps authored coordinates; center uses the tight geometry bounds.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    },
+    {
+     "$ref": "#/$defs/shape"
+    }
+   ],
+   "required": [
+    "d"
+   ],
+   "properties": {
+    "type": {
+     "const": "path"
+    },
+    "anchor": {
+     "$ref": "#/$defs/anchor"
+    },
+    "d": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1048576
+    },
+    "fillRule": {
+     "enum": [
+      "nonzero",
+      "evenodd"
+     ]
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "svg": {
+   "description": "Draws an svg asset's viewBox into width x height using fit (default contain), clipped to the box.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    }
+   ],
+   "required": [
+    "asset",
+    "width",
+    "height"
+   ],
+   "properties": {
+    "type": {
+     "const": "svg"
+    },
+    "anchor": {
+     "$ref": "#/$defs/anchor"
+    },
+    "asset": {
+     "type": "string"
+    },
+    "width": {
+     "$ref": "#/$defs/dimension"
+    },
+    "height": {
+     "$ref": "#/$defs/dimension"
+    },
+    "fit": {
+     "enum": [
+      "contain",
+      "cover",
+      "stretch"
+     ]
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "image": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    }
+   ],
+   "required": [
+    "asset",
+    "width",
+    "height"
+   ],
+   "properties": {
+    "type": {
+     "const": "image"
+    },
+    "anchor": {
+     "$ref": "#/$defs/anchor"
+    },
+    "asset": {
+     "type": "string"
+    },
+    "width": {
+     "$ref": "#/$defs/dimension"
+    },
+    "height": {
+     "$ref": "#/$defs/dimension"
+    },
+    "fit": {
+     "enum": [
+      "contain",
+      "cover",
+      "stretch"
+     ]
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "text": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    }
+   ],
+   "required": [
+    "text",
+    "fontFamily",
+    "fontSize",
+    "color"
+   ],
+   "properties": {
+    "type": {
+     "const": "text"
+    },
+    "anchor": {
+     "$ref": "#/$defs/anchor"
+    },
+    "text": {
+     "description": "Line breaks are \\n; other control characters (Unicode Cc) are rejected. Every character must be covered by fontFamily or fallbackFamilies (checked after shaping by the renderer).",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 16384,
+     "pattern": "^[^\\x00-\\x09\\x0B-\\x1F\\x7F-\\x9F]*$"
+    },
+    "fontFamily": {
+     "type": "string"
+    },
+    "fontSize": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 4096
+    },
+    "fallbackFamilies": {
+     "description": "Registered families tried in order after fontFamily; no system fallback.",
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "string"
+     }
+    },
+    "maxWidth": {
+     "description": "Wrap width in pixels; also the layout box width.",
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 1000000
+    },
+    "lineHeight": {
+     "description": "Uniform line height in pixels.",
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 16384
+    },
+    "align": {
+     "enum": [
+      "left",
+      "center",
+      "right"
+     ]
+    },
+    "direction": {
+     "description": "auto = first strong character decides.",
+     "enum": [
+      "auto",
+      "ltr",
+      "rtl"
+     ]
+    },
+    "clusterAnimation": {
+     "$ref": "#/$defs/clusterAnimation"
+    },
+    "color": {
+     "$ref": "#/$defs/color"
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "group": {
+   "description": "Children use the group's local coordinates; no anchor (pivot is the group origin). Group opacity composites children as one isolated layer.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    }
+   ],
+   "required": [
+    "children"
+   ],
+   "properties": {
+    "type": {
+     "const": "group"
+    },
+    "children": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/layer"
+     }
+    },
+    "clipPath": {
+     "description": "Static clip in local coordinates, applied to the children before effects.",
+     "$ref": "#/$defs/localPath"
+    },
+    "mask": {
+     "description": "Static alpha mask in local coordinates, applied after effects and before opacity.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "d"
+     ],
+     "properties": {
+      "d": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 1048576
+      },
+      "fillRule": {
+       "enum": [
+        "nonzero",
+        "evenodd"
+       ]
+      },
+      "opacity": {
+       "$ref": "#/$defs/opacity"
+      }
+     }
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "layer": {
+   "oneOf": [
+    {
+     "$ref": "#/$defs/rect"
+    },
+    {
+     "$ref": "#/$defs/ellipse"
+    },
+    {
+     "$ref": "#/$defs/path"
+    },
+    {
+     "$ref": "#/$defs/image"
+    },
+    {
+     "$ref": "#/$defs/svg"
+    },
+    {
+     "$ref": "#/$defs/text"
+    },
+    {
+     "$ref": "#/$defs/group"
+    }
+   ]
+  },
+  "clusterAnimation": {
+   "description": "Template tracks applied to every shaped cluster; cluster i (visual order) samples at t - i*stagger. Values are relative to the cluster.",
+   "type": "object",
+   "required": [
+    "animations"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "stagger": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 60
+    },
+    "animations": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/clusterTrack"
+     }
+    }
+   }
+  },
+  "clusterTrack": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/track"
+    }
+   ],
+   "properties": {
+    "property": {
+     "enum": [
+      "x",
+      "y",
+      "scale",
+      "rotation",
+      "opacity"
+     ]
+    }
+   }
+  },
+  "audioTrack": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "asset"
+   ],
+   "properties": {
+    "asset": {
+     "type": "string",
+     "minLength": 1
+    },
+    "start": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Composition time (s) where the track begins; must be before the composition end."
+    },
+    "trimStart": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Seconds skipped at the start of the source."
+    },
+    "duration": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "Maximum seconds played (default: until the source or composition ends)."
+    },
+    "gainDb": {
+     "type": "number",
+     "minimum": -60,
+     "maximum": 24,
+     "description": "Gain in dB (default 0). Tracks are summed without normalization or limiting."
+    }
+   }
+  }
+ }
+}

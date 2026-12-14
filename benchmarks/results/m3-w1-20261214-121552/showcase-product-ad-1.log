@@ -1,0 +1,26 @@
+progress: 18/120 frames written
+progress: 34/120 frames written
+progress: 50/120 frames written
+progress: 66/120 frames written
+progress: 82/120 frames written
+progress: 97/120 frames written
+progress: 112/120 frames written
+wrote benchmarks/results/m3-w1-20261214-121552/showcase-product-ad-1.mp4: 120 frames, 1080x1920 @ 30 fps, 4.000 s, H.264 yuv420p, 1150729 bytes in 7.87 s (15.2 fps end-to-end)
+        7.87 real        11.36 user         0.33 sys
+           630079488  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               48352  page reclaims
+                 175  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30362  voluntary context switches
+                8092  involuntary context switches
+         67510914974  instructions retired
+         25184564638  cycles elapsed
+            92062320  peak memory footprint

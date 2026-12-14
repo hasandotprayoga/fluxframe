@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "p",
+   "type": "path",
+   "d": "M0 0 L1 1",
+   "color": "#7C3AED",
+   "fillRule": "winding"
+  }
+ ]
+}

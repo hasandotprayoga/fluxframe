@@ -1,0 +1,149 @@
+{
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "fps": 60,
+ "duration": 5,
+ "background": "#101010",
+ "assets": {
+  "photo": {
+   "type": "image",
+   "src": "assets/images/product.jpg"
+  },
+  "logo": {
+   "type": "image",
+   "src": "assets/images/logo.png"
+  },
+  "bold": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Bold.ttf",
+   "family": "Inter Bold"
+  },
+  "regular": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Regular.ttf",
+   "family": "Inter"
+  }
+ },
+ "layers": [
+  {
+   "id": "photo",
+   "type": "image",
+   "asset": "photo",
+   "x": 960.0,
+   "y": 410.4,
+   "width": 800.0,
+   "height": 800.0,
+   "anchor": "center",
+   "fit": "contain",
+   "animations": [
+    {
+     "property": "scale",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.85,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 5,
+       "value": 1.05
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logo",
+   "type": "image",
+   "asset": "logo",
+   "x": 120.0,
+   "y": 120.0,
+   "width": 120.0,
+   "height": 120.0,
+   "anchor": "center",
+   "fit": "contain",
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "text": "Hello World",
+   "fontFamily": "Inter Bold",
+   "fontSize": 96.0,
+   "color": "#FFFFFF",
+   "x": 960.0,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0.5,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 1.5,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "y",
+     "keyframes": [
+      {
+       "time": 0.5,
+       "value": 842.4,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1.5,
+       "value": 777.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "text": "Rendered without a browser",
+   "fontFamily": "Inter",
+   "fontSize": 48.0,
+   "color": "#C4B5FD",
+   "x": 960.0,
+   "y": 864.0,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 1,
+       "value": 0
+      },
+      {
+       "time": 2,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

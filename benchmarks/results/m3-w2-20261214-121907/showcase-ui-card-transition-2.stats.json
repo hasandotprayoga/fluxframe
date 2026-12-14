@@ -1,0 +1,52 @@
+{
+  "fluxframe_version": "0.0.0",
+  "composition": "examples/showcase-ui-card-transition.json",
+  "output": "benchmarks/results/m3-w2-20261214-121907/showcase-ui-card-transition-2.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 120,
+  "duration_seconds": 4.0,
+  "workers": 2,
+  "preset": "fast",
+  "crf": 20,
+  "timings": {
+    "total_ms": 1473.681875,
+    "parse_validate_ms": 0.348667,
+    "asset_setup_ms": 13.662708,
+    "draw_ms": 2033.377415,
+    "readback_ms": 202.422203,
+    "encode_write_ms": 479.140549,
+    "encode_finish_ms": 83.419042,
+    "pipeline_wall_ms": 1316.493708,
+    "worker_setup_ms": 26.154166999999998,
+    "probe_ms": 58.793541
+  },
+  "render_fps": 53.67207286104831,
+  "end_to_end_fps": 81.42870047852085,
+  "output_bytes": 206676,
+  "decoded_asset_bytes": 0,
+  "offscreen_peak_bytes": 37114176,
+  "max_in_flight_frames": 4,
+  "peak_in_flight_frames": 4,
+  "frame_buffer_bound_bytes": 33177600,
+  "raster_cache": {
+    "hits": 194,
+    "misses": 170,
+    "not_stored": 0,
+    "peak_bytes": 35083024,
+    "limit_bytes_per_worker": 134217728
+  },
+  "probe": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "frames": 120,
+    "duration_seconds": 4.0,
+    "color_space": "bt709",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709",
+    "color_range": "tv"
+  }
+}

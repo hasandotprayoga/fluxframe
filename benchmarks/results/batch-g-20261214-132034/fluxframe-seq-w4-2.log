@@ -1,0 +1,40 @@
+progress: 149/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v01.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1044841 bytes in 1.25 s (120.3 fps end-to-end)
+progress: 133/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v02.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1051229 bytes in 1.36 s (110.2 fps end-to-end)
+progress: 133/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v03.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1050730 bytes in 1.36 s (109.9 fps end-to-end)
+progress: 132/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v04.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1060989 bytes in 1.37 s (109.6 fps end-to-end)
+progress: 133/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v05.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1067795 bytes in 1.36 s (110.3 fps end-to-end)
+progress: 131/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v06.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1044708 bytes in 1.38 s (108.9 fps end-to-end)
+progress: 131/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v07.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1055697 bytes in 1.37 s (109.5 fps end-to-end)
+progress: 132/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v08.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1047830 bytes in 1.38 s (109.1 fps end-to-end)
+progress: 138/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v09.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1064605 bytes in 1.34 s (111.8 fps end-to-end)
+progress: 134/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v10.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1061786 bytes in 1.36 s (110.2 fps end-to-end)
+progress: 135/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v11.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1042601 bytes in 1.35 s (111.1 fps end-to-end)
+progress: 138/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v12.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1054190 bytes in 1.33 s (112.4 fps end-to-end)
+progress: 133/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v13.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1049192 bytes in 1.36 s (109.9 fps end-to-end)
+progress: 131/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v14.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1065599 bytes in 1.38 s (109.0 fps end-to-end)
+progress: 135/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v15.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1058634 bytes in 1.35 s (110.9 fps end-to-end)
+progress: 133/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v16.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1052933 bytes in 1.36 s (110.1 fps end-to-end)
+progress: 135/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v17.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1045454 bytes in 1.35 s (111.4 fps end-to-end)
+progress: 132/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v18.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1052428 bytes in 1.36 s (110.0 fps end-to-end)
+progress: 136/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v19.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1056687 bytes in 1.34 s (112.2 fps end-to-end)
+progress: 135/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-seq-w4-2/v20.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1059485 bytes in 1.35 s (111.5 fps end-to-end)

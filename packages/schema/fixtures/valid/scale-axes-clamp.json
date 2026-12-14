@@ -1,0 +1,95 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "stretch",
+   "type": "rect",
+   "width": 40,
+   "height": 40,
+   "color": "#22C55E",
+   "x": 40,
+   "y": 60,
+   "anchor": "center",
+   "scaleY": 0.5,
+   "animations": [
+    {
+     "property": "scaleX",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.2,
+       "easing": {
+        "type": "spring",
+        "mass": 1,
+        "stiffness": 150,
+        "damping": 5
+       }
+      },
+      {
+       "time": 0.9,
+       "value": 1.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "squash",
+   "type": "rect",
+   "width": 40,
+   "height": 40,
+   "color": "#F59E0B",
+   "x": 120,
+   "y": 60,
+   "anchor": "center",
+   "scale": 1.2,
+   "animations": [
+    {
+     "property": "scaleY",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 1,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.5,
+        "y1": -2,
+        "x2": 0.5,
+        "y2": 3
+       }
+      },
+      {
+       "time": 1,
+       "value": 0.1
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.2,
+       "easing": {
+        "type": "cubicBezier",
+        "x1": 0.2,
+        "y1": 3,
+        "x2": 0.6,
+        "y2": 1
+       }
+      },
+      {
+       "time": 0.5,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

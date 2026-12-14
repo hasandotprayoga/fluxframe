@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "tone": {
+   "type": "audio",
+   "src": "assets/tone.wav"
+  }
+ },
+ "layers": [
+  {
+   "id": "bar",
+   "type": "rect",
+   "width": 140,
+   "height": 20,
+   "color": "#0EA5E9",
+   "x": 10,
+   "y": 50,
+   "animations": [
+    {
+     "property": "scaleX",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.1,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "audio": [
+  {
+   "asset": "tone"
+  },
+  {
+   "asset": "tone",
+   "start": 0.5,
+   "trimStart": 0.1,
+   "duration": 0.25,
+   "gainDb": -6
+  }
+ ]
+}

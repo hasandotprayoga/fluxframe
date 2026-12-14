@@ -1,0 +1,21 @@
+progress: 88/120 frames written
+progress: 106/120 frames written
+wrote benchmarks/results/m2b5-showcase-20261214-114702/showcase-animated-chart-3.mp4: 120 frames, 1920x1080 @ 30 fps, 4.000 s, H.264 yuv420p, 105488 bytes in 2.92 s (41.2 fps end-to-end)
+        2.92 real         4.82 user         0.32 sys
+           656392192  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               54450  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30358  voluntary context switches
+                6917  involuntary context switches
+         23268517017  instructions retired
+          8755699307  cycles elapsed
+           191611600  peak memory footprint

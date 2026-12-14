@@ -1,0 +1,77 @@
+progress: 59/150 frames written
+progress: 55/150 frames written
+progress: 56/150 frames written
+progress: 55/150 frames written
+progress: 103/150 frames written
+progress: 99/150 frames written
+progress: 103/150 frames written
+progress: 100/150 frames written
+progress: 145/150 frames written
+progress: 147/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v03.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1050730 bytes in 3.18 s (47.2 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v02.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1051229 bytes in 3.20 s (46.9 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v04.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1060989 bytes in 3.34 s (44.9 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v01.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1044841 bytes in 3.40 s (44.1 fps end-to-end)
+progress: 59/150 frames written
+progress: 59/150 frames written
+progress: 51/150 frames written
+progress: 52/150 frames written
+progress: 101/150 frames written
+progress: 103/150 frames written
+progress: 94/150 frames written
+progress: 98/150 frames written
+progress: 146/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v06.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1044708 bytes in 3.15 s (47.6 fps end-to-end)
+progress: 145/150 frames written
+progress: 141/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v05.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1067795 bytes in 3.30 s (45.4 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v07.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1055697 bytes in 3.32 s (45.2 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v08.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1047830 bytes in 3.40 s (44.1 fps end-to-end)
+progress: 55/150 frames written
+progress: 60/150 frames written
+progress: 55/150 frames written
+progress: 45/150 frames written
+progress: 95/150 frames written
+progress: 105/150 frames written
+progress: 99/150 frames written
+progress: 92/150 frames written
+progress: 142/150 frames written
+progress: 149/150 frames written
+progress: 149/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v09.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1064605 bytes in 3.43 s (43.8 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v10.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1061786 bytes in 3.37 s (44.5 fps end-to-end)
+progress: 141/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v11.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1042601 bytes in 3.27 s (45.9 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v12.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1054190 bytes in 3.35 s (44.8 fps end-to-end)
+progress: 55/150 frames written
+progress: 50/150 frames written
+progress: 59/150 frames written
+progress: 53/150 frames written
+progress: 100/150 frames written
+progress: 91/150 frames written
+progress: 103/150 frames written
+progress: 98/150 frames written
+progress: 150/150 frames written
+progress: 132/150 frames written
+progress: 149/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v13.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1049192 bytes in 3.23 s (46.5 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v14.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1065599 bytes in 3.33 s (45.0 fps end-to-end)
+progress: 149/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v16.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1052933 bytes in 3.24 s (46.3 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v15.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1058634 bytes in 3.59 s (41.8 fps end-to-end)
+progress: 55/150 frames written
+progress: 54/150 frames written
+progress: 53/150 frames written
+progress: 51/150 frames written
+progress: 100/150 frames written
+progress: 97/150 frames written
+progress: 99/150 frames written
+progress: 95/150 frames written
+progress: 148/150 frames written
+progress: 144/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v17.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1045454 bytes in 3.38 s (44.4 fps end-to-end)
+progress: 144/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v18.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1052428 bytes in 3.40 s (44.1 fps end-to-end)
+progress: 147/150 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v19.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1056687 bytes in 3.34 s (44.9 fps end-to-end)
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/batch-g-20261214-132034/fluxframe-par4-w1-warmup/v20.mp4: 150 frames, 1080x1920 @ 30 fps, 5.000 s, H.264 yuv420p, 1059485 bytes in 3.28 s (45.8 fps end-to-end)

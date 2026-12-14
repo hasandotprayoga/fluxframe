@@ -1,0 +1,448 @@
+//! Raw serde model of composition JSON v1 (P0 subset). Unknown fields are
+//! rejected. Type-specific rules are enforced in `compile.rs`.
+
+use std::collections::BTreeMap;
+
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Composition {
+    #[allow(dead_code)] // checked on the raw JSON value before typed deserialization
+    pub version: f64,
+    #[serde(deserialize_with = "integer_u32")]
+    pub width: u32,
+    #[serde(deserialize_with = "integer_u32")]
+    pub height: u32,
+    #[serde(deserialize_with = "integer_u32")]
+    pub fps: u32,
+    pub duration: f64,
+    pub background: String,
+    #[serde(default)]
+    pub assets: BTreeMap<String, AssetDef>,
+    #[serde(default)]
+    pub audio: Vec<AudioTrackDef>,
+    pub layers: Vec<LayerDef>,
+}
+
+/// One audio track (P1): a local audio asset placed on the timeline.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct AudioTrackDef {
+    pub asset: String,
+    pub start: Option<f64>,
+    pub trim_start: Option<f64>,
+    pub duration: Option<f64>,
+    pub gain_db: Option<f64>,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum AssetType {
+    Image,
+    Font,
+    Svg,
+    Audio,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AssetDef {
+    #[serde(rename = "type")]
+    pub kind: AssetType,
+    pub src: String,
+    /// Required for fonts: the family name text layers refer to.
+    pub family: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum LayerType {
+    Rect,
+    Image,
+    Text,
+    Group,
+    Ellipse,
+    Path,
+    Svg,
+}
+
+impl LayerType {
+    pub fn name(self) -> &'static str {
+        match self {
+            LayerType::Rect => "rect",
+            LayerType::Image => "image",
+            LayerType::Text => "text",
+            LayerType::Group => "group",
+            LayerType::Ellipse => "ellipse",
+            LayerType::Path => "path",
+            LayerType::Svg => "svg",
+        }
+    }
+}
+
+/// All layer fields as optionals so that type-specific presence rules can be
+/// reported with precise JSON paths.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct LayerDef {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: LayerType,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub scale: Option<f64>,
+    pub scale_x: Option<f64>,
+    pub scale_y: Option<f64>,
+    pub rotation: Option<f64>,
+    pub opacity: Option<f64>,
+    pub anchor: Option<AnchorDef>,
+    pub start: Option<f64>,
+    pub end: Option<f64>,
+    #[serde(default)]
+    pub animations: Vec<TrackDef>,
+    // rect / image
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    // rect / ellipse / path / text
+    pub color: Option<String>,
+    // rect / ellipse / path
+    pub fill: Option<FillDef>,
+    pub stroke: Option<StrokeDef>,
+    // rect
+    pub corner_radius: Option<f64>,
+    // path
+    pub d: Option<String>,
+    pub fill_rule: Option<FillRuleDef>,
+    // image / svg
+    pub asset: Option<String>,
+    pub fit: Option<FitDef>,
+    // text
+    pub text: Option<String>,
+    pub font_family: Option<String>,
+    pub font_size: Option<f64>,
+    pub fallback_families: Option<Vec<String>>,
+    pub max_width: Option<f64>,
+    pub line_height: Option<f64>,
+    pub align: Option<AlignDef>,
+    pub direction: Option<DirectionDef>,
+    pub cluster_animation: Option<ClusterAnimDef>,
+    // group
+    pub children: Option<Vec<LayerDef>>,
+    pub clip_path: Option<PathShapeDef>,
+    pub mask: Option<MaskDef>,
+    // compositing (all layers)
+    pub effects: Option<Vec<EffectDef>>,
+    pub blend_mode: Option<BlendDef>,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AnchorDef {
+    #[serde(rename = "top-left")]
+    TopLeft,
+    #[serde(rename = "center")]
+    Center,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum FitDef {
+    Contain,
+    Cover,
+    Stretch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum PropertyDef {
+    X,
+    Y,
+    Scale,
+    Rotation,
+    Opacity,
+    CornerRadius,
+    StrokeWidth,
+    ScaleX,
+    ScaleY,
+    /// `effects[i].sigma`
+    EffectSigma(u8),
+}
+
+const NAMED_PROPERTIES: [(&str, PropertyDef); 9] = [
+    ("x", PropertyDef::X),
+    ("y", PropertyDef::Y),
+    ("scale", PropertyDef::Scale),
+    ("scaleX", PropertyDef::ScaleX),
+    ("scaleY", PropertyDef::ScaleY),
+    ("rotation", PropertyDef::Rotation),
+    ("opacity", PropertyDef::Opacity),
+    ("cornerRadius", PropertyDef::CornerRadius),
+    ("strokeWidth", PropertyDef::StrokeWidth),
+];
+
+impl PropertyDef {
+    pub fn name(self) -> String {
+        match self {
+            PropertyDef::EffectSigma(i) => format!("effects[{i}].sigma"),
+            other => NAMED_PROPERTIES
+                .iter()
+                .find(|(_, p)| *p == other)
+                .map_or_else(String::new, |(n, _)| (*n).to_string()),
+        }
+    }
+
+    fn parse(s: &str) -> Option<Self> {
+        if let Some((_, p)) = NAMED_PROPERTIES.iter().find(|(n, _)| *n == s) {
+            return Some(*p);
+        }
+        let idx = s.strip_prefix("effects[")?.strip_suffix("].sigma")?;
+        // Canonical decimal only ("0".."7"), no signs or leading zeros.
+        if idx.len() == 1 && idx.as_bytes()[0].is_ascii_digit() {
+            let i: u8 = idx.parse().ok()?;
+            if usize::from(i) < crate::composite::MAX_EFFECTS {
+                return Some(PropertyDef::EffectSigma(i));
+            }
+        }
+        None
+    }
+}
+
+impl<'de> Deserialize<'de> for PropertyDef {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(d)?;
+        PropertyDef::parse(&s).ok_or_else(|| {
+            let names: Vec<&str> = NAMED_PROPERTIES.iter().map(|(n, _)| *n).collect();
+            serde::de::Error::custom(format!(
+                "unknown property `{s}`, expected one of {} or `effects[0..7].sigma`",
+                names.join(", ")
+            ))
+        })
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TrackDef {
+    pub property: PropertyDef,
+    pub keyframes: Vec<KeyframeDef>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct KeyframeDef {
+    pub time: f64,
+    pub value: f64,
+    pub easing: Option<EasingDef>,
+}
+
+/// Accept JSON integers and integral floats (`320` and `320.0`), matching
+/// JSON Schema's definition of `"type": "integer"`.
+fn integer_u32<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    let v = f64::deserialize(d)?;
+    if v.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&v) {
+        Ok(v as u32)
+    } else {
+        Err(serde::de::Error::custom(format!(
+            "expected a non-negative integer, got {v}"
+        )))
+    }
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum FillRuleDef {
+    Nonzero,
+    Evenodd,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct StopDef {
+    pub offset: f64,
+    pub color: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+pub(crate) enum FillDef {
+    Solid {
+        color: String,
+    },
+    Linear {
+        from: [f64; 2],
+        to: [f64; 2],
+        stops: Vec<StopDef>,
+    },
+    Radial {
+        center: [f64; 2],
+        radius: f64,
+        stops: Vec<StopDef>,
+    },
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum CapDef {
+    Butt,
+    Round,
+    Square,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum JoinDef {
+    Miter,
+    Round,
+    Bevel,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct StrokeDef {
+    pub color: String,
+    pub width: Option<f64>,
+    pub cap: Option<CapDef>,
+    pub join: Option<JoinDef>,
+    pub miter_limit: Option<f64>,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum NamedEasing {
+    Linear,
+    EaseInQuad,
+    EaseOutCubic,
+    EaseInOutCubic,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum EasingObject {
+    CubicBezier {
+        x1: f64,
+        y1: f64,
+        x2: f64,
+        y2: f64,
+    },
+    Spring {
+        mass: f64,
+        stiffness: f64,
+        damping: f64,
+    },
+}
+
+/// `"easeOutCubic"` or `{"type": "cubicBezier" | "spring", ...}`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum EasingDef {
+    Named(NamedEasing),
+    Object(EasingObject),
+}
+
+impl<'de> Deserialize<'de> for EasingDef {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = EasingDef;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("an easing name or an easing object with `type`")
+            }
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<EasingDef, E> {
+                NamedEasing::deserialize(serde::de::value::StrDeserializer::<E>::new(v))
+                    .map(EasingDef::Named)
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                map: A,
+            ) -> Result<EasingDef, A::Error> {
+                EasingObject::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+                    .map(EasingDef::Object)
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+
+impl EasingDef {
+    /// Conversion without range checks (the compiler validates first).
+    pub(crate) fn to_easing(self) -> crate::timeline::Easing {
+        use crate::timeline::Easing;
+        match self {
+            EasingDef::Named(NamedEasing::Linear) => Easing::Linear,
+            EasingDef::Named(NamedEasing::EaseInQuad) => Easing::EaseInQuad,
+            EasingDef::Named(NamedEasing::EaseOutCubic) => Easing::EaseOutCubic,
+            EasingDef::Named(NamedEasing::EaseInOutCubic) => Easing::EaseInOutCubic,
+            EasingDef::Object(EasingObject::CubicBezier { x1, y1, x2, y2 }) => {
+                Easing::CubicBezier { x1, y1, x2, y2 }
+            }
+            EasingDef::Object(EasingObject::Spring {
+                mass,
+                stiffness,
+                damping,
+            }) => Easing::Spring {
+                mass,
+                stiffness,
+                damping,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct PathShapeDef {
+    pub d: String,
+    pub fill_rule: Option<FillRuleDef>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct MaskDef {
+    pub d: String,
+    pub fill_rule: Option<FillRuleDef>,
+    pub opacity: Option<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum EffectDef {
+    Blur {
+        sigma: Option<f64>,
+    },
+    Shadow {
+        dx: Option<f64>,
+        dy: Option<f64>,
+        sigma: Option<f64>,
+        color: String,
+    },
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum BlendDef {
+    Normal,
+    Multiply,
+    Screen,
+    Add,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum AlignDef {
+    Left,
+    Center,
+    Right,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum DirectionDef {
+    Auto,
+    Ltr,
+    Rtl,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ClusterAnimDef {
+    pub stagger: Option<f64>,
+    pub animations: Vec<TrackDef>,
+}

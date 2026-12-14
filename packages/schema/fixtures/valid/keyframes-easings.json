@@ -1,0 +1,164 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "lin",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "y": 5,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "linear"
+      },
+      {
+       "time": 1,
+       "value": 140
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quad",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "y": 30,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInQuad"
+      },
+      {
+       "time": 1,
+       "value": 140
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cubic-out",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "y": 55,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 140
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cubic-inout",
+   "type": "rect",
+   "width": 20,
+   "height": 20,
+   "color": "#7C3AED",
+   "y": 80,
+   "animations": [
+    {
+     "property": "x",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 140
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spin",
+   "type": "rect",
+   "width": 24,
+   "height": 6,
+   "color": "#FFFFFF",
+   "x": 140,
+   "y": 105,
+   "anchor": "center",
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0.2,
+       "value": 0,
+       "easing": "easeInOutCubic"
+      },
+      {
+       "time": 0.8,
+       "value": 180
+      }
+     ]
+    },
+    {
+     "property": "scale",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.5,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 0.5,
+       "value": 1.5,
+       "easing": "easeOutCubic"
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    },
+    {
+     "property": "opacity",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0.2
+      },
+      {
+       "time": 1,
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

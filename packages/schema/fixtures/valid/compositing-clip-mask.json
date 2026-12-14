@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "bg-stripes",
+   "type": "rect",
+   "width": 160,
+   "height": 120,
+   "color": "#334155"
+  },
+  {
+   "id": "clipped",
+   "type": "group",
+   "x": 10,
+   "y": 10,
+   "clipPath": {
+    "d": "M30 4 L45 52 L5 22 H55 L15 52 Z"
+   },
+   "children": [
+    {
+     "id": "c1",
+     "type": "rect",
+     "width": 60,
+     "height": 30,
+     "color": "#F59E0B"
+    },
+    {
+     "id": "c2",
+     "type": "rect",
+     "width": 60,
+     "height": 30,
+     "color": "#E11D48",
+     "y": 30
+    }
+   ]
+  },
+  {
+   "id": "masked",
+   "type": "group",
+   "x": 80,
+   "y": 10,
+   "opacity": 0.9,
+   "mask": {
+    "d": "M0 0 H70 V70 H0 Z M15 15 V55 H55 V15 Z",
+    "fillRule": "evenodd",
+    "opacity": 0.8
+   },
+   "children": [
+    {
+     "id": "m1",
+     "type": "rect",
+     "width": 70,
+     "height": 70,
+     "fill": {
+      "type": "linear",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       70,
+       70
+      ],
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#22C55E"
+       },
+       {
+        "offset": 1,
+        "color": "#38BDF8"
+       }
+      ]
+     }
+    }
+   ],
+   "animations": [
+    {
+     "property": "rotation",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "both",
+   "type": "group",
+   "x": 20,
+   "y": 75,
+   "clipPath": {
+    "d": "M0 0 H120 V40 H0 Z"
+   },
+   "mask": {
+    "d": "M0 20 Q60 -20 120 20 Q60 60 0 20 Z"
+   },
+   "children": [
+    {
+     "id": "b1",
+     "type": "rect",
+     "width": 120,
+     "height": 40,
+     "color": "#F8FAFC"
+    },
+    {
+     "id": "b2",
+     "type": "ellipse",
+     "width": 40,
+     "height": 40,
+     "color": "#7C3AED",
+     "x": 40,
+     "y": 0
+    }
+   ]
+  }
+ ]
+}

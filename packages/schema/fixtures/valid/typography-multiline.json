@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "assets": {
+  "inter": {
+   "type": "font",
+   "src": "assets/Inter-Regular.ttf",
+   "family": "Inter"
+  },
+  "noto": {
+   "type": "font",
+   "src": "assets/NotoSans-Regular.ttf",
+   "family": "Noto Sans"
+  },
+  "arabic": {
+   "type": "font",
+   "src": "assets/NotoSansArabic-Regular.ttf",
+   "family": "Noto Sans Arabic"
+  },
+  "hebrew": {
+   "type": "font",
+   "src": "assets/NotoSansHebrew-Regular.ttf",
+   "family": "Noto Sans Hebrew"
+  }
+ },
+ "layers": [
+  {
+   "id": "box",
+   "type": "rect",
+   "width": 140,
+   "height": 108,
+   "color": "#1E293B",
+   "x": 10,
+   "y": 6
+  },
+  {
+   "id": "l",
+   "type": "text",
+   "text": "Left aligned\nsecond line",
+   "fontFamily": "Noto Sans",
+   "fontSize": 11,
+   "color": "#F8FAFC",
+   "x": 10,
+   "y": 8,
+   "maxWidth": 140,
+   "lineHeight": 14
+  },
+  {
+   "id": "c",
+   "type": "text",
+   "text": "Centered text wraps inside the box",
+   "fontFamily": "Noto Sans",
+   "fontSize": 11,
+   "color": "#7DD3FC",
+   "x": 10,
+   "y": 42,
+   "maxWidth": 140,
+   "lineHeight": 14,
+   "align": "center"
+  },
+  {
+   "id": "r",
+   "type": "text",
+   "text": "Right\naligned",
+   "fontFamily": "Noto Sans",
+   "fontSize": 11,
+   "color": "#FCA5A5",
+   "x": 10,
+   "y": 80,
+   "maxWidth": 140,
+   "lineHeight": 14,
+   "align": "right"
+  }
+ ]
+}

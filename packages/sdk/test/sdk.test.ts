@@ -1,0 +1,119 @@
+// SDK tests: the shared helper contract, the canonical helper fixture, local
+// checks, and acceptance of SDK output by the Rust validator.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  Clip, HelperError, reverse, sequence, repeat, stagger, parallel, tween, track,
+  composition, ellipse, rect, text, group, toJSON, cubicBezier, CompositionError,
+  type Keyframe,
+} from "../src/index.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..", "..", "..");
+const fixtures = join(root, "packages", "schema", "fixtures");
+
+/** Absent easing and "linear" are the same keyframe. */
+const norm = (ks: Keyframe[]) => ks.map((k) => ({ time: k.time, value: k.value, easing: k.easing ?? "linear" }));
+
+interface Case {
+  name: string; op: string; error?: string;
+  clip?: Keyframe[]; clips?: Keyframe[][]; tracks?: [string, Keyframe[]][];
+  gap?: number; count?: number; yoyo?: boolean; max?: number; delay?: number; each?: number;
+  expect?: unknown;
+}
+
+function run(c: Case): unknown {
+  switch (c.op) {
+    case "sequence": return norm([...sequence(c.clips!.map((k) => new Clip(k)), c.gap ?? 0).keyframes]);
+    case "reverse": return norm([...reverse(new Clip(c.clip!)).keyframes]);
+    case "repeat": return norm([...repeat(new Clip(c.clip!), c.count!, c.yoyo ?? false, c.max ?? 100_000).keyframes]);
+    case "stagger": return stagger(new Clip(c.clip!), c.count!, c.delay ?? 0, c.each ?? 0).map(norm);
+    case "parallel": return parallel(c.tracks!).map(([p, ks]) => [p, norm(ks)]);
+    default: throw new Error(`unknown op ${c.op}`);
+  }
+}
+
+function expected(c: Case): unknown {
+  switch (c.op) {
+    case "stagger": return (c.expect as Keyframe[][]).map(norm);
+    case "parallel": return (c.expect as [string, Keyframe[]][]).map(([p, ks]) => [p, norm(ks)]);
+    default: return norm(c.expect as Keyframe[]);
+  }
+}
+
+const cases: Case[] = JSON.parse(readFileSync(join(fixtures, "helpers", "cases.json"), "utf8")).cases;
+
+test("helper contract: every shared case (bit-exact numbers, error codes)", () => {
+  assert.equal(cases.length, 22);
+  for (const c of cases) {
+    if (c.error) {
+      assert.throws(() => run(c), (e: unknown) => e instanceof HelperError && e.code === c.error, c.name);
+    } else {
+      // deepStrictEqual compares numbers with Object.is: 0.8999999999999999 != 0.9.
+      assert.deepStrictEqual(run(c), expected(c), c.name);
+    }
+  }
+});
+
+test("canonical fixture helpers-yoyo-stagger.json is SDK output", () => {
+  const want = JSON.parse(readFileSync(join(fixtures, "valid", "helpers-yoyo-stagger.json"), "utf8"));
+  const bounce = new Clip([{ time: 0, value: 100, easing: "easeOutCubic" }, { time: 0.3, value: 20 }]);
+  const tracks = stagger(repeat(bounce, 3, true), 3, 0, 0.1);
+  const colors = ["#F59E0B", "#22C55E", "#38BDF8"];
+  const c = composition({
+    width: 160, height: 120, fps: 30, duration: 1, background: "#101029",
+    layers: tracks.map((ks, i) => ellipse(`dot${i}`, {
+      width: 20, height: 20, color: colors[i], x: 20 + 45 * i, anchor: "center",
+      animations: [track("y", ks)],
+    })),
+  });
+  const got = JSON.parse(toJSON(c));
+  const normLayers = (ls: any[]) => ls.map((l) => ({ ...l, animations: l.animations.map((t: any) => ({ ...t, keyframes: norm(t.keyframes) })) }));
+  assert.deepStrictEqual({ ...got, layers: normLayers(got.layers) }, { ...want, layers: normLayers(want.layers) });
+  // Reversed easeOutCubic is exactly cubicBezier(1/3, 0, 2/3, 0).
+  assert.deepStrictEqual(got.layers[0].animations[0].keyframes[1].easing, cubicBezier(1 / 3, 0, 2 / 3, 0));
+});
+
+test("local checks reject what the validator would reject", () => {
+  assert.throws(() => composition({ width: 10, height: 10, fps: 30, duration: 1,
+    layers: [rect("a", { width: 1, height: 1, color: "#fff" }), group("g", [rect("a", { width: 1, height: 1, color: "#fff" })])] }),
+    (e: unknown) => e instanceof CompositionError && e.path === "$.layers[1].children[0].id");
+  assert.throws(() => composition({ width: 10, height: 10, fps: 30, duration: 1,
+    layers: [rect("a", { width: 1, height: 1, color: "#fff", x: 3, animations: [track("x", tween(0, 1, 1))] })] }),
+    (e: unknown) => e instanceof CompositionError && e.path === "$.layers[0].x");
+  assert.throws(() => parallel([["x", []], ["x", []]]), (e: unknown) => e instanceof HelperError && e.code === "duplicate_property");
+});
+
+const cli = join(root, "target", process.env.FLUXFRAME_PROFILE ?? "release", "fluxframe");
+
+test("SDK output is accepted by the Rust validator", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "fluxframe-sdk-"));
+  try {
+    const intro = tween(0, 1, 0.4, "easeOutCubic");
+    const c = composition({
+      width: 320, height: 180, fps: 30, duration: 2, background: "#0F172A",
+      assets: { inter: { type: "font", src: "Inter-Regular.ttf", family: "Inter" } },
+      layers: [
+        group("card", [
+          rect("bg", { width: 200, height: 100, cornerRadius: 16, fill: { type: "linear", from: [0, 0], to: [200, 0],
+            stops: [{ offset: 0, color: "#7C3AED" }, { offset: 1, color: "#F472B6" }] } }),
+          text("title", { text: "Hello SDK", fontFamily: "Inter", fontSize: 28, color: "#FFFFFF", x: 100, y: 50, anchor: "center",
+            clusterAnimation: { stagger: 0.05, animations: [track("opacity", intro)] } }),
+        ], { x: 60, effects: [{ type: "shadow", dx: 0, dy: 8, sigma: 12, color: "#00000088" }],
+            animations: [track("opacity", intro), track("y", sequence([tween(60, 40, 0.5, cubicBezier(0.34, 1.56, 0.64, 1))]))] }),
+      ],
+    });
+    writeFileSync(join(dir, "comp.json"), toJSON(c));
+    writeFileSync(join(dir, "Inter-Regular.ttf"), readFileSync(join(fixtures, "valid", "assets", "Inter-Regular.ttf")));
+    const out = execFileSync(cli, ["validate", join(dir, "comp.json")], { encoding: "utf8" });
+    assert.match(out, /^valid: 320x180 @ 30 fps/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

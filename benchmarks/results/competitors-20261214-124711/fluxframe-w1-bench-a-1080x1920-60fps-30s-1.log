@@ -1,0 +1,11 @@
+progress: 193/1800 frames written
+progress: 367/1800 frames written
+progress: 540/1800 frames written
+progress: 712/1800 frames written
+progress: 882/1800 frames written
+progress: 1053/1800 frames written
+progress: 1223/1800 frames written
+progress: 1392/1800 frames written
+progress: 1561/1800 frames written
+progress: 1730/1800 frames written
+wrote /Users/mine/project/mine/fluxframe/benchmarks/results/competitors-20261214-124711/fluxframe-w1-bench-a-1080x1920-60fps-30s-1.mp4: 1800 frames, 1080x1920 @ 60 fps, 30.000 s, H.264 yuv420p, 261955 bytes in 10.63 s (169.3 fps end-to-end)

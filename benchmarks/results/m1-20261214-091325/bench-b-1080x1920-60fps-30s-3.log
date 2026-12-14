@@ -1,0 +1,30 @@
+progress: 163/1800 frames written
+progress: 321/1800 frames written
+progress: 476/1800 frames written
+progress: 629/1800 frames written
+progress: 781/1800 frames written
+progress: 933/1800 frames written
+progress: 1085/1800 frames written
+progress: 1237/1800 frames written
+progress: 1384/1800 frames written
+progress: 1536/1800 frames written
+progress: 1688/1800 frames written
+wrote benchmarks/results/m1-20261214-091325/bench-b-1080x1920-60fps-30s-3.mp4: 1800 frames, 1080x1920 @ 60 fps, 30.000 s, H.264 yuv420p, 4395648 bytes in 11.90 s (151.2 fps end-to-end)
+       11.90 real        43.52 user         4.33 sys
+           641089536  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               43811  page reclaims
+                 128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+              455242  voluntary context switches
+               95851  involuntary context switches
+         94469276094  instructions retired
+         28795003661  cycles elapsed
+            33587752  peak memory footprint

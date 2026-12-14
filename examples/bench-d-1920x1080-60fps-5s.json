@@ -1,0 +1,111 @@
+{
+ "version": 1,
+ "width": 1920,
+ "height": 1080,
+ "fps": 60,
+ "duration": 5,
+ "background": "#0B0B0F",
+ "assets": {
+  "bold": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Bold.ttf",
+   "family": "Inter Bold"
+  },
+  "regular": {
+   "type": "font",
+   "src": "assets/fonts/Inter-Regular.ttf",
+   "family": "Inter"
+  }
+ },
+ "layers": [
+  {
+   "id": "title",
+   "type": "text",
+   "text": "Kinetic typography",
+   "fontFamily": "Inter Bold",
+   "fontSize": 110.0,
+   "color": "#F8FAFC",
+   "x": 960.0,
+   "y": 324.0,
+   "anchor": "center",
+   "clusterAnimation": {
+    "stagger": 0.04,
+    "animations": [
+     {
+      "property": "y",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": 80.0,
+        "easing": "easeOutCubic"
+       },
+       {
+        "time": 0.8,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "property": "opacity",
+      "keyframes": [
+       {
+        "time": 0,
+        "value": 0
+       },
+       {
+        "time": 0.4,
+        "value": 1
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "body",
+   "type": "text",
+   "text": "Deterministic motion graphics\nrendered natively, frame by frame,\nwith shaped text and cluster stagger.",
+   "fontFamily": "Inter",
+   "fontSize": 54.0,
+   "color": "#CBD5E1",
+   "x": 960.0,
+   "y": 648.0,
+   "anchor": "center",
+   "maxWidth": 1632.0,
+   "lineHeight": 72.0,
+   "align": "center",
+   "clusterAnimation": {
+    "stagger": 0.01,
+    "animations": [
+     {
+      "property": "opacity",
+      "keyframes": [
+       {
+        "time": 0.5,
+        "value": 0
+       },
+       {
+        "time": 0.8,
+        "value": 1
+       }
+      ]
+     },
+     {
+      "property": "scale",
+      "keyframes": [
+       {
+        "time": 0.5,
+        "value": 0.3,
+        "easing": "easeOutCubic"
+       },
+       {
+        "time": 1.0,
+        "value": 1
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

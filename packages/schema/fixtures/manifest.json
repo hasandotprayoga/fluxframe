@@ -1,0 +1,920 @@
+{
+ "fixtures": [
+  {
+   "file": "valid/minimal.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/rect-anchor-scale-rotation.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/keyframes-easings.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/visibility.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/image-fit.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/text.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/groups-nested.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/group-opacity.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/integral-floats.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/vector-shapes.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/vector-fill-rules.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/vector-gradients.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/vector-transforms.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/svg-asset.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/easing-curves.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/scale-axes-clamp.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/helpers-yoyo-stagger.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/compositing-blend.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/compositing-clip-mask.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/compositing-effects.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/compositing-order.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/typography-ligatures-marks.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/typography-rtl.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/typography-multiline.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/typography-clusters.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "valid/audio-tracks.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
+   "file": "invalid/audio-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.audio[0].loop"
+  },
+  {
+   "file": "invalid/audio-gain-too-high.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.audio[0].gainDb"
+  },
+  {
+   "file": "invalid/audio-start-negative.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.audio[0].start"
+  },
+  {
+   "file": "invalid/audio-duration-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.audio[0].duration"
+  },
+  {
+   "file": "invalid/audio-asset-family.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.assets.tone.family"
+  },
+  {
+   "file": "invalid/audio-too-many-tracks.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.audio"
+  },
+  {
+   "file": "invalid/text-align-justify.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].align"
+  },
+  {
+   "file": "invalid/text-direction-ttb.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].direction"
+  },
+  {
+   "file": "invalid/text-max-width-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].maxWidth"
+  },
+  {
+   "file": "invalid/text-line-height-negative.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].lineHeight"
+  },
+  {
+   "file": "invalid/text-fallback-too-many.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].fallbackFamilies"
+  },
+  {
+   "file": "invalid/cluster-on-rect.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation"
+  },
+  {
+   "file": "invalid/cluster-property-corner.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.animations[0].property"
+  },
+  {
+   "file": "invalid/cluster-stagger-negative.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.stagger"
+  },
+  {
+   "file": "invalid/cluster-no-tracks.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.animations"
+  },
+  {
+   "file": "invalid/cluster-unknown-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].clusterAnimation.loop"
+  },
+  {
+   "file": "invalid/unknown-root-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.bogus"
+  },
+  {
+   "file": "invalid/unknown-layer-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].bogus"
+  },
+  {
+   "file": "invalid/missing-layers.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$"
+  },
+  {
+   "file": "invalid/version-2.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.version"
+  },
+  {
+   "file": "invalid/width-too-large.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.width"
+  },
+  {
+   "file": "invalid/fps-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.fps"
+  },
+  {
+   "file": "invalid/fps-fractional.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.fps"
+  },
+  {
+   "file": "invalid/duration-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.duration"
+  },
+  {
+   "file": "invalid/duration-too-long.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.duration"
+  },
+  {
+   "file": "invalid/background-translucent.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.background"
+  },
+  {
+   "file": "invalid/bad-color.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].color"
+  },
+  {
+   "file": "invalid/opacity-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].opacity"
+  },
+  {
+   "file": "invalid/negative-scale.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].scale"
+  },
+  {
+   "file": "invalid/zero-width.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].width"
+  },
+  {
+   "file": "invalid/missing-rect-width.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/field-not-allowed.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].asset"
+  },
+  {
+   "file": "invalid/children-on-rect.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].children"
+  },
+  {
+   "file": "invalid/anchor-on-group.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].anchor"
+  },
+  {
+   "file": "invalid/group-without-children.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/unknown-layer-type.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].type"
+  },
+  {
+   "file": "invalid/unknown-property.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "invalid/unknown-easing.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].keyframes[0].easing"
+  },
+  {
+   "file": "invalid/empty-keyframes.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes"
+  },
+  {
+   "file": "invalid/keyframe-opacity-value.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[1].value"
+  },
+  {
+   "file": "invalid/keyframe-negative-time.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].time"
+  },
+  {
+   "file": "invalid/text-tab.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].text"
+  },
+  {
+   "file": "invalid/text-empty.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].text"
+  },
+  {
+   "file": "invalid/empty-id.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].id"
+  },
+  {
+   "file": "invalid/end-zero.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].end"
+  },
+  {
+   "file": "invalid/nested-bad-color.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].children[0].color"
+  },
+  {
+   "file": "invalid/asset-url.json",
+   "schema": false,
+   "rust": "asset",
+   "path": "$.assets.x.src"
+  },
+  {
+   "file": "invalid/asset-absolute.json",
+   "schema": false,
+   "rust": "asset",
+   "path": "$.assets.x.src"
+  },
+  {
+   "file": "invalid/font-without-family.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.assets.f.family"
+  },
+  {
+   "file": "invalid/image-with-family.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.assets.x.family"
+  },
+  {
+   "file": "invalid/unknown-asset-type.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.assets.v.type"
+  },
+  {
+   "file": "invalid/shape-color-and-fill.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].fill"
+  },
+  {
+   "file": "invalid/shape-without-paint.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/gradient-one-stop.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].fill.stops"
+  },
+  {
+   "file": "invalid/gradient-unknown-type.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].fill.type"
+  },
+  {
+   "file": "invalid/stop-offset-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].fill.stops[1].offset"
+  },
+  {
+   "file": "invalid/stroke-without-color.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].stroke"
+  },
+  {
+   "file": "invalid/stroke-bad-cap.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].stroke.cap"
+  },
+  {
+   "file": "invalid/miter-limit-below-one.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].stroke.miterLimit"
+  },
+  {
+   "file": "invalid/negative-stroke-width.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].stroke.width"
+  },
+  {
+   "file": "invalid/corner-radius-on-ellipse.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].cornerRadius"
+  },
+  {
+   "file": "invalid/bad-fill-rule.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].fillRule"
+  },
+  {
+   "file": "invalid/path-without-d.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/svg-layer-without-asset.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0]"
+  },
+  {
+   "file": "invalid/svg-asset-with-family.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.assets.v.family"
+  },
+  {
+   "file": "invalid/bezier-x-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].easing.x1"
+  },
+  {
+   "file": "invalid/spring-zero-mass.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].easing.mass"
+  },
+  {
+   "file": "invalid/unknown-easing-type.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].keyframes[0].easing.type"
+  },
+  {
+   "file": "invalid/bezier-missing-control.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].keyframes[0].easing"
+  },
+  {
+   "file": "invalid/spring-extra-field.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].keyframes[0].easing"
+  },
+  {
+   "file": "invalid/negative-scale-x.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].scaleX"
+  },
+  {
+   "file": "invalid/scale-y-track-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].value"
+  },
+  {
+   "file": "invalid/clip-path-on-rect.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].clipPath"
+  },
+  {
+   "file": "invalid/mask-on-ellipse.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].mask"
+  },
+  {
+   "file": "invalid/unknown-blend-mode.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].blendMode"
+  },
+  {
+   "file": "invalid/unknown-effect-type.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].effects[0].type"
+  },
+  {
+   "file": "invalid/blur-sigma-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].effects[0].sigma"
+  },
+  {
+   "file": "invalid/shadow-without-color.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].effects[0]"
+  },
+  {
+   "file": "invalid/shadow-offset-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].effects[0].dx"
+  },
+  {
+   "file": "invalid/too-many-effects.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].effects"
+  },
+  {
+   "file": "invalid/mask-opacity-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].mask.opacity"
+  },
+  {
+   "file": "invalid/effect-property-index-too-large.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "invalid/effect-property-leading-zero.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "invalid/effect-sigma-track-out-of-range.json",
+   "schema": false,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].value"
+  },
+  {
+   "file": "semantic/audio-start-at-end.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.audio[0].start"
+  },
+  {
+   "file": "semantic/audio-unknown-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.audio[0].asset"
+  },
+  {
+   "file": "semantic/audio-not-an-audio-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.audio[0].asset"
+  },
+  {
+   "file": "semantic/image-uses-audio-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].asset"
+  },
+  {
+   "file": "semantic/audio-missing-file.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.tone.src"
+  },
+  {
+   "file": "semantic/text-fallback-unregistered.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].fallbackFamilies[0]"
+  },
+  {
+   "file": "semantic/text-fallback-duplicate.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].fallbackFamilies[1]"
+  },
+  {
+   "file": "semantic/cluster-duplicate-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.animations[1].property"
+  },
+  {
+   "file": "semantic/cluster-keyframes-not-increasing.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].clusterAnimation.animations[0].keyframes[1].time"
+  },
+  {
+   "file": "semantic/duplicate-ids.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[1].id"
+  },
+  {
+   "file": "semantic/duplicate-nested-ids.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[1].children[0].id"
+  },
+  {
+   "file": "semantic/duplicate-tracks.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[1].property"
+  },
+  {
+   "file": "semantic/keyframes-not-increasing.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[1].time"
+  },
+  {
+   "file": "semantic/static-and-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].x"
+  },
+  {
+   "file": "semantic/start-after-end.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].end"
+  },
+  {
+   "file": "semantic/unknown-image-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].asset"
+  },
+  {
+   "file": "semantic/unregistered-font.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].fontFamily"
+  },
+  {
+   "file": "semantic/duplicate-font-family.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.assets.b.family"
+  },
+  {
+   "file": "semantic/missing-asset-file.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.x.src"
+  },
+  {
+   "file": "semantic/asset-escape.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.x.src"
+  },
+  {
+   "file": "semantic/depth-33.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children"
+  },
+  {
+   "file": "semantic/duration-below-one-frame.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.duration"
+  },
+  {
+   "file": "semantic/path-arc-command.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].d"
+  },
+  {
+   "file": "semantic/path-missing-moveto.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].d"
+  },
+  {
+   "file": "semantic/path-bad-number.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].d"
+  },
+  {
+   "file": "semantic/stops-not-ordered.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].fill.stops[1].offset"
+  },
+  {
+   "file": "semantic/linear-degenerate.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].fill.to"
+  },
+  {
+   "file": "semantic/stroke-width-track-without-stroke.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/corner-radius-track-on-ellipse.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/stroke-width-static-and-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].stroke.width"
+  },
+  {
+   "file": "semantic/unknown-svg-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].asset"
+  },
+  {
+   "file": "semantic/svg-layer-image-asset.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].asset"
+  },
+  {
+   "file": "semantic/svg-script.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-no-viewbox.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-malformed.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-external-image.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-style.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-arc.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-gradient.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/svg-entity.json",
+   "schema": true,
+   "rust": "asset",
+   "path": "$.assets.v.src"
+  },
+  {
+   "file": "semantic/spring-segment-too-short.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].keyframes[0].easing"
+  },
+  {
+   "file": "semantic/static-scale-x-and-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].scaleX"
+  },
+  {
+   "file": "semantic/effect-sigma-track-missing-effect.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].animations[0].property"
+  },
+  {
+   "file": "semantic/blur-without-sigma.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].effects[0].sigma"
+  },
+  {
+   "file": "semantic/effect-sigma-static-and-track.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].effects[0].sigma"
+  },
+  {
+   "file": "semantic/clip-path-arc.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].clipPath.d"
+  },
+  {
+   "file": "semantic/mask-bad-path.json",
+   "schema": true,
+   "rust": "invalid",
+   "path": "$.layers[0].mask.d"
+  }
+ ]
+}

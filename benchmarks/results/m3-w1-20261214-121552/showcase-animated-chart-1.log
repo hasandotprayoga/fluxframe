@@ -1,0 +1,19 @@
+wrote benchmarks/results/m3-w1-20261214-121552/showcase-animated-chart-1.mp4: 120 frames, 1920x1080 @ 30 fps, 4.000 s, H.264 yuv420p, 105522 bytes in 0.80 s (149.4 fps end-to-end)
+        0.80 real         2.81 user         0.33 sys
+           650412032  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               45727  page reclaims
+                 175  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               30357  voluntary context switches
+                7314  involuntary context switches
+          4127034149  instructions retired
+          1457594771  cycles elapsed
+            29835816  peak memory footprint

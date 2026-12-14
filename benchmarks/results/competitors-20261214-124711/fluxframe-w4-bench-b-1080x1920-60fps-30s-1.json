@@ -1,0 +1,20 @@
+{
+ "cmd": [
+  "/Users/mine/project/mine/fluxframe/target/release/fluxframe",
+  "render",
+  "examples/bench-b-1080x1920-60fps-30s.json",
+  "-o",
+  "/Users/mine/project/mine/fluxframe/benchmarks/results/competitors-20261214-124711/fluxframe-w4-bench-b-1080x1920-60fps-30s-1.mp4",
+  "--preset",
+  "faster",
+  "--crf",
+  "20",
+  "--workers",
+  "4"
+ ],
+ "cwd": "/Users/mine/project/mine/fluxframe",
+ "exit": 0,
+ "wall_s": 12.629185709000012,
+ "peak_tree_rss_mib": 691.421875,
+ "procs_at_peak": 2
+}
