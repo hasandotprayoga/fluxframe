@@ -29,7 +29,8 @@ pub use compile::{
     MAX_MOTION_BLUR_SAMPLES,
 };
 pub use composite::{
-    BlendMode, Effect, LocalPath, Mask, MAX_EFFECTS, MAX_SHADOW_OFFSET, MAX_SIGMA,
+    BlendMode, BlurQuality, Effect, LocalPath, Mask, FAST_BLUR_MIN_SIGMA, MAX_EFFECTS,
+    MAX_SHADOW_OFFSET, MAX_SIGMA,
 };
 pub use error::{Issue, IssueKind, LoadError};
 pub use limits::{FrameSize, Limits, MAX_DIMENSION, MAX_PIXELS};

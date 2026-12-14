@@ -13,10 +13,10 @@
 //! ```
 //! Every layer is charged against a per-frame budget before it is allocated.
 
-use fluxframe_core::{BlendMode, Effect, Mask, Node, NodeKind};
+use fluxframe_core::{BlendMode, BlurQuality, Effect, Mask, Node, NodeKind};
 use skia_safe::{
-    canvas::SaveLayerRec, image_filters, BlendMode as SkBlend, Canvas, ColorSpace, ImageFilter,
-    Paint, Path, TileMode,
+    canvas::SaveLayerRec, image_filters, BlendMode as SkBlend, Canvas, ColorSpace, FilterMode,
+    ImageFilter, Matrix, MipmapMode, Paint, Path, SamplingOptions, TileMode,
 };
 use skia_safe::{IRect, Rect, RoundOut};
 
@@ -147,15 +147,46 @@ pub(crate) fn sk_blend(b: BlendMode) -> SkBlend {
     }
 }
 
+/// Blur of `input` (the source when `None`) at `sigma`, downsampled by `k`
+/// when the quality asks for it.
+fn blur(sigma: f32, k: Option<f64>, input: Option<ImageFilter>) -> Option<ImageFilter> {
+    let Some(k) = k.map(|k| k as f32) else {
+        return image_filters::blur(
+            (sigma, sigma),
+            TileMode::Decal,
+            input,
+            CropRect::NO_CROP_RECT,
+        );
+    };
+    let linear = SamplingOptions::new(FilterMode::Linear, MipmapMode::None);
+    let down = image_filters::matrix_transform(&Matrix::scale((1.0 / k, 1.0 / k)), linear, input);
+    let s = sigma / k;
+    let small = image_filters::blur((s, s), TileMode::Decal, down, CropRect::NO_CROP_RECT);
+    image_filters::matrix_transform(&Matrix::scale((k, k)), linear, small)
+}
+
 /// Effects chained in list order (each takes the previous result as input).
-fn effect_filter(effects: &[Effect], t: f64) -> Option<ImageFilter> {
+fn effect_filter(effects: &[Effect], t: f64, quality: BlurQuality) -> Option<ImageFilter> {
     let mut f: Option<ImageFilter> = None;
     for e in effects {
-        let s = e.sigma().sample(t).max(0.0) as f32;
+        let sigma = e.sigma().sample(t).max(0.0);
+        let s = sigma as f32;
+        let k = quality.factor(sigma);
         let next = match e {
             Effect::Blur { .. } if s <= 0.0 => None, // identity
-            Effect::Blur { .. } => {
-                image_filters::blur((s, s), TileMode::Decal, f.clone(), CropRect::NO_CROP_RECT)
+            Effect::Blur { .. } => blur(s, k, f.clone()),
+            Effect::Shadow { dx, dy, color, .. } if k.is_some() => {
+                // Shadow from the downsampled blur, then the input on top
+                // (what `drop_shadow` does in one step at full resolution).
+                let shadow = image_filters::drop_shadow_only(
+                    (*dx as f32, *dy as f32),
+                    (0.0, 0.0),
+                    color4f(*color),
+                    None::<ColorSpace>,
+                    blur(s, k, f.clone()),
+                    CropRect::NO_CROP_RECT,
+                );
+                image_filters::merge([shadow, f.clone()], CropRect::NO_CROP_RECT)
             }
             Effect::Shadow { dx, dy, color, .. } => image_filters::drop_shadow(
                 (*dx as f32, *dy as f32),
@@ -199,10 +230,15 @@ pub(crate) fn begin<'a>(
     t: f64,
     opacity: f32,
     apply_blend: bool,
+    quality: BlurQuality,
     budget: &mut Budget,
 ) -> Result<Isolation<'a>, RenderError> {
-    let filter = effect_filter(&node.effects, t);
-    let pad: f32 = node.effects.iter().map(|e| e.padding(t) as f32).sum();
+    let filter = effect_filter(&node.effects, t, quality);
+    let pad: f32 = node
+        .effects
+        .iter()
+        .map(|e| e.padding(t, quality) as f32)
+        .sum();
     let mask = match (&node.kind, mask_path) {
         (NodeKind::Group { mask: Some(m), .. }, Some(p)) => Some((m, p)),
         _ => None,

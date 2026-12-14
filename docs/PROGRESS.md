@@ -4,6 +4,16 @@
 Sub-gates: P2.1 color/gradient animation · P2.2 trim paths · P2.3 motion blur · P2.4 video layers · P2.5 path following + seeded particles.
 **All five sub-gates PASSED (2026-12-14).** Not committed yet (commits need the owner's OK). Remaining owner decisions: commit/push, `blurQuality` fast option, Linux goldens, license.
 
+### `blurQuality` fast option (owner approval 2026-12-14) — status: DONE
+- Root `"blurQuality": "exact" | "fast"`; fast = blur at 1/k for sigma ≥ 10 (k = 2 below 24, else 4); shadows keep a sharp layer (ADR 0017).
+- First thresholds (4/16) measured 38–39 dB on a worst-case disc and were rejected; the final ones give ≥ 46 dB, max delta ≤ 6.
+- Timing exact → fast (2 interleaved trials): bench E 6.91/7.10 → 4.93/5.18 s; product-ad 2.58/2.65 → 1.42/1.49 s; brand film no measurable gain (the machine was thermal-throttling).
+- Video PSNR fast vs exact: E 55.1, product-ad 49.9, brand film 47.5 dB (worst frame 44.8, indistinguishable side by side).
+- The earlier HyperFrames GPU result on E (6.92 s) is from a different session; no new matched comparison was run, so no claim.
+
+### Linux goldens — status: IN PROGRESS
+- CI uploads a `golden-candidates-ubuntu-24.04` artifact when the platform has no reviewed set. It is reviewed against the macOS set, then committed to `golden/linux-x86_64`.
+
 ### P2.5 — Path following + seeded particles — status: PASSED (2026-12-14)
 - `motionPath {d, progress, autoOrient}` + `motionProgress` track on any layer (core polyline, 32 pieces per curve); `particles` layer with a closed-form, counter-hashed (SplitMix64) particle model (ADR 0016).
 - Fixtures: `motion-path` and `particles` (with motion blur) goldens, checked visually: arrow follows and orients along the arc; dot at progress 0.5 at the apex; group + child offsets; fountain with gravity; spinning square burst fading out. Also 8 invalid and 4 semantic fixtures; 199 total, parity passes.

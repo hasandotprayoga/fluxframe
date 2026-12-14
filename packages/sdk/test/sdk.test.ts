@@ -134,7 +134,7 @@ test("SDK output is accepted by the Rust validator", { skip: !existsSync(cli) &&
 });
 
 test("P2.5 builders: motion path and particles validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
-  const c = composition({ width: 64, height: 64, fps: 30, duration: 1, background: "#000000", layers: [
+  const c = composition({ width: 64, height: 64, fps: 30, duration: 1, background: "#000000", blurQuality: "fast", layers: [
     rect("a", { width: 4, height: 4, color: "#FFFFFF", motionPath: { d: "M0 0 L60 60", autoOrient: true },
       animations: [track("motionProgress", tween(0, 1, 1))] }),
     particles("p", { particles: { count: 50, seed: 1, lifetime: [0.2, 0.5], colors: ["#FF0000"] } }),

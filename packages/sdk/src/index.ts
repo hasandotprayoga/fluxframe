@@ -305,6 +305,8 @@ export interface AudioTrack { asset: string; start?: number; trimStart?: number;
 
 export interface Composition {
   version: 1; width: number; height: number; fps: number; duration: number; background?: string;
+  /** "exact" (default, pixel-exact) or "fast" (sigma >= 10 blurred at reduced resolution; ADR 0017). */
+  blurQuality?: "exact" | "fast";
   assets?: Record<string, Asset>; audio?: AudioTrack[]; layers: Layer[];
 }
 

@@ -18,11 +18,21 @@ pub(crate) struct Composition {
     pub fps: u32,
     pub duration: f64,
     pub background: String,
+    #[serde(default, rename = "blurQuality")]
+    pub blur_quality: BlurQualityDef,
     #[serde(default)]
     pub assets: BTreeMap<String, AssetDef>,
     #[serde(default)]
     pub audio: Vec<AudioTrackDef>,
     pub layers: Vec<LayerDef>,
+}
+
+#[derive(Debug, Deserialize, Default, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum BlurQualityDef {
+    #[default]
+    Exact,
+    Fast,
 }
 
 /// One audio track (P1): a local audio asset placed on the timeline.

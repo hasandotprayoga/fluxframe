@@ -49,3 +49,21 @@ jobs:
         # other platforms the golden test reports missing goldens instead of
         # comparing. Absolute timings are never asserted.
         run: sh scripts/acceptance.sh
+      - name: Golden candidates (platforms without a reviewed golden set)
+        # Renders the fixture goldens into an artifact for review; nothing is
+        # committed by CI. A reviewed set is committed by hand, after which
+        # the golden test compares against it on this platform.
+        id: candidates
+        if: runner.os == 'Linux'
+        run: |
+          dir="packages/schema/fixtures/golden/$(uname -s | tr A-Z a-z)-$(uname -m)"
+          if [ -d "$dir" ]; then echo "reviewed set present: $dir"; exit 0; fi
+          FLUXFRAME_UPDATE_GOLDEN=1 cargo test -q -p fluxframe-renderer --test golden
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - name: Upload golden candidates
+        if: steps.candidates.outputs.dir != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-candidates-${{ matrix.os }}
+          path: ${{ steps.candidates.outputs.dir }}
+          if-no-files-found: error

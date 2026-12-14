@@ -9,7 +9,9 @@ use std::{
 use crate::{
     assets::resolve_local_asset,
     color::{parse_color, ColorProp, ColorTrack, Rgba8},
-    composite::{BlendMode, Effect, LocalPath, Mask, MAX_EFFECTS, MAX_SHADOW_OFFSET, MAX_SIGMA},
+    composite::{
+        BlendMode, BlurQuality, Effect, LocalPath, Mask, MAX_EFFECTS, MAX_SHADOW_OFFSET, MAX_SIGMA,
+    },
     error::{Issue, LoadError},
     limits::{FrameSize, Limits},
     motion::MotionPath,
@@ -340,6 +342,8 @@ pub struct CompiledScene {
     pub nodes: Vec<Node>,
     /// Total nodes in the tree (all depths).
     pub node_count: usize,
+    /// How blur and shadow effects are computed (`blurQuality`).
+    pub blur_quality: BlurQuality,
 }
 
 impl CompiledScene {
@@ -583,6 +587,10 @@ impl<'a> Compiler<'a> {
                 videos,
                 nodes,
                 node_count: self.next_index,
+                blur_quality: match c.blur_quality {
+                    schema::BlurQualityDef::Exact => BlurQuality::Exact,
+                    schema::BlurQualityDef::Fast => BlurQuality::Fast,
+                },
             }),
             _ => Err(LoadError::Invalid(self.issues)),
         }

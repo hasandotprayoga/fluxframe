@@ -11,8 +11,8 @@ use std::{
 };
 
 use fluxframe_core::{
-    Anchor, CompiledScene, FitMode, FrameSize, Limits, MotionBlur, Node, NodeKind, ParticleShape,
-    Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
+    Anchor, BlurQuality, CompiledScene, FitMode, FrameSize, Limits, MotionBlur, Node, NodeKind,
+    ParticleShape, Rgba8, VideoError, VideoInfo, VideoSource, MAX_DIMENSION,
 };
 use skia_safe::{
     canvas::{SaveLayerFlags, SaveLayerRec, SrcRectConstraint},
@@ -430,6 +430,7 @@ impl SkiaCpuRenderer {
             svgs: &self.svgs,
             clips: &self.clips,
             masks: &self.masks,
+            blur: scene.blur_quality,
         };
         let mut ctx = DrawCtx {
             budget: composite::Budget::new(self.max_offscreen_bytes),
@@ -476,6 +477,7 @@ struct Resources<'a> {
     svgs: &'a [PreparedSvg],
     clips: &'a [Option<SkPath>],
     masks: &'a [Option<SkPath>],
+    blur: BlurQuality,
 }
 
 /// Local box used for anchoring: (left, top, width, height). `None` only if
@@ -567,7 +569,11 @@ fn content_bounds(node: &Node, frame: u32, t: f64, res: &Resources, depth: u32) 
                 if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
                     continue;
                 }
-                let pad: f32 = c.effects.iter().map(|e| e.padding(t) as f32).sum();
+                let pad: f32 = c
+                    .effects
+                    .iter()
+                    .map(|e| e.padding(t, res.blur) as f32)
+                    .sum();
                 let cb = content_bounds(c, frame, t, res, depth + 1)?.with_outset((pad, pad));
                 let (mapped, _) = node_matrix(c, &st, res).map_rect(cb);
                 u.join(mapped);
@@ -666,6 +672,7 @@ fn draw_node(
             t,
             opacity,
             true,
+            res.blur,
             &mut ctx.budget,
         )?)
     } else {
@@ -698,7 +705,11 @@ fn motion_bounds(
         if st.opacity <= 0.0 || st.scale_x <= 0.0 || st.scale_y <= 0.0 {
             continue;
         }
-        let pad: f32 = node.effects.iter().map(|e| e.padding(ts) as f32).sum();
+        let pad: f32 = node
+            .effects
+            .iter()
+            .map(|e| e.padding(ts, res.blur) as f32)
+            .sum();
         let cb = content_bounds(node, frame, ts, res, 0)?.with_outset((pad, pad));
         let (mapped, _) = node_matrix(node, &st, res).map_rect(cb);
         u.join(mapped);
@@ -976,7 +987,11 @@ fn draw_cached(
     let Some(bounds) = layer_bounds(canvas, node, frame, t, res) else {
         return Ok(Cached::Fallback);
     };
-    let pad: f32 = node.effects.iter().map(|e| e.padding(t) as f32).sum();
+    let pad: f32 = node
+        .effects
+        .iter()
+        .map(|e| e.padding(t, res.blur) as f32)
+        .sum();
     let m = canvas.local_to_device_as_3x3();
     let (dev, _) = m.map_rect(bounds.with_outset((pad, pad)));
     let dev: IRect = RoundOut::round_out(&dev);
@@ -1008,6 +1023,7 @@ fn draw_cached(
                     t,
                     opacity,
                     false,
+                    res.blur,
                     &mut ctx.budget,
                 )?;
                 draw_content(c, node, frame, t, 1.0, res, ctx, w, h)?;

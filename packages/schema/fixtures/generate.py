@@ -610,6 +610,20 @@ SEMANTIC_P25 = {
                                          "invalid", "$.layers[0].particles.lifetime"),
 }
 
+# blurQuality "fast" (ADR 0017): large blur, shadow and a small exact blur.
+def blur_scene(**over):
+    return comp([
+        rect("card", x=30, y=25, width=60, height=50, cornerRadius=8, color="#38BDF8",
+             effects=[{"type": "shadow", "dx": 4, "dy": 8, "sigma": 12, "color": "#000000B0"}]),
+        ellipse("glow", x=110, y=60, width=50, height=50, anchor="center", color="#F472B6",
+                effects=[{"type": "blur"}],
+                animations=[ctrack("effects[0].sigma", (0, 6), (1, 30))]),
+        rect("soft", x=20, y=90, width=120, height=8, color="#FBBF24", effects=[{"type": "blur", "sigma": 2}]),
+    ], **over)
+
+
+VALID["blur-fast"] = blur_scene(blurQuality="fast")
+
 # name -> (composition, rust_kind, rust_path)
 INVALID = {
     "audio-unknown-field": (comp([], assets=AUDIO_ASSETS, audio=[{"asset": "tone", "loop": True}]), "parse", "$.audio[0].loop"),
@@ -702,6 +716,7 @@ INVALID = {
 INVALID.update(INVALID_COLOR)
 INVALID.update(INVALID_VIDEO)
 INVALID.update(INVALID_P25)
+INVALID["blur-quality-unknown"] = (comp([rect("r")], blurQuality="draft"), "parse", "$.blurQuality")
 
 
 def nest(depth):

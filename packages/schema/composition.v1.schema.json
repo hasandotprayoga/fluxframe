@@ -41,6 +41,13 @@
   "background": {
    "$ref": "#/$defs/opaqueColor"
   },
+  "blurQuality": {
+   "description": "How blur and drop-shadow effects are computed. \"exact\" (default): full-resolution Gaussian, the pixel-exact reference. \"fast\": sigma >= 10 is blurred at 1/2 (sigma < 24) or 1/4 resolution and scaled back; deterministic but not pixel-identical to exact (ADR 0017).",
+   "enum": [
+    "exact",
+    "fast"
+   ]
+  },
   "assets": {
    "type": "object",
    "propertyNames": {

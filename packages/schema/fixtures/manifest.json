@@ -161,6 +161,11 @@
    "rust": "valid"
   },
   {
+   "file": "valid/blur-fast.json",
+   "schema": true,
+   "rust": "valid"
+  },
+  {
    "file": "invalid/audio-unknown-field.json",
    "schema": false,
    "rust": "parse",
@@ -807,6 +812,12 @@
    "schema": false,
    "rust": "invalid",
    "path": "$.layers[0].width"
+  },
+  {
+   "file": "invalid/blur-quality-unknown.json",
+   "schema": false,
+   "rust": "parse",
+   "path": "$.blurQuality"
   },
   {
    "file": "semantic/audio-start-at-end.json",

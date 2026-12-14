@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "card",
+   "type": "rect",
+   "width": 60,
+   "height": 50,
+   "color": "#38BDF8",
+   "x": 30,
+   "y": 25,
+   "cornerRadius": 8,
+   "effects": [
+    {
+     "type": "shadow",
+     "dx": 4,
+     "dy": 8,
+     "sigma": 12,
+     "color": "#000000B0"
+    }
+   ]
+  },
+  {
+   "id": "glow",
+   "type": "ellipse",
+   "width": 50,
+   "height": 50,
+   "color": "#F472B6",
+   "x": 110,
+   "y": 60,
+   "anchor": "center",
+   "effects": [
+    {
+     "type": "blur"
+    }
+   ],
+   "animations": [
+    {
+     "property": "effects[0].sigma",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 6
+      },
+      {
+       "time": 1,
+       "value": 30
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "soft",
+   "type": "rect",
+   "width": 120,
+   "height": 8,
+   "color": "#FBBF24",
+   "x": 20,
+   "y": 90,
+   "effects": [
+    {
+     "type": "blur",
+     "sigma": 2
+    }
+   ]
+  }
+ ],
+ "blurQuality": "fast"
+}
