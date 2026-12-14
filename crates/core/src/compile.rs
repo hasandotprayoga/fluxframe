@@ -1,7 +1,7 @@
 //! Validation and compilation of composition JSON into an immutable scene.
 
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     io::Read,
     path::{Path, PathBuf},
 };
@@ -9,7 +9,9 @@ use std::{
 use crate::{
     assets::resolve_local_asset,
     color::{parse_color, ColorProp, ColorTrack, Rgba8},
-    composite::{BlendMode, Effect, LocalPath, Mask, MAX_EFFECTS, MAX_SHADOW_OFFSET, MAX_SIGMA},
+    composite::{
+        BlendMode, BlurQuality, Effect, LocalPath, Mask, MAX_EFFECTS, MAX_SHADOW_OFFSET, MAX_SIGMA,
+    },
     error::{Issue, LoadError},
     limits::{FrameSize, Limits},
     motion::MotionPath,
@@ -17,8 +19,8 @@ use crate::{
     path_data::{parse_path_data, PathCmd},
     schema::{
         self, AlignDef, AnchorDef, AssetType, BlendDef, CapDef, DirectionDef, EasingDef,
-        EasingObject, EffectDef, FillDef, FillRuleDef, FitDef, JoinDef, KeyValueDef, LayerDef,
-        LayerType, PropertyDef, StopDef, StrokeDef, TrackDef,
+        EasingObject, EffectDef, FillDef, FillRuleDef, FitDef, FontStyleDef, JoinDef, KeyValueDef,
+        LayerDef, LayerType, PropertyDef, StopDef, StrokeDef, TrackDef, MAX_RUNS,
     },
     svg::{parse_svg, SvgDoc, SvgLimits},
     text::{
@@ -26,7 +28,10 @@ use crate::{
         MAX_FALLBACK_FAMILIES,
     },
     timeline::{frame_count, snap_frames, Easing, Keyframe, Track},
-    vector::{Fill, FillRule, GradientStop, Stroke, StrokeCap, StrokeJoin, Trim},
+    vector::{
+        Dash, Fill, FillRule, GradientStop, PatternTile, Stroke, StrokeCap, StrokeJoin, Trim,
+        MAX_DASH,
+    },
 };
 
 /// Coordinates larger than this are rejected as almost certainly mistaken.
@@ -67,6 +72,17 @@ impl Prop {
     pub fn sample(&self, t: f64) -> f64 {
         match self {
             Prop::Static(v) => *v,
+            Prop::Animated(track) => track.sample(t),
+        }
+    }
+
+    /// Like `sample`, but an eased overshoot below 0 is clamped to 0 unless
+    /// the author wrote a negative value (static or any keyframe). Keeps
+    /// spring/back easings from mirroring a layer by accident.
+    pub fn sample_signed(&self, t: f64) -> f64 {
+        match self {
+            Prop::Static(v) => *v,
+            Prop::Animated(track) if track.min_value() >= 0.0 => track.sample(t).max(0.0),
             Prop::Animated(track) => track.sample(t),
         }
     }
@@ -128,11 +144,13 @@ pub enum NodeKind {
     /// Shaped paragraph (Skia textlayout). `fallbacks` are font indices tried
     /// in order after `font`; there is never a system fallback.
     Text {
-        /// May contain `\n` line breaks; no other control characters.
+        /// All span texts concatenated. May contain `\n` line breaks; no other
+        /// control characters.
         text: String,
-        font: usize,
+        /// Styled spans in order (`text` alone is one span). Never empty.
+        spans: Vec<TextSpan>,
         fallbacks: Vec<usize>,
-        font_size: f64,
+        /// Layer color; spans without their own color use it.
         color: ColorProp,
         /// Wrap width; the layout box is this wide when set.
         max_width: Option<f64>,
@@ -171,6 +189,11 @@ pub struct Node {
     pub scale_y: Prop,
     /// Clockwise degrees about the anchor point.
     pub rotation: Prop,
+    /// Degrees about the vertical axis through the anchor; positive turns
+    /// the right side away from the viewer.
+    pub rotation_y: Prop,
+    /// Viewer distance in pixels for `rotation_y` (2D projection).
+    pub perspective: f64,
     pub opacity: Prop,
     /// Applied in list order to the isolated node (see `composite`).
     pub effects: Vec<Effect>,
@@ -220,12 +243,31 @@ impl MotionBlur {
 pub struct NodeState {
     pub x: f64,
     pub y: f64,
-    /// Effective per-axis scale (`scale * scaleX`, `scale * scaleY`), >= 0.
+    /// Effective per-axis scale (`scale * scaleX`, `scale * scaleY`); negative
+    /// values (only if authored, see `Prop::sample_signed`) mirror the layer
+    /// about its anchor.
     pub scale_x: f64,
     pub scale_y: f64,
     pub rotation: f64,
+    /// Degrees about the vertical axis (see `Node::rotation_y`).
+    pub rotation_y: f64,
+    pub perspective: f64,
     pub opacity: f64,
 }
+
+impl NodeState {
+    /// Nothing to draw: fully transparent, collapsed on an axis, or seen
+    /// exactly edge-on.
+    pub fn is_invisible(&self) -> bool {
+        self.opacity <= 0.0
+            || self.scale_x == 0.0
+            || self.scale_y == 0.0
+            || self.rotation_y.to_radians().cos().abs() < 1e-9
+    }
+}
+
+/// Default viewer distance for `rotationY` (pixels).
+pub const DEFAULT_PERSPECTIVE: f64 = 1000.0;
 
 impl NodeKind {
     /// Source seconds of a video layer at composition time `t` (>= 0).
@@ -252,7 +294,7 @@ impl Node {
     /// A motion path adds its point to `x`/`y` and, with `autoOrient`, its
     /// tangent angle to `rotation`.
     pub fn state_at(&self, t: f64) -> NodeState {
-        let s = self.scale.sample(t).max(0.0);
+        let s = self.scale.sample_signed(t);
         let (mut x, mut y, mut rotation) =
             (self.x.sample(t), self.y.sample(t), self.rotation.sample(t));
         if let Some(mp) = &self.motion_path {
@@ -266,9 +308,11 @@ impl Node {
         NodeState {
             x,
             y,
-            scale_x: s * self.scale_x.sample(t).max(0.0),
-            scale_y: s * self.scale_y.sample(t).max(0.0),
+            scale_x: s * self.scale_x.sample_signed(t),
+            scale_y: s * self.scale_y.sample_signed(t),
             rotation,
+            rotation_y: self.rotation_y.sample(t),
+            perspective: self.perspective,
             opacity: self.opacity.sample(t).clamp(0.0, 1.0),
         }
     }
@@ -308,7 +352,37 @@ pub struct AudioClip {
     /// Maximum seconds played; `None` = until the source or the composition ends.
     pub duration: Option<f64>,
     pub gain_db: f64,
+    /// Linear fade-in from silence over the first seconds of the clip (0 = none).
+    pub fade_in: f64,
+    /// Linear fade-out to silence over the last seconds of the played clip
+    /// (it ends where the clip stops playing; 0 = none).
+    pub fade_out: f64,
 }
+
+/// One styled span of a text layer (rich text `runs`, or the whole `text`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextSpan {
+    /// Never empty.
+    pub text: String,
+    /// Font asset index of the primary family (layer fallbacks follow).
+    pub font: usize,
+    pub font_size: f64,
+    /// Use an italic face of the family, else a synthetic slant.
+    pub italic: bool,
+    /// Extra pixels after every glyph (may be negative).
+    pub letter_spacing: f64,
+    /// `None` = the layer color.
+    pub color: Option<ColorProp>,
+    /// Multiplies the layer opacity, 0..1.
+    pub opacity: Prop,
+}
+
+/// Largest pattern tile side in pixels (the tile is rasterized once per
+/// layer at this size or smaller).
+pub const MAX_PATTERN_TILE: f64 = 4096.0;
+
+/// Maximum |letterSpacing| in pixels.
+pub const MAX_LETTER_SPACING: f64 = 1000.0;
 
 /// Gain range for audio tracks (dB).
 pub const AUDIO_GAIN_DB: (f64, f64) = (-60.0, 24.0);
@@ -340,6 +414,8 @@ pub struct CompiledScene {
     pub nodes: Vec<Node>,
     /// Total nodes in the tree (all depths).
     pub node_count: usize,
+    /// How blur and shadow effects are computed (`blurQuality`).
+    pub blur_quality: BlurQuality,
 }
 
 impl CompiledScene {
@@ -434,6 +510,10 @@ struct Compiler<'a> {
     ids: HashSet<String>,
     next_index: usize,
     total_keyframes: usize,
+    /// Symbol definitions (`$.symbols`); cyclic ones are moved to
+    /// `cyclic_symbols` (reported once, never expanded).
+    symbols: BTreeMap<String, LayerDef>,
+    cyclic_symbols: BTreeSet<String>,
 }
 
 /// Per-layer compilation context inherited from the parent.
@@ -449,6 +529,8 @@ struct Ctx<'m> {
     font_index: &'m BTreeMap<String, usize>,
     svg_index: &'m BTreeMap<String, usize>,
     video_index: &'m BTreeMap<String, usize>,
+    /// Prepended to layer ids inside symbol instances (`"<use id>/"`).
+    id_prefix: &'m str,
 }
 
 impl<'a> Compiler<'a> {
@@ -459,7 +541,152 @@ impl<'a> Compiler<'a> {
             ids: HashSet::new(),
             next_index: 0,
             total_keyframes: 0,
+            symbols: BTreeMap::new(),
+            cyclic_symbols: BTreeSet::new(),
         }
+    }
+
+    /// Keep acyclic symbols; report reference cycles at the symbol.
+    fn take_symbols(&mut self, mut symbols: BTreeMap<String, LayerDef>) {
+        fn refs(l: &LayerDef, out: &mut Vec<String>) {
+            if let Some(s) = &l.symbol {
+                out.push(s.clone());
+            }
+            for c in l.children.iter().flatten() {
+                refs(c, out);
+            }
+        }
+        let graph: BTreeMap<String, Vec<String>> = symbols
+            .iter()
+            .map(|(name, l)| {
+                let mut out = Vec::new();
+                refs(l, &mut out);
+                (name.clone(), out)
+            })
+            .collect();
+        // Depth-first search with an explicit stack (no recursion on input).
+        let mut cyclic = BTreeSet::new();
+        for start in graph.keys() {
+            let mut stack: Vec<(String, Vec<String>)> = vec![(start.clone(), vec![start.clone()])];
+            let mut seen = BTreeSet::new();
+            while let Some((node, trail)) = stack.pop() {
+                for next in graph.get(&node).into_iter().flatten() {
+                    if next == start {
+                        let mut chain = trail.clone();
+                        chain.push(next.clone());
+                        if cyclic.insert(start.clone()) {
+                            self.invalid(
+                                format!("$.symbols.{start}"),
+                                format!("symbol reference cycle: {}", chain.join(" -> ")),
+                            );
+                        }
+                    } else if seen.insert(next.clone()) {
+                        let mut t = trail.clone();
+                        t.push(next.clone());
+                        stack.push((next.clone(), t));
+                    }
+                }
+            }
+        }
+        symbols.retain(|name, _| !cyclic.contains(name));
+        self.symbols = symbols;
+        self.cyclic_symbols = cyclic;
+    }
+
+    /// Clone symbol `name` for the `use` layer `u` at `path`: times shifted
+    /// by the instance start, overrides applied. `None` if unusable
+    /// (already reported).
+    fn instantiate(&mut self, u: &LayerDef, path: &str) -> Option<LayerDef> {
+        let name = u.symbol.as_deref()?;
+        let Some(mut def) = self.symbols.get(name).cloned() else {
+            if !self.cyclic_symbols.contains(name) {
+                self.invalid(format!("{path}.symbol"), format!("unknown symbol {name:?}"));
+            }
+            return None;
+        };
+        shift_times(&mut def, u.start.unwrap_or(0.0));
+        for (id, ov) in u.overrides.iter().flatten() {
+            let op = format!("{path}.overrides.{id}");
+            // "<use id>/<layer id>" reaches into a nested instance: hand the
+            // override down to that `use` layer.
+            if let Some((head, rest)) = id.split_once('/') {
+                match find_layer(&mut def, head) {
+                    Some(n) if n.kind == LayerType::Use => {
+                        n.overrides
+                            .get_or_insert_with(BTreeMap::new)
+                            .insert(rest.to_string(), ov.clone());
+                    }
+                    _ => self.invalid(op, format!("no `use` layer {head:?} in symbol {name:?}")),
+                }
+                continue;
+            }
+            if ov.visible == Some(false) {
+                if def.id == *id {
+                    return None; // the whole instance is hidden
+                }
+                if !remove_layer(&mut def, id) {
+                    self.invalid(op, format!("no layer {id:?} in symbol {name:?}"));
+                }
+                continue;
+            }
+            let Some(target) = find_layer(&mut def, id) else {
+                self.invalid(op, format!("no layer {id:?} in symbol {name:?}"));
+                continue;
+            };
+            let animated =
+                |t: &LayerDef, p: PropertyDef| t.animations.iter().any(|a| a.property == p);
+            if let Some(c) = &ov.color {
+                let ty = target.kind;
+                if !matches!(
+                    ty,
+                    LayerType::Rect | LayerType::Ellipse | LayerType::Path | LayerType::Text
+                ) {
+                    self.invalid(
+                        format!("{op}.color"),
+                        format!("{} layers have no color", ty.name()),
+                    );
+                } else if matches!(&target.fill, Some(f) if !matches!(f, FillDef::Solid { .. })) {
+                    self.invalid(
+                        format!("{op}.color"),
+                        "the layer has a gradient or pattern fill",
+                    );
+                } else if animated(target, PropertyDef::Color) {
+                    self.invalid(
+                        format!("{op}.color"),
+                        "the layer's color is animated in the symbol",
+                    );
+                } else if parse_color(c).is_none() {
+                    self.invalid(
+                        format!("{op}.color"),
+                        format!("invalid color {c:?}; expected #RRGGBB or #RRGGBBAA"),
+                    );
+                } else {
+                    target.fill = None;
+                    target.color = Some(c.clone());
+                }
+            }
+            if let Some(o) = ov.opacity {
+                if animated(target, PropertyDef::Opacity) {
+                    self.invalid(
+                        format!("{op}.opacity"),
+                        "the layer's opacity is animated in the symbol",
+                    );
+                } else if self.check_num(&format!("{op}.opacity"), o, 0.0, 1.0, false) {
+                    target.opacity = Some(o);
+                }
+            }
+            if let Some(t) = &ov.text {
+                if target.kind != LayerType::Text || target.runs.is_some() {
+                    self.invalid(
+                        format!("{op}.text"),
+                        "only plain text layers (with `text`) take a text override",
+                    );
+                } else {
+                    target.text = Some(t.clone());
+                }
+            }
+        }
+        Some(def)
     }
 
     fn invalid(&mut self, path: impl Into<String>, msg: impl Into<String>) {
@@ -505,10 +732,17 @@ impl<'a> Compiler<'a> {
         };
         let background = match parse_color(&c.background) {
             Some(col) if col.a == 255 => Some(col),
+            // Transparent output (PNG RGBA via `frame`); MP4 has no alpha.
+            None if c.background == "transparent" => Some(Rgba8 {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
             Some(_) => {
                 self.invalid(
                     "$.background",
-                    "background must be opaque (#RRGGBB or alpha FF)",
+                    "background must be opaque (#RRGGBB or alpha FF) or \"transparent\"",
                 );
                 None
             }
@@ -548,7 +782,9 @@ impl<'a> Compiler<'a> {
             font_index: &font_index,
             svg_index: &svg_index,
             video_index: &video_index,
+            id_prefix: "",
         };
+        self.take_symbols(c.symbols);
         let nodes = self.compile_layers(&c.layers, "$.layers", ctx);
         if self.next_index > self.limits.max_nodes {
             self.invalid(
@@ -583,6 +819,10 @@ impl<'a> Compiler<'a> {
                 videos,
                 nodes,
                 node_count: self.next_index,
+                blur_quality: match c.blur_quality {
+                    schema::BlurQualityDef::Exact => BlurQuality::Exact,
+                    schema::BlurQualityDef::Fast => BlurQuality::Fast,
+                },
             }),
             _ => Err(LoadError::Invalid(self.issues)),
         }
@@ -785,6 +1025,28 @@ impl<'a> Compiler<'a> {
                     ok = false;
                 }
             }
+            // Longest the clip can play: its duration, cut at the composition end.
+            let max_len = t.duration.unwrap_or(f64::INFINITY).min(duration - start);
+            let (fade_in, fade_out) = (t.fade_in.unwrap_or(0.0), t.fade_out.unwrap_or(0.0));
+            for (field, v) in [("fadeIn", fade_in), ("fadeOut", fade_out)] {
+                if !(v.is_finite() && v >= 0.0) {
+                    self.invalid(
+                        format!("{base}.{field}"),
+                        format!("{field} must be finite and >= 0"),
+                    );
+                    ok = false;
+                }
+            }
+            if ok && max_len.is_finite() && fade_in + fade_out > max_len + 1e-9 {
+                self.invalid(
+                    format!("{base}.fadeOut"),
+                    format!(
+                        "fadeIn + fadeOut ({:.3} s) exceed the clip's playing time ({max_len:.3} s)",
+                        fade_in + fade_out
+                    ),
+                );
+                ok = false;
+            }
             let (lo, hi) = AUDIO_GAIN_DB;
             if !(gain_db.is_finite() && (lo..=hi).contains(&gain_db)) {
                 self.invalid(
@@ -812,6 +1074,8 @@ impl<'a> Compiler<'a> {
                     trim_start,
                     duration: t.duration,
                     gain_db,
+                    fade_in,
+                    fade_out,
                 });
             }
         }
@@ -839,20 +1103,29 @@ impl<'a> Compiler<'a> {
     fn compile_layers(&mut self, layers: &[LayerDef], base: &str, ctx: Ctx) -> Vec<Node> {
         let mut nodes = Vec::with_capacity(layers.len());
         for (i, layer) in layers.iter().enumerate() {
-            let path = format!("{base}[{i}]");
-            if layer.id.is_empty() {
-                self.invalid(format!("{path}.id"), "id must not be empty");
-            } else if !self.ids.insert(layer.id.clone()) {
-                self.invalid(
-                    format!("{path}.id"),
-                    format!("duplicate layer id {:?}", layer.id),
-                );
-            }
-            if let Some(node) = self.compile_layer(layer, &path, ctx) {
+            if let Some(node) = self.compile_one(layer, &format!("{base}[{i}]"), ctx) {
                 nodes.push(node);
             }
         }
         nodes
+    }
+
+    /// Check the (prefixed) id, then compile one layer.
+    fn compile_one(&mut self, layer: &LayerDef, path: &str, ctx: Ctx) -> Option<Node> {
+        {
+            let id = format!("{}{}", ctx.id_prefix, layer.id);
+            if layer.id.is_empty() {
+                self.invalid(format!("{path}.id"), "id must not be empty");
+            } else if layer.id.contains('/') {
+                self.invalid(
+                    format!("{path}.id"),
+                    "`/` is reserved for symbol instance ids (\"<use id>/<layer id>\")",
+                );
+            } else if !self.ids.insert(id.clone()) {
+                self.invalid(format!("{path}.id"), format!("duplicate layer id {id:?}"));
+            }
+        }
+        self.compile_layer(layer, path, ctx)
     }
 
     fn compile_layer(&mut self, l: &LayerDef, path: &str, ctx: Ctx) -> Option<Node> {
@@ -879,7 +1152,7 @@ impl<'a> Compiler<'a> {
         // Type-specific field presence.
         use LayerType as T;
         // (field, present, allowed on, required on)
-        let fields: [(&str, bool, &[LayerType], &[LayerType]); 26] = [
+        let fields: [(&str, bool, &[LayerType], &[LayerType]); 31] = [
             (
                 "width",
                 l.width.is_some(),
@@ -928,7 +1201,10 @@ impl<'a> Compiler<'a> {
                 &[T::Particles],
             ),
             ("loop", l.looped.is_some(), &[T::Video], &[]),
-            ("text", l.text.is_some(), &[T::Text], &[T::Text]),
+            ("text", l.text.is_some(), &[T::Text], &[]),
+            ("runs", l.runs.is_some(), &[T::Text], &[]),
+            ("letterSpacing", l.letter_spacing.is_some(), &[T::Text], &[]),
+            ("fontStyle", l.font_style.is_some(), &[T::Text], &[]),
             (
                 "fontFamily",
                 l.font_family.is_some(),
@@ -953,6 +1229,8 @@ impl<'a> Compiler<'a> {
                 &[],
             ),
             ("children", l.children.is_some(), &[T::Group], &[T::Group]),
+            ("symbol", l.symbol.is_some(), &[T::Use], &[T::Use]),
+            ("overrides", l.overrides.is_some(), &[T::Use], &[]),
             ("clipPath", l.clip_path.is_some(), &[T::Group], &[]),
             ("mask", l.mask.is_some(), &[T::Group], &[]),
             (
@@ -1015,6 +1293,7 @@ impl<'a> Compiler<'a> {
             Some(FillDef::Linear { stops, .. } | FillDef::Radial { stops, .. }) => stops.len(),
             _ => 0,
         };
+        let n_runs = l.runs.as_ref().map_or(0, Vec::len);
         let (mut tracks, color_tracks) = self.compile_tracks(&l.animations, path, &|p| match p {
             PropertyDef::Color if !solid => Err(
                 "requires a solid color on the layer (`color`, a solid `fill`, or text `color`)"
@@ -1026,6 +1305,11 @@ impl<'a> Compiler<'a> {
             PropertyDef::StopColor(i) if usize::from(i) >= n_stops => Err(format!(
                 "refers to a missing gradient stop (the fill has {n_stops})"
             )),
+            PropertyDef::RunColor(i) | PropertyDef::RunOpacity(i) if usize::from(i) >= n_runs => {
+                Err(format!(
+                    "refers to a missing text run (the layer has {n_runs} `runs`)"
+                ))
+            }
             PropertyDef::CornerRadius if ty != T::Rect => {
                 Err(format!("is not applicable to {} layers", ty.name()))
             }
@@ -1036,6 +1320,14 @@ impl<'a> Compiler<'a> {
                 if !has_stroke =>
             {
                 Err("requires a `stroke` on the layer".to_string())
+            }
+            PropertyDef::DashOffset if !l.stroke.as_ref().is_some_and(|s| s.dash.is_some()) => {
+                Err("requires `stroke.dash` on the layer".to_string())
+            }
+            PropertyDef::PatternX | PropertyDef::PatternY
+                if !matches!(l.fill, Some(FillDef::Pattern { .. })) =>
+            {
+                Err("requires a pattern fill on the layer".to_string())
             }
             PropertyDef::MotionProgress if l.motion_path.is_none() => {
                 Err("requires a `motionPath` on the layer".to_string())
@@ -1075,6 +1367,23 @@ impl<'a> Compiler<'a> {
         let scale_x = prop(self, PropertyDef::ScaleX, l.scale_x, 1.0);
         let scale_y = prop(self, PropertyDef::ScaleY, l.scale_y, 1.0);
         let rotation = prop(self, PropertyDef::Rotation, l.rotation, 0.0);
+        let rotation_y = prop(self, PropertyDef::RotationY, l.rotation_y, 0.0);
+        let perspective = l.perspective.unwrap_or(DEFAULT_PERSPECTIVE);
+        if l.perspective.is_some() {
+            self.check_num(
+                &format!("{path}.perspective"),
+                perspective,
+                0.0,
+                MAX_COORD,
+                true,
+            );
+            if l.rotation_y.is_none() && rotation_y == Prop::Static(0.0) {
+                self.invalid(
+                    format!("{path}.perspective"),
+                    "perspective requires rotationY (static or a track)",
+                );
+            }
+        }
         let opacity = prop(self, PropertyDef::Opacity, l.opacity, 1.0);
         let corner_radius = prop(self, PropertyDef::CornerRadius, l.corner_radius, 0.0);
         let stroke_width = prop(
@@ -1107,13 +1416,38 @@ impl<'a> Compiler<'a> {
                 0.0,
             ),
         };
-        let stroke_props = (stroke_width, has_trim.then_some(trim));
+        let dash_offset = prop(
+            self,
+            PropertyDef::DashOffset,
+            sd.and_then(|s| s.dash_offset),
+            0.0,
+        );
+        let stroke_props = (stroke_width, has_trim.then_some(trim), dash_offset);
+        let pattern_offset = match &l.fill {
+            Some(FillDef::Pattern { offset, .. }) => [
+                prop(self, PropertyDef::PatternX, offset.map(|o| o[0]), 0.0),
+                prop(self, PropertyDef::PatternY, offset.map(|o| o[1]), 0.0),
+            ],
+            _ => [Prop::Static(0.0), Prop::Static(0.0)],
+        };
         let motion_progress = prop(
             self,
             PropertyDef::MotionProgress,
             l.motion_path.as_ref().and_then(|m| m.progress),
             0.0,
         );
+        // Per-run opacity of rich text (static or `runs[i].opacity` track).
+        let run_opacity: Vec<Prop> = l
+            .runs
+            .iter()
+            .flatten()
+            .take(MAX_RUNS)
+            .enumerate()
+            .map(|(i, r)| {
+                let key = PropertyDef::RunOpacity(u8::try_from(i).unwrap_or(u8::MAX));
+                prop(self, key, r.opacity, 1.0)
+            })
+            .collect();
         // Effects, in list order.
         let mut effects = Vec::new();
         let defs = l.effects.as_deref().unwrap_or_default();
@@ -1226,13 +1560,13 @@ impl<'a> Compiler<'a> {
                 width: dim(self, "width", l.width),
                 height: dim(self, "height", l.height),
                 corner_radius,
-                fill: self.fill(l, path),
+                fill: self.fill(l, path, &pattern_offset, ctx),
                 stroke: self.stroke(l.stroke.as_ref(), path, stroke_props),
             },
             LayerType::Ellipse => NodeKind::Ellipse {
                 width: dim(self, "width", l.width),
                 height: dim(self, "height", l.height),
-                fill: self.fill(l, path),
+                fill: self.fill(l, path, &pattern_offset, ctx),
                 stroke: self.stroke(l.stroke.as_ref(), path, stroke_props),
             },
             LayerType::Path => {
@@ -1252,7 +1586,7 @@ impl<'a> Compiler<'a> {
                         FillRuleDef::Nonzero => FillRule::NonZero,
                         FillRuleDef::Evenodd => FillRule::EvenOdd,
                     },
-                    fill: self.fill(l, path),
+                    fill: self.fill(l, path, &pattern_offset, ctx),
                     stroke: self.stroke(l.stroke.as_ref(), path, stroke_props),
                 }
             }
@@ -1356,14 +1690,46 @@ impl<'a> Compiler<'a> {
                 }
             }
             LayerType::Text => {
-                let text = l.text.clone().unwrap_or_default();
-                if l.text.is_some() {
+                let runs = l.runs.as_deref().unwrap_or_default();
+                let text: String = match (&l.text, &l.runs) {
+                    (Some(_), Some(_)) => {
+                        self.invalid(
+                            format!("{path}.runs"),
+                            "use either `text` or `runs`, not both",
+                        );
+                        String::new()
+                    }
+                    (None, None) => {
+                        self.invalid(format!("{path}.text"), "text layers need `text` or `runs`");
+                        String::new()
+                    }
+                    (Some(t), None) => t.clone(),
+                    (None, Some(r)) => {
+                        if r.is_empty() || r.len() > MAX_RUNS {
+                            self.invalid(
+                                format!("{path}.runs"),
+                                format!("must have 1 to {MAX_RUNS} runs"),
+                            );
+                        }
+                        for (i, run) in r.iter().enumerate() {
+                            if run.text.is_empty() {
+                                self.invalid(
+                                    format!("{path}.runs[{i}].text"),
+                                    "run text must not be empty",
+                                );
+                            }
+                        }
+                        r.iter().map(|run| run.text.as_str()).collect()
+                    }
+                };
+                let text_field = if l.runs.is_some() { "runs" } else { "text" };
+                if l.text.is_some() != l.runs.is_some() {
                     let n = text.chars().count();
-                    if n == 0 {
+                    if n == 0 && l.text.is_some() {
                         self.invalid(format!("{path}.text"), "text must not be empty");
                     } else if n > self.limits.max_text_chars {
                         self.invalid(
-                            format!("{path}.text"),
+                            format!("{path}.{text_field}"),
                             format!(
                                 "text has {n} characters; limit is {}",
                                 self.limits.max_text_chars
@@ -1371,7 +1737,7 @@ impl<'a> Compiler<'a> {
                         );
                     } else if let Some(ch) = text.chars().find(|c| c.is_control() && *c != '\n') {
                         self.invalid(
-                            format!("{path}.text"),
+                            format!("{path}.{text_field}"),
                             format!("control character U+{:04X} is not supported (use \\n for line breaks)", u32::from(ch)),
                         );
                     }
@@ -1482,11 +1848,63 @@ impl<'a> Compiler<'a> {
                         opacity: take(PropertyDef::Opacity, 1.0),
                     }
                 });
+                let letter_spacing = l.letter_spacing.unwrap_or(0.0);
+                self.check_num(
+                    &format!("{path}.letterSpacing"),
+                    letter_spacing,
+                    -MAX_LETTER_SPACING,
+                    MAX_LETTER_SPACING,
+                    false,
+                );
+                let italic = l.font_style == Some(FontStyleDef::Italic);
+                let spans: Vec<TextSpan> = if l.runs.is_some() {
+                    runs.iter()
+                        .take(MAX_RUNS)
+                        .enumerate()
+                        .map(|(i, r)| {
+                            let rp = format!("{path}.runs[{i}]");
+                            let font = match r.font_family.as_deref() {
+                                Some(f) => font_index.get(f).copied().unwrap_or_else(|| {
+                                    self.invalid(format!("{rp}.fontFamily"), format!("font family {f:?} is not registered in `assets` (no system font fallback)"));
+                                    font
+                                }),
+                                None => font,
+                            };
+                            let size = r.font_size.unwrap_or(font_size);
+                            if r.font_size.is_some() {
+                                self.check_num(&format!("{rp}.fontSize"), size, 0.0, MAX_FONT_SIZE, true);
+                            }
+                            let spacing = r.letter_spacing.unwrap_or(letter_spacing);
+                            self.check_num(&format!("{rp}.letterSpacing"), spacing, -MAX_LETTER_SPACING, MAX_LETTER_SPACING, false);
+                            let color = r.color.as_deref().map(|c| {
+                                ColorProp::Static(self.parse_color_at(&format!("{rp}.color"), c))
+                            });
+                            TextSpan {
+                                text: r.text.clone(),
+                                font,
+                                font_size: size,
+                                italic: r.font_style.map_or(italic, |s| s == FontStyleDef::Italic),
+                                letter_spacing: spacing,
+                                color,
+                                opacity: run_opacity.get(i).cloned().unwrap_or(Prop::Static(1.0)),
+                            }
+                        })
+                        .collect()
+                } else {
+                    vec![TextSpan {
+                        text: text.clone(),
+                        font,
+                        font_size,
+                        italic,
+                        letter_spacing,
+                        color: None,
+                        opacity: Prop::Static(1.0),
+                    }]
+                };
                 NodeKind::Text {
                     text,
-                    font,
+                    spans,
                     fallbacks,
-                    font_size,
                     color: ColorProp::Static(color(self)),
                     max_width,
                     line_height,
@@ -1530,6 +1948,41 @@ impl<'a> Compiler<'a> {
                     mask,
                 }
             }
+            LayerType::Use => {
+                // The symbol becomes the only child of a plain group. Its
+                // errors point into `$.symbols`; ids gain "<use id>/".
+                let name = l.symbol.clone().unwrap_or_default();
+                let children = if ctx.depth >= self.limits.max_depth {
+                    self.invalid(
+                        format!("{path}.symbol"),
+                        format!("nesting depth exceeds limit {}", self.limits.max_depth),
+                    );
+                    Vec::new()
+                } else if self.next_index > self.limits.max_nodes {
+                    Vec::new() // over the layer limit: reported once at the end
+                } else {
+                    match self.instantiate(l, path) {
+                        Some(def) => {
+                            let prefix = format!("{}{}/", ctx.id_prefix, l.id);
+                            let child_ctx = Ctx {
+                                parent_range: (first_frame, end_frame),
+                                depth: ctx.depth + 1,
+                                id_prefix: &prefix,
+                                ..ctx
+                            };
+                            self.compile_one(&def, &format!("$.symbols.{name}"), child_ctx)
+                                .into_iter()
+                                .collect()
+                        }
+                        None => Vec::new(),
+                    }
+                };
+                NodeKind::Group {
+                    children,
+                    clip: None,
+                    mask: None,
+                }
+            }
         };
 
         let mut kind = kind;
@@ -1569,7 +2022,7 @@ impl<'a> Compiler<'a> {
         };
         (self.issues.len() == start_issues).then(|| Node {
             index,
-            id: l.id.clone(),
+            id: format!("{}{}", ctx.id_prefix, l.id),
             json_path: path.to_string(),
             kind,
             anchor,
@@ -1579,6 +2032,8 @@ impl<'a> Compiler<'a> {
             scale_x,
             scale_y,
             rotation,
+            rotation_y,
+            perspective,
             opacity,
             effects,
             blend,
@@ -1784,7 +2239,13 @@ impl<'a> Compiler<'a> {
     }
 
     /// Fill from `color` shorthand or `fill`.
-    fn fill(&mut self, l: &LayerDef, path: &str) -> Option<Fill> {
+    fn fill(
+        &mut self,
+        l: &LayerDef,
+        path: &str,
+        pattern_offset: &[Prop; 2],
+        ctx: Ctx,
+    ) -> Option<Fill> {
         if let Some(c) = l.color.as_deref() {
             return Some(Fill::Solid(ColorProp::Static(
                 self.parse_color_at(&format!("{path}.color"), c),
@@ -1816,11 +2277,43 @@ impl<'a> Compiler<'a> {
                 stops,
             } => {
                 let center = self.point(&format!("{fp}.center"), *center);
-                self.check_num(&format!("{fp}.radius"), *radius, 0.0, MAX_COORD, true);
+                let rp = format!("{fp}.radius");
+                let radius = match *radius {
+                    schema::RadiusDef::Circle(r) => {
+                        self.check_num(&rp, r, 0.0, MAX_COORD, true);
+                        [r, r]
+                    }
+                    schema::RadiusDef::Ellipse([rx, ry]) => {
+                        self.check_num(&format!("{rp}[0]"), rx, 0.0, MAX_COORD, true);
+                        self.check_num(&format!("{rp}[1]"), ry, 0.0, MAX_COORD, true);
+                        [rx, ry]
+                    }
+                };
                 Fill::Radial {
                     center,
-                    radius: *radius,
+                    radius,
                     stops: self.stops(&format!("{fp}.stops"), stops),
+                }
+            }
+            FillDef::Pattern { tile, size, .. } => {
+                let tile = match (ctx.svg_index.get(tile), ctx.image_index.get(tile)) {
+                    (Some(&i), _) => PatternTile::Svg(i),
+                    (None, Some(&i)) => PatternTile::Image(i),
+                    (None, None) => {
+                        self.invalid(
+                            format!("{fp}.tile"),
+                            format!("unknown svg or image asset {tile:?}"),
+                        );
+                        PatternTile::Svg(0)
+                    }
+                };
+                for (i, v) in size.iter().enumerate() {
+                    self.check_num(&format!("{fp}.size[{i}]"), *v, 0.0, MAX_PATTERN_TILE, true);
+                }
+                Fill::Pattern {
+                    tile,
+                    size: *size,
+                    offset: pattern_offset.clone(),
                 }
             }
         })
@@ -1830,10 +2323,39 @@ impl<'a> Compiler<'a> {
         &mut self,
         def: Option<&StrokeDef>,
         path: &str,
-        (width, trim): (Prop, Option<Trim>),
+        (width, trim, dash_offset): (Prop, Option<Trim>, Prop),
     ) -> Option<Stroke> {
         let d = def?;
         let sp = format!("{path}.stroke");
+        let dash = d.dash.as_ref().and_then(|list| {
+            let dp = format!("{sp}.dash");
+            if list.is_empty() || list.len() > MAX_DASH {
+                self.invalid(dp, format!("must have 1 to {MAX_DASH} lengths"));
+                return None;
+            }
+            let ok = list
+                .iter()
+                .enumerate()
+                .all(|(i, v)| self.check_num(&format!("{dp}[{i}]"), *v, 0.0, MAX_COORD, false));
+            if ok && list.iter().sum::<f64>() <= 0.0 {
+                self.invalid(dp, "lengths must not all be 0".to_string());
+                return None;
+            }
+            let mut intervals = list.clone();
+            if intervals.len() % 2 == 1 {
+                intervals.extend_from_slice(list);
+            }
+            ok.then_some(Dash {
+                intervals,
+                offset: dash_offset.clone(),
+            })
+        });
+        if d.dash.is_none() && d.dash_offset.is_some() {
+            self.invalid(
+                format!("{sp}.dashOffset"),
+                "requires `stroke.dash`".to_string(),
+            );
+        }
         let color = self.parse_color_at(&format!("{sp}.color"), &d.color);
         let miter_limit = d.miter_limit.unwrap_or(4.0);
         self.check_num(&format!("{sp}.miterLimit"), miter_limit, 1.0, 1000.0, false);
@@ -1852,6 +2374,7 @@ impl<'a> Compiler<'a> {
             },
             miter_limit,
             trim,
+            dash,
         })
     }
 
@@ -2052,10 +2575,12 @@ impl<'a> Compiler<'a> {
                 self.check_num(path, v, -MAX_COORD, MAX_COORD, false)
             }
             PropertyDef::Scale | PropertyDef::ScaleX | PropertyDef::ScaleY => {
-                self.check_num(path, v, 0.0, MAX_SCALE, false)
+                self.check_num(path, v, -MAX_SCALE, MAX_SCALE, false)
             }
             PropertyDef::Opacity => self.check_num(path, v, 0.0, 1.0, false),
-            PropertyDef::Rotation => self.check_num(path, v, -MAX_COORD, MAX_COORD, false),
+            PropertyDef::Rotation | PropertyDef::RotationY => {
+                self.check_num(path, v, -MAX_COORD, MAX_COORD, false)
+            }
             PropertyDef::CornerRadius => self.check_num(path, v, 0.0, MAX_COORD, false),
             PropertyDef::StrokeWidth => self.check_num(path, v, 0.0, MAX_STROKE_WIDTH, false),
             PropertyDef::TrimStart | PropertyDef::TrimEnd | PropertyDef::MotionProgress => {
@@ -2064,11 +2589,72 @@ impl<'a> Compiler<'a> {
             PropertyDef::TrimOffset => {
                 self.check_num(path, v, -MAX_TRIM_OFFSET, MAX_TRIM_OFFSET, false)
             }
+            PropertyDef::DashOffset => self.check_num(path, v, -MAX_COORD, MAX_COORD, false),
+            PropertyDef::RunOpacity(_) => self.check_num(path, v, 0.0, 1.0, false),
+            PropertyDef::PatternX | PropertyDef::PatternY => {
+                self.check_num(path, v, -MAX_COORD, MAX_COORD, false)
+            }
             PropertyDef::EffectSigma(_) => self.check_num(path, v, 0.0, MAX_SIGMA, false),
             // Color values are checked by `compile_tracks`.
-            PropertyDef::Color | PropertyDef::StrokeColor | PropertyDef::StopColor(_) => true,
+            PropertyDef::Color
+            | PropertyDef::StrokeColor
+            | PropertyDef::StopColor(_)
+            | PropertyDef::RunColor(_) => true,
         }
     }
+}
+
+/// Shift every authored time in a symbol copy by `dt` seconds, so symbol
+/// time 0 is the instance's `start`. Layers without `start` keep spanning
+/// their parent; video and particle layers get `start = dt` so their own
+/// clocks begin with the instance.
+fn shift_times(l: &mut LayerDef, dt: f64) {
+    if dt == 0.0 {
+        return;
+    }
+    let mut stack = vec![l];
+    while let Some(l) = stack.pop() {
+        l.start = match (l.start, l.kind) {
+            (Some(s), _) => Some(s + dt),
+            (None, LayerType::Video | LayerType::Particles) => Some(dt),
+            (None, _) => None,
+        };
+        l.end = l.end.map(|e| e + dt);
+        let clusters = l
+            .cluster_animation
+            .iter_mut()
+            .flat_map(|c| c.animations.iter_mut());
+        for k in l
+            .animations
+            .iter_mut()
+            .chain(clusters)
+            .flat_map(|t| t.keyframes.iter_mut())
+        {
+            k.time += dt;
+        }
+        stack.extend(l.children.iter_mut().flatten());
+    }
+}
+
+fn find_layer<'l>(l: &'l mut LayerDef, id: &str) -> Option<&'l mut LayerDef> {
+    if l.id == id {
+        return Some(l);
+    }
+    l.children
+        .iter_mut()
+        .flatten()
+        .find_map(|c| find_layer(c, id))
+}
+
+fn remove_layer(l: &mut LayerDef, id: &str) -> bool {
+    let Some(children) = l.children.as_mut() else {
+        return false;
+    };
+    if let Some(i) = children.iter().position(|c| c.id == id) {
+        children.remove(i);
+        return true;
+    }
+    children.iter_mut().any(|c| remove_layer(c, id))
 }
 
 /// JSON field that holds the static value of `p` (for error paths).
@@ -2078,7 +2664,11 @@ fn static_field(p: PropertyDef) -> String {
         PropertyDef::TrimStart => "stroke.trimStart".to_string(),
         PropertyDef::TrimEnd => "stroke.trimEnd".to_string(),
         PropertyDef::TrimOffset => "stroke.trimOffset".to_string(),
+        PropertyDef::DashOffset => "stroke.dashOffset".to_string(),
         PropertyDef::MotionProgress => "motionPath.progress".to_string(),
+        PropertyDef::PatternX => "fill.offset[0]".to_string(),
+        PropertyDef::PatternY => "fill.offset[1]".to_string(),
+        // `runs[i].opacity` / `runs[i].color` are already the JSON fields.
         other => other.name(),
     }
 }
@@ -2095,9 +2685,17 @@ fn apply_color_tracks(kind: &mut NodeKind, mut tracks: BTreeMap<PropertyDef, Col
         NodeKind::Rect { fill, stroke, .. }
         | NodeKind::Ellipse { fill, stroke, .. }
         | NodeKind::Path { fill, stroke, .. } => (fill.as_mut(), stroke.as_mut()),
-        NodeKind::Text { color, .. } => {
+        NodeKind::Text { color, spans, .. } => {
             if let Some(t) = tracks.remove(&PropertyDef::Color) {
                 *color = ColorProp::Animated(t);
+            }
+            for (i, span) in spans.iter_mut().enumerate() {
+                if let Some(t) = u8::try_from(i)
+                    .ok()
+                    .and_then(|i| tracks.remove(&PropertyDef::RunColor(i)))
+                {
+                    span.color = Some(ColorProp::Animated(t));
+                }
             }
             return;
         }
@@ -2124,7 +2722,7 @@ fn apply_color_tracks(kind: &mut NodeKind, mut tracks: BTreeMap<PropertyDef, Col
                 }
             }
         }
-        None => {}
+        Some(Fill::Pattern { .. }) | None => {}
     }
 }
 

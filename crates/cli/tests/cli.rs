@@ -1,6 +1,7 @@
 //! CLI integration tests (PRD §9). Require `ffmpeg` and `ffprobe` on PATH.
 
 use std::{
+    ffi::OsStr,
     path::{Path, PathBuf},
     process::{Command, Output},
     time::{Duration, Instant},
@@ -570,6 +571,58 @@ fn audio_duration_gain_and_mixing() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Linear fades: 0.5 s in, 0.5 s out ending where the clip stops playing
+/// (here the 1.5 s source ends before the 3 s composition).
+#[test]
+fn audio_fades_follow_the_played_clip() {
+    let dir = tempdir("audio-fade");
+    write_wav(&dir.join("burst.wav"), 48_000, 1, 1.5, burst(0.0, 1.5, 0.4));
+    write_wav(&dir.join("long.wav"), 48_000, 1, 1.0, burst(0.0, 1.0, 0.4));
+    let comp = audio_comp(
+        &dir,
+        30,
+        3.0,
+        serde_json::json!([{"asset": "burst", "start": 0.5, "fadeIn": 0.5, "fadeOut": 0.5}]),
+    );
+    let out = dir.join("fade.mp4");
+    let o = run(args!["render", comp.as_os_str(), "-o", out.as_os_str()]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let x = decode_audio(&out);
+    let full = 0.4 / 2f64.sqrt();
+    // RMS over 50 ms windows centred on composition times.
+    let at = |t: f64| {
+        let c = (t * 48_000.0) as usize;
+        rms(&x[c - 1_200..c + 1_200]) / full
+    };
+    assert!(at(0.55) < 0.12, "fade-in start {}", at(0.55));
+    assert!((at(0.75) - 0.5).abs() < 0.06, "fade-in middle {}", at(0.75));
+    assert!((at(1.25) - 1.0).abs() < 0.03, "plateau {}", at(1.25));
+    assert!(
+        (at(1.75) - 0.5).abs() < 0.06,
+        "fade-out middle {}",
+        at(1.75)
+    );
+    assert!(at(1.95) < 0.12, "fade-out end {}", at(1.95));
+    assert!(rms(&x[96_000 + 2_400..]) < 1e-3, "silence after the clip");
+
+    // Fades longer than what plays: an asset error (exit 3), not a crash.
+    let comp = audio_comp(
+        &dir,
+        30,
+        3.0,
+        serde_json::json!([{"asset": "long", "fadeIn": 0.6, "fadeOut": 0.6}]),
+    );
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        dir.join("x.mp4").as_os_str()
+    ]);
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    assert!(stderr(&o).contains("fadeIn + fadeOut"), "{}", stderr(&o));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn audio_errors_are_reported_without_artifacts() {
     let dir = tempdir("audio-errors");
@@ -697,4 +750,313 @@ fn broken_video_asset_is_an_asset_error() {
     let o = run(args!["validate", &comp]);
     assert_eq!(code(&o), 3, "{}", stderr(&o));
     assert!(stderr(&o).contains("$.assets.clip"), "{}", stderr(&o));
+}
+
+/// PNG width and height from the IHDR chunk.
+fn png_size(path: &Path) -> (u32, u32) {
+    let b = std::fs::read(path).expect("png");
+    let be = |i: usize| u32::from_be_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
+    (be(16), be(20))
+}
+
+#[test]
+fn sheet_lays_out_cells_and_validates_times() {
+    let dir = tempdir("sheet");
+    let comp = dir.join("c.json");
+    std::fs::write(
+        &comp,
+        serde_json::json!({"version": 1, "width": 160, "height": 90, "fps": 10, "duration": 2,
+            "background": "#FF0000", "layers": []})
+        .to_string(),
+    )
+    .expect("write");
+    let out = dir.join("s.png");
+    // 3 cells, 2 per row: 2 rows of 40x23 (90/160*40 = 22.5 -> 23), 8 px gaps.
+    let o = run(args![
+        "sheet",
+        comp.as_os_str(),
+        "--at",
+        "0,1,2",
+        "--cols",
+        "2",
+        "--width",
+        "40",
+        "-o",
+        out.as_os_str()
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert_eq!(png_size(&out), (2 * 40 + 3 * 8, 2 * 23 + 3 * 8));
+    // t = 2 is the composition end: clamped to the last frame (1.9 s).
+    assert!(
+        stderr(&o).contains("0.000s 1.000s 1.900s"),
+        "{}",
+        stderr(&o)
+    );
+    // Default: 10 evenly spaced cells, 5 per row.
+    let o = run(args![
+        "sheet",
+        comp.as_os_str(),
+        "--width",
+        "32",
+        "-o",
+        out.as_os_str(),
+        "--force"
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(stderr(&o).contains("10 cells"), "{}", stderr(&o));
+    let o = run(args![
+        "sheet",
+        comp.as_os_str(),
+        "--every",
+        "0",
+        "-o",
+        out.as_os_str(),
+        "--force"
+    ]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    let o = run(args![
+        "sheet",
+        comp.as_os_str(),
+        "--at",
+        "3",
+        "-o",
+        out.as_os_str(),
+        "--force"
+    ]);
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn measure_reports_layer_adhoc_and_batch_metrics() {
+    let dir = tempdir("measure");
+    let font = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packages/schema/fixtures/valid/assets/Inter-Regular.ttf");
+    std::fs::copy(&font, dir.join("Inter.ttf")).expect("copy font");
+    let comp = dir.join("c.json");
+    std::fs::write(
+        &comp,
+        serde_json::json!({"version": 1, "width": 160, "height": 90, "fps": 10, "duration": 1, "background": "#000000",
+            "assets": {"inter": {"type": "font", "src": "Inter.ttf", "family": "Inter"}},
+            "layers": [{"id": "title", "type": "text", "text": "Hello world", "fontFamily": "Inter",
+                        "fontSize": 20, "color": "#FFFFFF", "maxWidth": 70}]})
+        .to_string(),
+    )
+    .expect("write");
+    let json = |o: &std::process::Output| -> Vec<serde_json::Value> {
+        String::from_utf8_lossy(&o.stdout)
+            .lines()
+            .map(|l| serde_json::from_str(l).expect("json line"))
+            .collect()
+    };
+    // Existing layer: wrapped onto two lines by maxWidth.
+    let o = run(args!["measure", comp.as_os_str(), "--layer", "title"]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let m = &json(&o)[0];
+    assert_eq!(m["width"], 70.0);
+    let lines: Vec<&str> = m["lines"]
+        .as_array()
+        .expect("lines")
+        .iter()
+        .map(|l| l["text"].as_str().expect("text"))
+        .collect();
+    assert_eq!(lines, ["Hello", "world"]);
+    // The space at the soft break has no glyph, so no cluster.
+    assert_eq!(m["clusters"].as_array().map(Vec::len), Some(10));
+
+    // Ad-hoc text matches the same text measured as a layer.
+    let o = run(args![
+        "measure",
+        comp.as_os_str(),
+        "--text",
+        "Hello",
+        "--font",
+        "Inter",
+        "--size",
+        "20"
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert_eq!(json(&o)[0]["lines"][0]["width"], m["lines"][0]["width"]);
+
+    // Batch: one result per line; letterSpacing widens by 5 x 2 px.
+    let batch = dir.join("b.jsonl");
+    std::fs::write(
+        &batch,
+        "{\"text\":\"Hello\",\"fontFamily\":\"Inter\",\"fontSize\":20}\n\n\
+         {\"runs\":[{\"text\":\"Hello\",\"letterSpacing\":2}],\"fontFamily\":\"Inter\",\"fontSize\":20}\n",
+    )
+    .expect("write");
+    let o = run(args![
+        "measure",
+        comp.as_os_str(),
+        "--batch",
+        batch.as_os_str()
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let r = json(&o);
+    assert_eq!(r.len(), 2);
+    let w = |v: &serde_json::Value| v["lines"][0]["width"].as_f64().expect("width");
+    assert!((w(&r[1]) - w(&r[0]) - 10.0).abs() < 0.01, "{r:?}");
+
+    // Errors name the request and exit as invalid.
+    std::fs::write(
+        &batch,
+        "{\"text\":\"x\",\"fontFamily\":\"Nope\",\"fontSize\":20}\n",
+    )
+    .expect("write");
+    let o = run(args![
+        "measure",
+        comp.as_os_str(),
+        "--batch",
+        batch.as_os_str()
+    ]);
+    assert_eq!(code(&o), 2);
+    assert!(
+        stderr(&o).contains("request 1: fontFamily"),
+        "{}",
+        stderr(&o)
+    );
+    let o = run(args!["measure", comp.as_os_str(), "--layer", "nope"]);
+    assert_eq!(code(&o), 2);
+}
+
+#[test]
+fn transparent_background_frame_is_rgba_and_render_is_rejected() {
+    let dir = tempdir("transparent");
+    let comp = dir.join("c.json");
+    std::fs::write(
+        &comp,
+        serde_json::json!({"version": 1, "width": 64, "height": 48, "fps": 10, "duration": 1,
+            "background": "transparent",
+            "layers": [{"id": "r", "type": "rect", "width": 10, "height": 10, "color": "#FFFFFF"}]})
+        .to_string(),
+    )
+    .expect("write");
+    let png = dir.join("f.png");
+    let o = run(args![
+        "frame",
+        comp.as_os_str(),
+        "--frame",
+        "0",
+        "-o",
+        png.as_os_str()
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let bytes = std::fs::read(&png).expect("png");
+    assert_eq!(bytes[25], 6, "PNG color type 6 = RGBA");
+    let o = run(args![
+        "render",
+        comp.as_os_str(),
+        "-o",
+        dir.join("o.mp4").as_os_str()
+    ]);
+    assert_eq!(code(&o), 2);
+    assert!(stderr(&o).contains("H.264 MP4 has none"), "{}", stderr(&o));
+    assert!(!dir.join("o.mp4").exists());
+}
+
+/// Minimal HTTP/1.1 GET against the preview server: (status, body).
+fn http_get(port: u16, target: &str, host: &str) -> (u16, Vec<u8>) {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).expect("connect");
+    write!(
+        s,
+        "GET {target} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+    )
+    .expect("send");
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).expect("read");
+    let split = buf.windows(4).position(|w| w == b"\r\n\r\n").expect("head") + 4;
+    let head = String::from_utf8_lossy(&buf[..split]).into_owned();
+    let status = head
+        .split(' ')
+        .nth(1)
+        .and_then(|c| c.parse().ok())
+        .expect("status");
+    (status, buf[split..].to_vec())
+}
+
+#[test]
+fn preview_serves_frames_and_reloads_on_change() {
+    use std::io::{BufRead, BufReader};
+    let dir = tempdir("preview");
+    let comp = dir.join("c.json");
+    let write = |bg: &str| {
+        std::fs::write(
+            &comp,
+            serde_json::json!({"version": 1, "width": 32, "height": 24, "fps": 10, "duration": 1,
+                "background": bg, "layers": []})
+            .to_string(),
+        )
+        .expect("write");
+    };
+    write("#FF0000");
+    let mut child = Command::new(bin())
+        .args([
+            OsStr::new("preview"),
+            comp.as_os_str(),
+            OsStr::new("--port"),
+            OsStr::new("0"),
+        ])
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn preview");
+    let mut lines = BufReader::new(child.stderr.take().expect("stderr")).lines();
+    let url = lines
+        .by_ref()
+        .map_while(Result::ok)
+        .find(|l| l.starts_with("preview: "))
+        .expect("url line");
+    let port: u16 = url
+        .split("127.0.0.1:")
+        .nth(1)
+        .and_then(|r| r.split('/').next())
+        .and_then(|p| p.parse().ok())
+        .expect("port");
+    let host = format!("127.0.0.1:{port}");
+    let get = |t: &str| http_get(port, t, &host);
+    let json = |t: &str| -> serde_json::Value { serde_json::from_slice(&get(t).1).expect("json") };
+
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let (code, page) = get("/");
+        assert_eq!(code, 200);
+        assert!(String::from_utf8_lossy(&page).contains("FluxFrame preview"));
+        let info = json("/info");
+        assert_eq!(
+            (info["frames"].as_u64(), info["width"].as_u64()),
+            (Some(10), Some(32))
+        );
+        let (code, red) = get("/frame?i=3");
+        assert_eq!(code, 200);
+        assert_eq!(&red[1..4], b"PNG");
+        assert_eq!(get("/frame?i=10").0, 404);
+        assert_eq!(get("/nope").0, 404);
+        assert_eq!(
+            http_get(port, "/", "evil.example:80").0,
+            403,
+            "foreign Host rejected"
+        );
+
+        // Edit: a new version and a different frame.
+        let v1 = info["version"].as_u64().expect("version");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        write("#0000FF");
+        let info = json("/info");
+        assert!(info["version"].as_u64() > Some(v1), "{info}");
+        assert_ne!(get("/frame?i=3").1, red);
+
+        // Broken JSON: the error is reported, the last good frame stays.
+        std::fs::write(&comp, "{ not json").expect("write");
+        let info = json("/info");
+        assert!(
+            info["error"].as_str().is_some_and(|e| !e.is_empty()),
+            "{info}"
+        );
+        assert_eq!(get("/frame?i=3").0, 200);
+    }));
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
 }

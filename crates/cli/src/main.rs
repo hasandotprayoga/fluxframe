@@ -6,6 +6,7 @@
 //! 130 interrupted (SIGINT).
 
 mod output;
+mod preview;
 
 use std::{
     path::{Path, PathBuf},
@@ -66,6 +67,80 @@ enum Command {
         frame: u32,
         #[arg(short, long)]
         output: PathBuf,
+        /// Replace an existing output file.
+        #[arg(long)]
+        force: bool,
+        /// Used only to decode video layers.
+        #[arg(long, default_value = "ffmpeg")]
+        ffmpeg_path: PathBuf,
+        /// Used only to probe video assets.
+        #[arg(long, default_value = "ffprobe")]
+        ffprobe_path: PathBuf,
+    },
+    /// Measure text with the composition's fonts (JSON on stdout). Same
+    /// shaping as rendering: widths match the drawn glyphs.
+    Measure {
+        composition: PathBuf,
+        /// Measure an existing text layer by id.
+        #[arg(long, conflicts_with_all = ["text", "batch"])]
+        layer: Option<String>,
+        /// Measure this text (needs --font and --size).
+        #[arg(long, conflicts_with = "batch", requires_all = ["font", "size"])]
+        text: Option<String>,
+        #[arg(long)]
+        font: Option<String>,
+        #[arg(long)]
+        size: Option<f64>,
+        #[arg(long)]
+        max_width: Option<f64>,
+        #[arg(long)]
+        line_height: Option<f64>,
+        #[arg(long)]
+        letter_spacing: Option<f64>,
+        #[arg(long)]
+        italic: bool,
+        /// JSONL file: one text-layer object per line (`text` or `runs`,
+        /// `fontFamily`, `fontSize`, optional `maxWidth`, `lineHeight`,
+        /// `letterSpacing`, `fontStyle`, `align`, `fallbackFamilies`). Prints
+        /// one JSON result per line.
+        #[arg(long)]
+        batch: Option<PathBuf>,
+    },
+    /// Serve a local preview page (127.0.0.1 only): scrub, play, and
+    /// automatic reload when the composition file changes.
+    Preview {
+        composition: PathBuf,
+        /// TCP port (0 picks a free one; the URL is printed).
+        #[arg(long, default_value_t = 8787)]
+        port: u16,
+        /// Used only to decode video layers.
+        #[arg(long, default_value = "ffmpeg")]
+        ffmpeg_path: PathBuf,
+        /// Used only to probe video assets.
+        #[arg(long, default_value = "ffprobe")]
+        ffprobe_path: PathBuf,
+    },
+    /// Render a contact sheet: chosen frames scaled into one PNG grid.
+    Sheet {
+        composition: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Comma-separated times in seconds (e.g. 0,1.5,4).
+        #[arg(long, value_delimiter = ',', conflicts_with_all = ["every", "count"])]
+        at: Vec<f64>,
+        /// One cell every N seconds from 0.
+        #[arg(long, conflicts_with = "count")]
+        every: Option<f64>,
+        /// N cells evenly spaced over the duration (default 10 when neither
+        /// --at nor --every is given).
+        #[arg(long)]
+        count: Option<u32>,
+        /// Cells per row.
+        #[arg(long, default_value_t = 5)]
+        cols: u32,
+        /// Cell width in pixels (height keeps the aspect ratio).
+        #[arg(long, default_value_t = 384)]
+        width: u32,
         /// Replace an existing output file.
         #[arg(long)]
         force: bool,
@@ -184,6 +259,83 @@ fn main() -> ExitCode {
                 workers: 1,
             },
         ),
+        Command::Measure {
+            composition,
+            layer,
+            text,
+            font,
+            size,
+            max_width,
+            line_height,
+            letter_spacing,
+            italic,
+            batch,
+        } => {
+            let request = text.map(|t| {
+                let mut o = serde_json::json!({"text": t, "fontFamily": font, "fontSize": size});
+                for (k, v) in [
+                    ("maxWidth", max_width),
+                    ("lineHeight", line_height),
+                    ("letterSpacing", letter_spacing),
+                ] {
+                    if let Some(v) = v {
+                        o[k] = serde_json::json!(v);
+                    }
+                }
+                if italic {
+                    o["fontStyle"] = serde_json::json!("italic");
+                }
+                o
+            });
+            measure(&composition, layer.as_deref(), request, batch.as_deref())
+        }
+        Command::Preview {
+            composition,
+            port,
+            ffmpeg_path,
+            ffprobe_path,
+        } => {
+            let tools = Tools {
+                ffmpeg: ffmpeg_path,
+                ffprobe: ffprobe_path,
+                workers: 1,
+            };
+            let loader = |p: &Path| {
+                load(p, &Limits::default(), &tools)
+                    .map(|(r, ..)| r)
+                    .map_err(|e| e.to_string())
+            };
+            preview::serve(&composition, port, &loader)
+                .map_err(|e| CliError::Output(format!("preview server: {e}")))
+        }
+        Command::Sheet {
+            composition,
+            output,
+            at,
+            every,
+            count,
+            cols,
+            width,
+            force,
+            ffmpeg_path,
+            ffprobe_path,
+        } => render_sheet(
+            &composition,
+            &output,
+            &SheetOptions {
+                at,
+                every,
+                count,
+                cols,
+                width,
+                force,
+            },
+            &Tools {
+                ffmpeg: ffmpeg_path,
+                ffprobe: ffprobe_path,
+                workers: 1,
+            },
+        ),
         Command::Render {
             composition,
             output,
@@ -278,6 +430,141 @@ fn load(composition: &Path, limits: &Limits, tools: &Tools) -> Result<Loaded, Cl
     Ok((renderer, factory, t1 - t0, t1.elapsed()))
 }
 
+fn metrics_json(m: &fluxframe_renderer::TextMetrics) -> serde_json::Value {
+    let r = |v: f32| (f64::from(v) * 1000.0).round() / 1000.0;
+    serde_json::json!({
+        "width": r(m.width),
+        "height": r(m.height),
+        "ink": {"left": r(m.ink[0]), "top": r(m.ink[1]), "right": r(m.ink[2]), "bottom": r(m.ink[3])},
+        "lines": m.lines.iter().map(|l| serde_json::json!({
+            "text": l.text, "left": r(l.left), "width": r(l.width),
+            "baseline": r(l.baseline), "ascent": r(l.ascent), "descent": r(l.descent),
+        })).collect::<Vec<_>>(),
+        "clusters": m.clusters.iter().map(|c| serde_json::json!({
+            "text": c.text, "line": c.line, "x": r(c.x), "width": r(c.width),
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// `measure`: an existing layer, or ad-hoc text layers built from the
+/// requests with the composition's fonts (one layout pass for all).
+fn measure(
+    composition: &Path,
+    layer: Option<&str>,
+    request: Option<serde_json::Value>,
+    batch: Option<&Path>,
+) -> Result<(), CliError> {
+    let tools = Tools {
+        ffmpeg: PathBuf::from("ffmpeg"),
+        ffprobe: PathBuf::from("ffprobe"),
+        workers: 1,
+    };
+    if let Some(id) = layer {
+        let (r, _, _, _) = load(composition, &Limits::default(), &tools)?;
+        let m = r
+            .text_metrics(id)
+            .ok_or_else(|| CliError::Invalid(format!("no text layer with id {id:?}")))?;
+        println!("{}", metrics_json(&m));
+        return Ok(());
+    }
+    let requests: Vec<serde_json::Value> = match (request, batch) {
+        (Some(r), _) => vec![r],
+        (None, Some(path)) => {
+            let text = std::fs::read_to_string(path)
+                .map_err(|e| CliError::Invalid(format!("cannot read {}: {e}", path.display())))?;
+            text.lines()
+                .enumerate()
+                .filter(|(_, l)| !l.trim().is_empty())
+                .map(|(i, l)| {
+                    serde_json::from_str(l).map_err(|e| {
+                        CliError::Invalid(format!("{}:{}: {e}", path.display(), i + 1))
+                    })
+                })
+                .collect::<Result<_, _>>()?
+        }
+        (None, None) => {
+            return Err(CliError::Invalid(
+                "measure needs --layer, --text (with --font and --size) or --batch".to_string(),
+            ))
+        }
+    };
+    let src = std::fs::read_to_string(composition)
+        .map_err(|e| CliError::Invalid(format!("cannot read {}: {e}", composition.display())))?;
+    let mut comp: serde_json::Value = serde_json::from_str(&src)
+        .map_err(|e| CliError::Invalid(format!("{}: {e}", composition.display())))?;
+    // Keep only font assets; text layers measured on a canvas wide enough.
+    let fonts: serde_json::Map<String, serde_json::Value> = comp["assets"]
+        .as_object()
+        .map(|a| {
+            a.iter()
+                .filter(|(_, v)| v["type"] == "font")
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut layers = Vec::with_capacity(requests.len());
+    for (i, req) in requests.iter().enumerate() {
+        let mut l = req.clone();
+        let o = l
+            .as_object_mut()
+            .ok_or_else(|| CliError::Invalid(format!("request {} is not a JSON object", i + 1)))?;
+        o.insert("id".into(), serde_json::json!(format!("m{i}")));
+        o.insert("type".into(), serde_json::json!("text"));
+        o.entry("color").or_insert(serde_json::json!("#FFFFFF"));
+        layers.push(l);
+    }
+    comp["assets"] = serde_json::Value::Object(fonts);
+    comp["layers"] = serde_json::Value::Array(layers);
+    if let Some(o) = comp.as_object_mut() {
+        o.remove("audio");
+    }
+    let canonical = composition
+        .canonicalize()
+        .map_err(|e| CliError::Invalid(format!("cannot resolve {}: {e}", composition.display())))?;
+    let root = canonical.parent().unwrap_or(Path::new("."));
+    let limits = Limits::default();
+    let scene = fluxframe_core::compile_composition(&comp.to_string(), root, &limits).map_err(
+        |e| match e {
+            // Point at the request instead of the synthetic layer list.
+            LoadError::Invalid(issues) => CliError::Invalid(
+                issues
+                    .iter()
+                    .map(|i| request_path(&i.path) + ": " + &i.message)
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            ),
+            other => other.into(),
+        },
+    )?;
+    let r = SkiaCpuRenderer::new(scene, &limits).map_err(|e| match e {
+        SetupError::Content { path, message } => {
+            CliError::Invalid(format!("{}: {message}", request_path(&path)))
+        }
+        other => other.into(),
+    })?;
+    for i in 0..requests.len() {
+        let m = r
+            .text_metrics(&format!("m{i}"))
+            .ok_or_else(|| CliError::Invalid(format!("request {}: not measured", i + 1)))?;
+        println!("{}", metrics_json(&m));
+    }
+    Ok(())
+}
+
+/// `$.layers[3].fontSize` -> `request 4: fontSize`.
+fn request_path(path: &str) -> String {
+    let Some(rest) = path.strip_prefix("$.layers[") else {
+        return path.to_string();
+    };
+    match rest.split_once(']') {
+        Some((n, field)) => match n.parse::<usize>() {
+            Ok(i) => format!("request {}{}", i + 1, field.replacen('.', ": ", 1)),
+            Err(_) => path.to_string(),
+        },
+        None => path.to_string(),
+    }
+}
+
 fn validate(composition: &Path, ffprobe: &Path) -> Result<(), CliError> {
     let tools = Tools {
         ffmpeg: PathBuf::from("ffmpeg"),
@@ -332,6 +619,125 @@ fn render_png(
         output.display(),
         size.width(),
         size.height()
+    );
+    Ok(())
+}
+
+struct SheetOptions {
+    at: Vec<f64>,
+    every: Option<f64>,
+    count: Option<u32>,
+    cols: u32,
+    width: u32,
+    force: bool,
+}
+
+/// Most cells in one sheet.
+const MAX_SHEET_CELLS: usize = 200;
+
+/// Frame indices for a sheet (time t -> frame floor(t * fps), clamped).
+fn sheet_frames(o: &SheetOptions, fps: u32, n: u32, duration: f64) -> Result<Vec<u32>, CliError> {
+    let to_frame = |t: f64| ((t * f64::from(fps) + 1e-9).floor().max(0.0) as u32).min(n - 1);
+    let times: Vec<f64> = if !o.at.is_empty() {
+        o.at.clone()
+    } else if let Some(step) = o.every {
+        if !(step.is_finite() && step > 0.0) {
+            return Err(CliError::Invalid(format!(
+                "--every must be > 0 (got {step})"
+            )));
+        }
+        let k = (duration / step)
+            .ceil()
+            .max(1.0)
+            .min(MAX_SHEET_CELLS as f64 + 1.0) as usize;
+        (0..k)
+            .map(|i| i as f64 * step)
+            .filter(|t| *t < duration)
+            .collect()
+    } else {
+        let c = o.count.unwrap_or(10).max(1);
+        // Evenly spaced from the first to the last frame.
+        let last = f64::from(n - 1);
+        return Ok((0..c)
+            .map(|i| {
+                if c == 1 {
+                    0
+                } else {
+                    (last * f64::from(i) / f64::from(c - 1)).round() as u32
+                }
+            })
+            .collect());
+    };
+    if let Some(bad) = times
+        .iter()
+        .find(|t| !(t.is_finite() && **t >= 0.0 && **t <= duration))
+    {
+        return Err(CliError::Invalid(format!(
+            "--at time {bad} is outside the composition (0..={duration} s)"
+        )));
+    }
+    if times.len() > MAX_SHEET_CELLS {
+        return Err(CliError::Invalid(format!(
+            "{} cells requested; a sheet holds at most {MAX_SHEET_CELLS}",
+            times.len()
+        )));
+    }
+    Ok(times.into_iter().map(to_frame).collect())
+}
+
+fn render_sheet(
+    composition: &Path,
+    output: &Path,
+    o: &SheetOptions,
+    tools: &Tools,
+) -> Result<(), CliError> {
+    check_writable(output, o.force)?;
+    if o.cols == 0 || !(16..=4096).contains(&o.width) {
+        return Err(CliError::Invalid(
+            "--cols must be >= 1 and --width in 16..=4096".to_string(),
+        ));
+    }
+    let (mut r, _, _, _) = load(composition, &Limits::default(), tools)?;
+    let scene = r.scene();
+    let (size, fps, n, duration) = (scene.size, scene.fps, scene.frame_count, scene.duration);
+    let frames = sheet_frames(o, fps, n, duration)?;
+    if frames.len() > MAX_SHEET_CELLS {
+        return Err(CliError::Invalid(format!(
+            "{} cells requested; a sheet holds at most {MAX_SHEET_CELLS}",
+            frames.len()
+        )));
+    }
+    let mut pixels = Vec::with_capacity(frames.len());
+    for &f in &frames {
+        let mut buf = vec![0u8; size.rgba_byte_len()];
+        r.render_frame(f, &mut buf)?;
+        pixels.push(buf);
+    }
+    // Neutral gutter so cells stay visible on any background.
+    let gray = fluxframe_core::Rgba8 {
+        r: 32,
+        g: 32,
+        b: 32,
+        a: 255,
+    };
+    let (sheet_size, sheet) =
+        fluxframe_renderer::contact_sheet(size, &pixels, o.cols, o.width, 8, gray)?;
+    let png = encode_png(sheet_size, &sheet)?;
+    let tmp = TempOutput::new(output)?;
+    std::fs::write(tmp.path(), &png)
+        .map_err(|e| CliError::Output(format!("cannot write {}: {e}", tmp.path().display())))?;
+    tmp.commit(o.force)?;
+    let cells: Vec<String> = frames
+        .iter()
+        .map(|f| format!("{:.3}s", f64::from(*f) / f64::from(fps)))
+        .collect();
+    eprintln!(
+        "wrote {} ({} cells, {}x{}, row-major): {}",
+        output.display(),
+        frames.len(),
+        sheet_size.width(),
+        sheet_size.height(),
+        cells.join(" ")
     );
     Ok(())
 }
@@ -471,6 +877,19 @@ fn audio_plan(scene: &CompiledScene, ffprobe: &Path) -> Result<Option<AudioPlan>
                 clip.trim_start, clip.asset_id, info.duration
             )));
         }
+        let length = clip
+            .duration
+            .unwrap_or(f64::INFINITY)
+            .min(info.duration - clip.trim_start)
+            .min(scene.duration - clip.start);
+        if clip.fade_in + clip.fade_out > length + 1e-9 {
+            return Err(CliError::AudioAsset(format!(
+                "$.audio[{i}].fadeOut: fadeIn + fadeOut ({:.3} s) exceed the {:.3} s that {:?} plays",
+                clip.fade_in + clip.fade_out,
+                length,
+                clip.asset_id
+            )));
+        }
         tracks.push(AudioInput {
             path: clip.path.clone(),
             demuxer: info.demuxer,
@@ -478,6 +897,9 @@ fn audio_plan(scene: &CompiledScene, ffprobe: &Path) -> Result<Option<AudioPlan>
             trim_start: clip.trim_start,
             duration: clip.duration,
             gain_db: clip.gain_db,
+            fade_in: clip.fade_in,
+            fade_out: clip.fade_out,
+            length,
         });
     }
     Ok(Some(AudioPlan {
@@ -508,6 +930,11 @@ fn render_mp4(
         workers: o.workers,
     };
     let (mut renderer, videos, parse_t, setup_t) = load(composition, &limits, &tools)?;
+    if renderer.scene().background.a < 255 {
+        return Err(CliError::Invalid(
+            "$.background: \"transparent\" needs an alpha output, and H.264 MP4 has none; render PNG RGBA frames with `fluxframe frame`".to_string(),
+        ));
+    }
     let scene: CompiledScene = renderer.scene().clone();
     let (w, h) = (scene.size.width(), scene.size.height());
     let audio = audio_plan(&scene, &o.ffprobe_path)?;

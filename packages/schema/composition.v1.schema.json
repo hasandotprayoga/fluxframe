@@ -39,7 +39,22 @@
    "maximum": 300
   },
   "background": {
-   "$ref": "#/$defs/opaqueColor"
+   "anyOf": [
+    {
+     "$ref": "#/$defs/opaqueColor"
+    },
+    {
+     "const": "transparent"
+    }
+   ],
+   "description": "Opaque color, or \"transparent\" for PNG RGBA output via `fluxframe frame` (MP4 render rejects it: H.264 has no alpha)."
+  },
+  "blurQuality": {
+   "description": "How blur and drop-shadow effects are computed. \"exact\" (default): full-resolution Gaussian, the pixel-exact reference. \"fast\": sigma >= 10 is blurred at 1/2 (sigma < 24) or 1/4 resolution and scaled back; deterministic but not pixel-identical to exact (ADR 0017).",
+   "enum": [
+    "exact",
+    "fast"
+   ]
   },
   "assets": {
    "type": "object",
@@ -53,9 +68,16 @@
   "audio": {
    "description": "Audio tracks mixed into the MP4 (AAC, 48 kHz stereo, exactly frames/fps long). Placement rules beyond the schema: see packages/schema/README.md.",
    "type": "array",
-   "maxItems": 16,
+   "maxItems": 64,
    "items": {
     "$ref": "#/$defs/audioTrack"
+   }
+  },
+  "symbols": {
+   "description": "Reusable layer definitions (any layer type, usually a group), instantiated with `use` layers. Validated where used.",
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/layer"
    }
   },
   "layers": {
@@ -86,8 +108,9 @@
   },
   "scale": {
    "type": "number",
-   "minimum": 0,
-   "maximum": 1000
+   "minimum": -1000,
+   "maximum": 1000,
+   "description": "Negative values mirror the layer about its anchor."
   },
   "opacity": {
    "type": "number",
@@ -378,10 +401,60 @@
        "$ref": "#/$defs/point"
       },
       "radius": {
-       "$ref": "#/$defs/dimension"
+       "description": "Circle radius, or [rx, ry] for an axis-aligned ellipse (e.g. a lamp glow or `closest-side` look). Both > 0.",
+       "oneOf": [
+        {
+         "$ref": "#/$defs/dimension"
+        },
+        {
+         "type": "array",
+         "prefixItems": [
+          {
+           "$ref": "#/$defs/dimension"
+          },
+          {
+           "$ref": "#/$defs/dimension"
+          }
+         ],
+         "minItems": 2,
+         "maxItems": 2
+        }
+       ]
       },
       "stops": {
        "$ref": "#/$defs/stops"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "tile",
+      "size"
+     ],
+     "description": "Repeating tile: an svg or image asset stretched to `size` and repeated in both directions from `offset` (animate with patternX / patternY).",
+     "properties": {
+      "type": {
+       "const": "pattern"
+      },
+      "tile": {
+       "type": "string",
+       "minLength": 1
+      },
+      "size": {
+       "type": "array",
+       "minItems": 2,
+       "maxItems": 2,
+       "items": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 4096
+       }
+      },
+      "offset": {
+       "$ref": "#/$defs/point"
       }
      }
     }
@@ -439,7 +512,27 @@
      "minimum": -1000,
      "maximum": 1000,
      "description": "Shifts the visible segment along the path, in path lengths; wraps around."
+    },
+    "dash": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000
+     },
+     "description": "Dash pattern: alternating on/off lengths in local pixels (an odd list is repeated, as in SVG; not all 0, checked by the Rust validator). Applied after trim."
+    },
+    "dashOffset": {
+     "$ref": "#/$defs/coord",
+     "description": "Shifts the dash pattern along the path; animate with a `dashOffset` track for a marching line."
     }
+   },
+   "dependentRequired": {
+    "dashOffset": [
+     "dash"
+    ]
    }
   },
   "shape": {
@@ -517,7 +610,7 @@
    ],
    "properties": {
     "property": {
-     "description": "cornerRadius applies to rect layers only; strokeWidth, strokeColor, trimStart, trimEnd and trimOffset require a stroke; effects[i].sigma requires effect i; color requires a solid color (`color`, solid `fill`, or text); stops[i].color requires a gradient fill with stop i (checked by the Rust validator). Color tracks interpolate unpremultiplied sRGB channels and override the static color. motionProgress requires motionPath.",
+     "description": "cornerRadius applies to rect layers only; strokeWidth, strokeColor, trimStart, trimEnd and trimOffset require a stroke; effects[i].sigma requires effect i; color requires a solid color (`color`, solid `fill`, or text); stops[i].color requires a gradient fill with stop i (checked by the Rust validator). Color tracks interpolate unpremultiplied sRGB channels and override the static color. motionProgress requires motionPath. dashOffset requires stroke.dash. runs[i].color / runs[i].opacity require a text layer with `runs` (run i). patternX / patternY require a pattern fill.",
      "anyOf": [
       {
        "enum": [
@@ -535,7 +628,11 @@
         "trimStart",
         "trimEnd",
         "trimOffset",
-        "motionProgress"
+        "motionProgress",
+        "dashOffset",
+        "rotationY",
+        "patternX",
+        "patternY"
        ]
       },
       {
@@ -545,6 +642,10 @@
       {
        "type": "string",
        "pattern": "^stops\\[([0-9]|[1-5][0-9]|6[0-3])\\]\\.color$"
+      },
+      {
+       "type": "string",
+       "pattern": "^runs\\[(0|[1-9][0-9]?|1[01][0-9]|12[0-7])\\]\\.(color|opacity)$"
       }
      ]
     },
@@ -560,7 +661,11 @@
         "enum": [
          "x",
          "y",
-         "rotation"
+         "rotation",
+         "dashOffset",
+         "rotationY",
+         "patternX",
+         "patternY"
         ]
        }
       }
@@ -714,6 +819,10 @@
          {
           "type": "string",
           "pattern": "^stops\\["
+         },
+         {
+          "type": "string",
+          "pattern": "^runs\\[[0-9]+\\]\\.color$"
          }
         ]
        }
@@ -784,6 +893,29 @@
        }
       }
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "property": {
+        "type": "string",
+        "pattern": "^runs\\[[0-9]+\\]\\.opacity$"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "keyframes": {
+        "items": {
+         "properties": {
+          "value": {
+           "$ref": "#/$defs/opacity"
+          }
+         }
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -796,7 +928,9 @@
    "properties": {
     "id": {
      "type": "string",
-     "minLength": 1
+     "minLength": 1,
+     "pattern": "^[^/]+$",
+     "description": "Unique; `/` is reserved for symbol instance ids (\"<use id>/<layer id>\")."
     },
     "x": {
      "$ref": "#/$defs/coord"
@@ -887,6 +1021,20 @@
        "type": "boolean"
       }
      }
+    },
+    "rotationY": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/coord"
+      }
+     ],
+     "description": "Degrees about the vertical axis through the anchor (2D perspective projection; positive turns the right side away). Past 90° the layer shows mirrored, like a card's back."
+    },
+    "perspective": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 1000000.0,
+     "description": "Viewer distance in pixels for rotationY (default 1000; smaller = stronger). Requires rotationY. Content at or behind the viewer is not drawn."
     }
    }
   },
@@ -1032,7 +1180,7 @@
    "unevaluatedProperties": false
   },
   "path": {
-   "description": "SVG path data subset M/L/H/V/C/Q/Z (absolute and relative; no arcs or smooth curves; grammar checked by the Rust validator, max 10000 commands). Anchor top-left keeps authored coordinates; center uses the tight geometry bounds.",
+   "description": "SVG path data: M/L/H/V/C/S/Q/T/A/Z (absolute and relative; arcs become cubics; grammar checked by the Rust validator, max 10000 commands). Anchor top-left keeps authored coordinates; center uses the tight geometry bounds.",
    "type": "object",
    "allOf": [
     {
@@ -1151,7 +1299,6 @@
     }
    ],
    "required": [
-    "text",
     "fontFamily",
     "fontSize",
     "color"
@@ -1218,9 +1365,90 @@
     },
     "color": {
      "$ref": "#/$defs/color"
+    },
+    "letterSpacing": {
+     "type": "number",
+     "minimum": -1000,
+     "maximum": 1000,
+     "description": "Extra pixels between glyphs (Skia adds half before and half after each glyph)."
+    },
+    "fontStyle": {
+     "enum": [
+      "normal",
+      "italic"
+     ],
+     "description": "italic uses a registered italic face of the family, else a synthetic ~14° slant."
+    },
+    "runs": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "description": "Rich text: styled spans laid out as one paragraph (instead of `text`). Unset fields inherit from the layer. Animate `runs[i].color` / `runs[i].opacity` (e.g. karaoke).",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "color": {
+        "$ref": "#/$defs/color"
+       },
+       "opacity": {
+        "$ref": "#/$defs/opacity"
+       },
+       "fontFamily": {
+        "type": "string"
+       },
+       "fontSize": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 4096
+       },
+       "fontStyle": {
+        "enum": [
+         "normal",
+         "italic"
+        ],
+        "description": "italic uses a registered italic face of the family, else a synthetic ~14° slant."
+       },
+       "letterSpacing": {
+        "type": "number",
+        "minimum": -1000,
+        "maximum": 1000,
+        "description": "Extra pixels between glyphs (Skia adds half before and half after each glyph)."
+       }
+      }
+     }
     }
    },
-   "unevaluatedProperties": false
+   "unevaluatedProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "text"
+     ],
+     "not": {
+      "required": [
+       "runs"
+      ]
+     }
+    },
+    {
+     "required": [
+      "runs"
+     ],
+     "not": {
+      "required": [
+       "text"
+      ]
+     }
+    }
+   ]
   },
   "group": {
    "description": "Children use the group's local coordinates; no anchor (pivot is the group origin). Group opacity composites children as one isolated layer.",
@@ -1302,6 +1530,9 @@
     },
     {
      "$ref": "#/$defs/particles"
+    },
+    {
+     "$ref": "#/$defs/use"
     }
    ]
   },
@@ -1376,6 +1607,16 @@
      "minimum": -60,
      "maximum": 24,
      "description": "Gain in dB (default 0). Tracks are summed without normalization or limiting."
+    },
+    "fadeIn": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Linear fade-in (s) from the clip's first played sample."
+    },
+    "fadeOut": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Linear fade-out (s) ending where the clip stops playing (duration, source end or composition end). fadeIn + fadeOut must fit in the playing time."
     }
    }
   },
@@ -1611,6 +1852,51 @@
        "type": "number",
        "minimum": 0,
        "maximum": 1
+      }
+     }
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "use": {
+   "description": "Instance of a symbol: behaves like a group whose only child is a copy of the symbol. Ids inside become \"<use id>/<layer id>\"; symbol times are relative to this layer's `start`.",
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "#/$defs/common"
+    }
+   ],
+   "required": [
+    "symbol"
+   ],
+   "properties": {
+    "type": {
+     "const": "use"
+    },
+    "symbol": {
+     "type": "string",
+     "minLength": 1
+    },
+    "overrides": {
+     "description": "Per layer id inside the symbol: color (solid layers and text), opacity, text (plain text layers), visible: false (drop the layer).",
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "color": {
+        "$ref": "#/$defs/color"
+       },
+       "opacity": {
+        "$ref": "#/$defs/opacity"
+       },
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "visible": {
+        "type": "boolean"
+       }
       }
      }
     }

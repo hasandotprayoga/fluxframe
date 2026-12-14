@@ -25,7 +25,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang pkg-config libfontconfig1-dev libfreetype-dev
+          # fonts-noto-color-emoji: exercised by the color emoji test (CBDT); not used by goldens.
+          sudo apt-get install -y --no-install-recommends clang pkg-config libfontconfig1-dev libfreetype-dev fonts-noto-color-emoji
       - name: FFmpeg (Linux, pinned static build)
         if: runner.os == 'Linux'
         run: |
@@ -45,7 +46,30 @@ jobs:
       - name: Tool versions
         run: rustc --version && cargo --version && ffmpeg -version | head -1 && ffprobe -version | head -1 && node --version
       - name: Acceptance suite
-        # Goldens are pixel-exact per OS/arch (macos-aarch64 only so far); on
-        # other platforms the golden test reports missing goldens instead of
-        # comparing. Absolute timings are never asserted.
+        # Goldens are pixel-exact per OS/arch (macos-aarch64 and linux-x86_64);
+        # platforms without a set skip the comparison loudly. Absolute timings
+        # are never asserted.
         run: sh scripts/acceptance.sh
+      - name: Golden candidates (new or changed goldens on Linux)
+        # Re-renders the fixture goldens (also when the suite failed, e.g. on
+        # a new fixture) and uploads them if they differ from the committed
+        # set. Nothing is committed by CI: candidates are reviewed against the
+        # macOS set and committed by hand.
+        id: candidates
+        if: always() && runner.os == 'Linux'
+        run: |
+          dir="packages/schema/fixtures/golden/$(uname -s | tr A-Z a-z)-$(uname -m)"
+          FLUXFRAME_UPDATE_GOLDEN=1 cargo test -q -p fluxframe-renderer --test golden
+          if [ -n "$(git status --porcelain -- "$dir")" ]; then
+            git status --short -- "$dir"
+            echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          else
+            echo "committed goldens match: $dir"
+          fi
+      - name: Upload golden candidates
+        if: always() && steps.candidates.outputs.dir != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-candidates-${{ matrix.os }}
+          path: ${{ steps.candidates.outputs.dir }}
+          if-no-files-found: error

@@ -367,3 +367,184 @@ fn rotation_is_clockwise_about_anchor() {
     assert_eq!(px(&f, 165, 140), BG);
     assert_eq!(px(&f, 155, 125), BG);
 }
+
+/// A dash offset of one full period (or any multiple) draws the same image;
+/// half a period draws a different one.
+#[test]
+fn dash_offset_is_periodic() {
+    let at = |offset: f64| {
+        let s = scene(
+            &json!({"version": 1, "width": 60, "height": 10, "fps": 1, "duration": 1,
+            "background": "#000000", "layers": [{"id": "d", "type": "path", "d": "M0 5 H60",
+            "stroke": {"color": "#FFFFFF", "width": 2, "dash": [4, 2, 6], "dashOffset": offset}}]}),
+        );
+        let mut r = SkiaCpuRenderer::new(s.clone(), &Limits::default()).expect("renderer");
+        let mut buf = vec![0u8; s.size.rgba_byte_len()];
+        r.render_frame(0, &mut buf).expect("render");
+        buf
+    };
+    // Odd list [4, 2, 6] repeats to [4, 2, 6, 4, 2, 6]: period 24.
+    assert_eq!(at(0.0), at(24.0));
+    assert_eq!(at(0.0), at(-48.0));
+    assert_ne!(at(0.0), at(12.0));
+}
+
+#[test]
+fn transparent_background_keeps_unpremultiplied_alpha() {
+    let mut v = comp(json!([
+        {"id": "dot", "type": "ellipse", "x": 10, "y": 10, "width": 60, "height": 60, "color": "#FF8800", "opacity": 0.75},
+        {"id": "bar", "type": "rect", "x": 100, "y": 10, "width": 40, "height": 20, "color": "#4C7DFF"}
+    ]));
+    v["background"] = json!("transparent");
+    let mut r = renderer(&v);
+    let f = frame(&mut r, 0);
+    assert_eq!(
+        px(&f, 300, 200),
+        [0, 0, 0, 0],
+        "empty pixels are fully transparent"
+    );
+    assert_eq!(px(&f, 120, 20), [0x4C, 0x7D, 0xFF, 255], "opaque shape");
+    // 75% opacity: alpha 191, color unchanged (unpremultiplied output).
+    assert!(
+        close(px(&f, 40, 40), [0xFF, 0x88, 0x00, 191], 1),
+        "{:?}",
+        px(&f, 40, 40)
+    );
+    // Anti-aliased edge: partial alpha with the shape's own color.
+    let edge = (0..30)
+        .map(|x| px(&f, 10 + x, 40))
+        .find(|p| p[3] > 0 && p[3] < 191)
+        .expect("an anti-aliased edge pixel");
+    assert!(
+        close([edge[0], edge[1], edge[2], 0], [0xFF, 0x88, 0x00, 0], 3),
+        "{edge:?}"
+    );
+}
+
+/// Lit rows of column `x` (count of pixels differing from the background).
+fn column_height(f: &[u8], x: usize) -> usize {
+    (0..240).filter(|&y| px(f, x, y) != BG).count()
+}
+
+#[test]
+fn rotation_y_projects_with_perspective() {
+    // 100x100 rect centred at (160, 120), turned 60° with d = 300: the right
+    // edge recedes. X(x) = x·cos/(1 + x·sin/d), heights scale by 1/w.
+    let v = comp(
+        json!([{"id": "r", "type": "rect", "anchor": "center", "x": 160, "y": 120,
+        "width": 100, "height": 100, "color": "#FFFFFF", "rotationY": 60, "perspective": 300}]),
+    );
+    let f = frame(&mut renderer(&v), 0);
+    let (s, c) = 60f64.to_radians().sin_cos();
+    let proj = |x: f64| x * c / (1.0 + x * s / 300.0);
+    let (l, r) = (160.0 + proj(-50.0), 160.0 + proj(50.0));
+    let lit: Vec<usize> = (0..320).filter(|&x| column_height(&f, x) > 0).collect();
+    assert!((lit[0] as f64 - l).abs() <= 1.0, "left {} vs {l}", lit[0]);
+    assert!(
+        (*lit.last().unwrap() as f64 + 1.0 - r).abs() <= 1.0,
+        "right vs {r}"
+    );
+    let near = column_height(&f, lit[0] + 2);
+    let far = column_height(&f, lit[lit.len() - 3]);
+    // Edge heights: 100 / w(∓50) ≈ 117 and 87.
+    assert!(
+        near > 112 && far < 92 && near > far,
+        "near {near}, far {far}"
+    );
+
+    // Content reaching behind the viewer (w ≤ 0.05) is not drawn.
+    let v = comp(
+        json!([{"id": "r", "type": "rect", "anchor": "center", "x": 160, "y": 120,
+        "width": 300, "height": 50, "color": "#FFFFFF", "rotationY": -80, "perspective": 100}]),
+    );
+    let f = frame(&mut renderer(&v), 0);
+    assert!(
+        (0..320).all(|x| column_height(&f, x) == 0),
+        "behind the viewer"
+    );
+}
+
+#[test]
+fn rotation_y_cache_matches_uncached() {
+    let v = json!({"version": 1, "width": 120, "height": 80, "fps": 10, "duration": 1, "background": "#101010",
+        "layers": [{"id": "g", "type": "group", "effects": [{"type": "blur", "sigma": 1}], "children": [
+            {"id": "c", "type": "path", "anchor": "center", "x": 60, "y": 40,
+             "d": "M0 0 L40 0 L40 10 L10 10 L10 36 L0 36 Z", "color": "#4C7DFF", "perspective": 200,
+             "animations": [{"property": "rotationY", "keyframes": [{"time": 0, "value": 30}, {"time": 0.9, "value": -150}]}]}]}]});
+    let s = scene(&v);
+    let render = |limits: &Limits| -> Vec<Vec<u8>> {
+        let mut r = SkiaCpuRenderer::new(s.clone(), limits).expect("renderer");
+        // θ and θ − 180° project the same box (the content mirrored), so
+        // only the hashed state tells frames 0 and 9 apart.
+        [0, 9, 0, 9, 4]
+            .into_iter()
+            .map(|i| {
+                let mut b = vec![0u8; s.size.rgba_byte_len()];
+                r.render_frame(i, &mut b).expect("render");
+                b
+            })
+            .collect()
+    };
+    let off = Limits {
+        max_raster_cache_bytes: 0,
+        ..Limits::default()
+    };
+    let want = render(&off);
+    assert_ne!(want[0], want[1]);
+    assert_eq!(render(&Limits::default()), want);
+}
+
+#[test]
+fn pattern_offset_is_periodic_and_cached_correctly() {
+    // Offset by one tile = identical pixels; half a tile differs.
+    let v = |offset: Value, anim: Value| {
+        let mut c = comp(
+            json!([{"id": "g", "type": "group", "effects": [{"type": "blur", "sigma": 0.5}], "children": [
+            {"id": "p", "type": "rect", "x": 10, "y": 10, "width": 100, "height": 60,
+             "fill": {"type": "pattern", "tile": "tile", "size": [20, 10], "offset": offset},
+             "animations": anim}]}]),
+        );
+        c["assets"]["tile"] = json!({"type": "svg", "src": "assets/tile.svg"});
+        if offset.is_null() {
+            c["layers"][0]["children"][0]["fill"]
+                .as_object_mut()
+                .expect("fill")
+                .remove("offset");
+        }
+        c
+    };
+    let at = |o: [f64; 2]| frame(&mut renderer(&v(json!(o), json!([]))), 0);
+    assert_eq!(
+        at([0.0, 0.0]),
+        at([20.0, 10.0]),
+        "one tile is a full period"
+    );
+    assert_eq!(at([0.0, 0.0]), at([-40.0, 0.0]));
+    assert_ne!(at([0.0, 0.0]), at([10.0, 0.0]));
+
+    // Only patternX changes: the cached (blurred) group must follow it.
+    let anim = v(
+        Value::Null,
+        json!([{"property": "patternX", "keyframes": [
+        {"time": 0, "value": 0}, {"time": 0.5, "value": 10}, {"time": 1, "value": 20}]}]),
+    );
+    let s = scene(&anim);
+    let run = |limits: &Limits| -> Vec<Vec<u8>> {
+        let mut r = SkiaCpuRenderer::new(s.clone(), limits).expect("renderer");
+        [0, 15, 30, 0, 15]
+            .into_iter()
+            .map(|i| {
+                let mut b = vec![0u8; s.size.rgba_byte_len()];
+                r.render_frame(i, &mut b).expect("render");
+                b
+            })
+            .collect()
+    };
+    let off = Limits {
+        max_raster_cache_bytes: 0,
+        ..Limits::default()
+    };
+    let want = run(&off);
+    assert_ne!(want[0], want[1]);
+    assert_eq!(run(&Limits::default()), want);
+}

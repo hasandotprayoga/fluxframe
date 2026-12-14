@@ -1,0 +1,38 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "p",
+   "type": "path",
+   "d": "M0 0 H50",
+   "stroke": {
+    "color": "#FFFFFF",
+    "dash": [
+     3,
+     3
+    ],
+    "dashOffset": 1
+   },
+   "animations": [
+    {
+     "property": "dashOffset",
+     "keyframes": [
+      {
+       "time": 0,
+       "value": 0
+      },
+      {
+       "time": 1,
+       "value": 5
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -49,6 +49,13 @@ pub struct AudioInput {
     pub trim_start: f64,
     pub duration: Option<f64>,
     pub gain_db: f64,
+    /// Fade-in seconds from the clip's first played sample (0 = none).
+    pub fade_in: f64,
+    /// Fade-out seconds ending at the clip's last played sample (0 = none).
+    pub fade_out: f64,
+    /// Seconds actually played (duration, source end and composition end
+    /// applied); positions the fade-out.
+    pub length: f64,
 }
 
 /// Audio mix for one output: tracks plus the exact video length in frames.
@@ -85,9 +92,22 @@ impl AudioPlan {
                 .duration
                 .map(|d| format!(":end_sample={}", ts + samples(d)))
                 .unwrap_or_default();
+            // Fades in clip samples (timestamps restart at 0 after the trim).
+            let mut fades = String::new();
+            let fade_in = samples(t.fade_in);
+            if fade_in > 0 {
+                fades.push_str(&format!("afade=t=in:start_sample=0:nb_samples={fade_in},"));
+            }
+            let fade_out = samples(t.fade_out);
+            if fade_out > 0 {
+                let from = samples(t.length).saturating_sub(fade_out);
+                fades.push_str(&format!(
+                    "afade=t=out:start_sample={from}:nb_samples={fade_out},"
+                ));
+            }
             g.push_str(&format!(
                 "[{input}:a:0]aresample={sr},aformat=sample_fmts=fltp:sample_rates={sr}:channel_layouts=stereo,\
-                 atrim=start_sample={ts}{end},asetpts=N/SR/TB,volume={gain:?}dB:precision=double,\
+                 atrim=start_sample={ts}{end},asetpts=N/SR/TB,{fades}volume={gain:?}dB:precision=double,\
                  adelay=delays={delay}S:all=1[a{i}];",
                 input = i + 1,
                 gain = t.gain_db,
@@ -853,6 +873,9 @@ mod tests {
                 trim_start: 0.25,
                 duration: Some(0.5),
                 gain_db: -6.0,
+                fade_in: 0.0,
+                fade_out: 0.0,
+                length: 0.5,
             }],
             frames: 90,
         };

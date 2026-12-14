@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "width": 160,
+ "height": 120,
+ "fps": 30,
+ "duration": 1,
+ "background": "#101029",
+ "layers": [
+  {
+   "id": "u",
+   "type": "use",
+   "symbol": "x"
+  }
+ ],
+ "symbols": {
+  "x": {
+   "id": "gx",
+   "type": "group",
+   "children": [
+    {
+     "id": "uy",
+     "type": "use",
+     "symbol": "y"
+    }
+   ]
+  },
+  "y": {
+   "id": "uy2",
+   "type": "use",
+   "symbol": "x"
+  }
+ }
+}

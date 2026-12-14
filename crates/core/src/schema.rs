@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Composition {
     #[allow(dead_code)] // checked on the raw JSON value before typed deserialization
@@ -18,15 +18,58 @@ pub(crate) struct Composition {
     pub fps: u32,
     pub duration: f64,
     pub background: String,
+    #[serde(default, rename = "blurQuality")]
+    pub blur_quality: BlurQualityDef,
     #[serde(default)]
     pub assets: BTreeMap<String, AssetDef>,
+    /// Reusable layer definitions instantiated by `use` layers.
+    #[serde(default)]
+    pub symbols: BTreeMap<String, LayerDef>,
     #[serde(default)]
     pub audio: Vec<AudioTrackDef>,
     pub layers: Vec<LayerDef>,
 }
 
+#[derive(Debug, Deserialize, Default, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum BlurQualityDef {
+    #[default]
+    Exact,
+    Fast,
+}
+
+/// Per-instance change of one layer inside a symbol (by its id).
+#[derive(Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct OverrideDef {
+    pub color: Option<String>,
+    pub opacity: Option<f64>,
+    pub text: Option<String>,
+    pub visible: Option<bool>,
+}
+
+/// One span of a rich text layer; unset fields inherit from the layer.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct RunDef {
+    pub text: String,
+    pub color: Option<String>,
+    pub opacity: Option<f64>,
+    pub font_family: Option<String>,
+    pub font_size: Option<f64>,
+    pub font_style: Option<FontStyleDef>,
+    pub letter_spacing: Option<f64>,
+}
+
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum FontStyleDef {
+    Normal,
+    Italic,
+}
+
 /// One audio track (P1): a local audio asset placed on the timeline.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct AudioTrackDef {
     pub asset: String,
@@ -34,6 +77,8 @@ pub(crate) struct AudioTrackDef {
     pub trim_start: Option<f64>,
     pub duration: Option<f64>,
     pub gain_db: Option<f64>,
+    pub fade_in: Option<f64>,
+    pub fade_out: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -46,7 +91,7 @@ pub(crate) enum AssetType {
     Video,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct AssetDef {
     #[serde(rename = "type")]
@@ -68,6 +113,8 @@ pub(crate) enum LayerType {
     Svg,
     Video,
     Particles,
+    /// An instance of a symbol (compiles to a group).
+    Use,
 }
 
 impl LayerType {
@@ -82,13 +129,14 @@ impl LayerType {
             LayerType::Svg => "svg",
             LayerType::Video => "video",
             LayerType::Particles => "particles",
+            LayerType::Use => "use",
         }
     }
 }
 
 /// All layer fields as optionals so that type-specific presence rules can be
 /// reported with precise JSON paths.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct LayerDef {
     pub id: String,
@@ -100,6 +148,8 @@ pub(crate) struct LayerDef {
     pub scale_x: Option<f64>,
     pub scale_y: Option<f64>,
     pub rotation: Option<f64>,
+    pub rotation_y: Option<f64>,
+    pub perspective: Option<f64>,
     pub opacity: Option<f64>,
     pub anchor: Option<AnchorDef>,
     pub start: Option<f64>,
@@ -136,6 +186,12 @@ pub(crate) struct LayerDef {
     pub align: Option<AlignDef>,
     pub direction: Option<DirectionDef>,
     pub cluster_animation: Option<ClusterAnimDef>,
+    pub runs: Option<Vec<RunDef>>,
+    // use
+    pub symbol: Option<String>,
+    pub overrides: Option<BTreeMap<String, OverrideDef>>,
+    pub letter_spacing: Option<f64>,
+    pub font_style: Option<FontStyleDef>,
     // group
     pub children: Option<Vec<LayerDef>>,
     pub clip_path: Option<PathShapeDef>,
@@ -149,7 +205,7 @@ pub(crate) struct LayerDef {
     pub particles: Option<ParticlesDef>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct ParticlesDef {
     pub count: u32,
@@ -168,7 +224,7 @@ pub(crate) struct ParticlesDef {
     pub fade_out: Option<f64>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct EmitterDef {
     pub x: Option<f64>,
@@ -185,7 +241,7 @@ pub(crate) enum ParticleShapeDef {
 }
 
 /// `motionPath` on any layer (P2.5).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct MotionPathDef {
     pub d: String,
@@ -194,7 +250,7 @@ pub(crate) struct MotionPathDef {
 }
 
 /// `motionBlur` on any layer (P2.3).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct MotionBlurDef {
     pub samples: Option<u32>,
@@ -223,6 +279,11 @@ pub(crate) enum PropertyDef {
     Y,
     Scale,
     Rotation,
+    /// Turn about the vertical axis through the anchor, with perspective.
+    RotationY,
+    /// Pattern fill offset (`fill.offset[0]` / `[1]`).
+    PatternX,
+    PatternY,
     Opacity,
     CornerRadius,
     StrokeWidth,
@@ -238,23 +299,34 @@ pub(crate) enum PropertyDef {
     TrimStart,
     TrimEnd,
     TrimOffset,
+    /// `stroke.dashOffset`.
+    DashOffset,
     /// `motionPath.progress` (P2.5).
     MotionProgress,
     /// `stops[i].color` of a gradient fill.
     StopColor(u8),
+    /// `runs[i].color` / `runs[i].opacity` of a rich text layer.
+    RunColor(u8),
+    RunOpacity(u8),
 }
+
+/// Rich-text runs addressable by `runs[i].…` tracks.
+pub(crate) const MAX_RUNS: usize = 128;
 
 /// Gradient stops addressable by `stops[i].color` (matches the schema's
 /// `maxItems` for stops).
 pub(crate) const MAX_STOPS: usize = 64;
 
-const NAMED_PROPERTIES: [(&str, PropertyDef); 15] = [
+const NAMED_PROPERTIES: [(&str, PropertyDef); 19] = [
     ("x", PropertyDef::X),
     ("y", PropertyDef::Y),
     ("scale", PropertyDef::Scale),
     ("scaleX", PropertyDef::ScaleX),
     ("scaleY", PropertyDef::ScaleY),
     ("rotation", PropertyDef::Rotation),
+    ("rotationY", PropertyDef::RotationY),
+    ("patternX", PropertyDef::PatternX),
+    ("patternY", PropertyDef::PatternY),
     ("opacity", PropertyDef::Opacity),
     ("cornerRadius", PropertyDef::CornerRadius),
     ("strokeWidth", PropertyDef::StrokeWidth),
@@ -263,6 +335,7 @@ const NAMED_PROPERTIES: [(&str, PropertyDef); 15] = [
     ("trimStart", PropertyDef::TrimStart),
     ("trimEnd", PropertyDef::TrimEnd),
     ("trimOffset", PropertyDef::TrimOffset),
+    ("dashOffset", PropertyDef::DashOffset),
     ("motionProgress", PropertyDef::MotionProgress),
 ];
 
@@ -271,7 +344,10 @@ impl PropertyDef {
     pub fn is_color(self) -> bool {
         matches!(
             self,
-            PropertyDef::Color | PropertyDef::StrokeColor | PropertyDef::StopColor(_)
+            PropertyDef::Color
+                | PropertyDef::StrokeColor
+                | PropertyDef::StopColor(_)
+                | PropertyDef::RunColor(_)
         )
     }
 
@@ -279,6 +355,8 @@ impl PropertyDef {
         match self {
             PropertyDef::EffectSigma(i) => format!("effects[{i}].sigma"),
             PropertyDef::StopColor(i) => format!("stops[{i}].color"),
+            PropertyDef::RunColor(i) => format!("runs[{i}].color"),
+            PropertyDef::RunOpacity(i) => format!("runs[{i}].opacity"),
             other => NAMED_PROPERTIES
                 .iter()
                 .find(|(_, p)| *p == other)
@@ -290,16 +368,32 @@ impl PropertyDef {
         if let Some((_, p)) = NAMED_PROPERTIES.iter().find(|(n, _)| *n == s) {
             return Some(*p);
         }
-        if let Some(idx) = s
-            .strip_prefix("stops[")
-            .and_then(|r| r.strip_suffix("].color"))
-        {
-            // Canonical decimal: no signs or leading zeros.
+        // Canonical decimal index below `max`: no signs or leading zeros.
+        let index = |idx: &str, max: usize| -> Option<u8> {
             let canonical = !idx.is_empty()
                 && idx.bytes().all(|b| b.is_ascii_digit())
                 && (idx == "0" || !idx.starts_with('0'));
             let i: usize = idx.parse().ok().filter(|_| canonical)?;
-            return (i < MAX_STOPS).then_some(PropertyDef::StopColor(u8::try_from(i).ok()?));
+            if i < max {
+                u8::try_from(i).ok()
+            } else {
+                None
+            }
+        };
+        if let Some(idx) = s
+            .strip_prefix("stops[")
+            .and_then(|r| r.strip_suffix("].color"))
+        {
+            return index(idx, MAX_STOPS).map(PropertyDef::StopColor);
+        }
+        if let Some(rest) = s.strip_prefix("runs[") {
+            if let Some(idx) = rest.strip_suffix("].color") {
+                return index(idx, MAX_RUNS).map(PropertyDef::RunColor);
+            }
+            if let Some(idx) = rest.strip_suffix("].opacity") {
+                return index(idx, MAX_RUNS).map(PropertyDef::RunOpacity);
+            }
+            return None;
         }
         let idx = s.strip_prefix("effects[")?.strip_suffix("].sigma")?;
         // Canonical decimal only ("0".."7"), no signs or leading zeros.
@@ -326,14 +420,14 @@ impl<'de> Deserialize<'de> for PropertyDef {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct TrackDef {
     pub property: PropertyDef,
     pub keyframes: Vec<KeyframeDef>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct KeyframeDef {
     pub time: f64,
@@ -369,14 +463,14 @@ pub(crate) enum FillRuleDef {
     Evenodd,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct StopDef {
     pub offset: f64,
     pub color: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub(crate) enum FillDef {
     Solid {
@@ -389,9 +483,24 @@ pub(crate) enum FillDef {
     },
     Radial {
         center: [f64; 2],
-        radius: f64,
+        radius: RadiusDef,
         stops: Vec<StopDef>,
     },
+    /// Repeating tile from an SVG or image asset, stretched to `size`.
+    Pattern {
+        tile: String,
+        size: [f64; 2],
+        offset: Option<[f64; 2]>,
+    },
+}
+
+/// Radial gradient radius: a circle (`r`) or an axis-aligned ellipse
+/// (`[rx, ry]`).
+#[derive(Debug, Deserialize, Clone, Copy)]
+#[serde(untagged)]
+pub(crate) enum RadiusDef {
+    Circle(f64),
+    Ellipse([f64; 2]),
 }
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -410,7 +519,7 @@ pub(crate) enum JoinDef {
     Bevel,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct StrokeDef {
     pub color: String,
@@ -421,6 +530,8 @@ pub(crate) struct StrokeDef {
     pub trim_start: Option<f64>,
     pub trim_end: Option<f64>,
     pub trim_offset: Option<f64>,
+    pub dash: Option<Vec<f64>>,
+    pub dash_offset: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -504,14 +615,14 @@ impl EasingDef {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct PathShapeDef {
     pub d: String,
     pub fill_rule: Option<FillRuleDef>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct MaskDef {
     pub d: String,
@@ -519,7 +630,7 @@ pub(crate) struct MaskDef {
     pub opacity: Option<f64>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum EffectDef {
     Blur {
@@ -558,7 +669,7 @@ pub(crate) enum DirectionDef {
     Rtl,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ClusterAnimDef {
     pub stagger: Option<f64>,

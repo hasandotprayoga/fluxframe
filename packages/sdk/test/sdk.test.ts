@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   Clip, HelperError, reverse, sequence, repeat, stagger, parallel, tween, track, colorTrack,
-  composition, ellipse, rect, text, group, particles, toJSON, cubicBezier, CompositionError,
+  composition, ellipse, rect, text, group, particles, toJSON, cubicBezier, CompositionError, useSymbol,
   type Keyframe,
 } from "../src/index.ts";
 
@@ -134,13 +134,56 @@ test("SDK output is accepted by the Rust validator", { skip: !existsSync(cli) &&
 });
 
 test("P2.5 builders: motion path and particles validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
-  const c = composition({ width: 64, height: 64, fps: 30, duration: 1, background: "#000000", layers: [
+  const c = composition({ width: 64, height: 64, fps: 30, duration: 1, background: "#000000", blurQuality: "fast", layers: [
     rect("a", { width: 4, height: 4, color: "#FFFFFF", motionPath: { d: "M0 0 L60 60", autoOrient: true },
       animations: [track("motionProgress", tween(0, 1, 1))] }),
     particles("p", { particles: { count: 50, seed: 1, lifetime: [0.2, 0.5], colors: ["#FF0000"] } }),
   ] });
   const dir = mkdtempSync(join(tmpdir(), "ff-sdk-p25-"));
   try {
+    const file = join(dir, "c.json");
+    writeFileSync(file, toJSON(c));
+    execFileSync(cli, ["validate", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("rich text runs validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-runs-"));
+  try {
+    const font = join(dirname(fileURLToPath(import.meta.url)), "../../schema/fixtures/valid/assets/Inter-Regular.ttf");
+    writeFileSync(join(dir, "Inter.ttf"), readFileSync(font));
+    const c = composition({ width: 64, height: 64, fps: 30, duration: 1, background: "#000000",
+      assets: { inter: { type: "font", src: "Inter.ttf", family: "Inter" } },
+      layers: [
+        text("k", { fontFamily: "Inter", fontSize: 12, color: "#FFFFFF", letterSpacing: 1,
+          runs: [{ text: "a " }, { text: "b", fontStyle: "italic", color: "#FFB547" }],
+          animations: [track("runs[1].opacity", tween(0, 1, 1)),
+            colorTrack("runs[0].color", [{ time: 0, value: "#FFFFFF" }, { time: 1, value: "#000000" }])] }),
+        text("s", { text: "slant", fontFamily: "Inter", fontSize: 12, color: "#FFFFFF", fontStyle: "italic" }),
+      ] });
+    const file = join(dir, "c.json");
+    writeFileSync(file, toJSON(c));
+    execFileSync(cli, ["validate", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("symbols, patterns, rotationY and transparent background validate in Rust", { skip: !existsSync(cli) && `binary not built: ${cli}` }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "ff-sdk-c-"));
+  try {
+    writeFileSync(join(dir, "t.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="2" height="2" fill="#FFFFFF"/></svg>');
+    const c = composition({ width: 64, height: 64, fps: 30, duration: 1, background: "transparent",
+      assets: { t: { type: "svg", src: "t.svg" } },
+      symbols: { fig: group("g", [rect("body", { width: 8, height: 8, color: "#FFFFFF" })]) },
+      layers: [
+        useSymbol("a", "fig", { x: 10, rotationY: 30, perspective: 400, overrides: { body: { color: "#FF0000" } } }),
+        useSymbol("b", "fig", { x: 30, start: 0.5, animations: [track("rotationY", tween(0, 180, 0.5))] }),
+        rect("p", { width: 20, height: 20, fill: { type: "pattern", tile: "t", size: [4, 4] },
+          animations: [track("patternX", tween(0, 4, 1))] }),
+      ] });
     const file = join(dir, "c.json");
     writeFileSync(file, toJSON(c));
     execFileSync(cli, ["validate", file]);

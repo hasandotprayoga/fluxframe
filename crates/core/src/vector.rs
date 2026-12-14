@@ -42,11 +42,26 @@ pub enum Fill {
         to: [f64; 2],
         stops: Vec<GradientStop>,
     },
+    /// `radius` is `[rx, ry]` (equal for a circle), both > 0.
     Radial {
         center: [f64; 2],
-        radius: f64,
+        radius: [f64; 2],
         stops: Vec<GradientStop>,
     },
+    /// A tile repeated in both directions: `tile` drawn stretched into
+    /// `size`, shifted by `offset` (layer-local pixels, animatable).
+    Pattern {
+        tile: PatternTile,
+        size: [f64; 2],
+        offset: [Prop; 2],
+    },
+}
+
+/// Source of a pattern tile (index into the scene's assets of that type).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PatternTile {
+    Svg(usize),
+    Image(usize),
 }
 
 /// Explicit stroke, centered on the geometry and drawn after the fill.
@@ -60,6 +75,20 @@ pub struct Stroke {
     pub miter_limit: f64,
     /// Draw only part of the stroke (P2.2). `None` draws all of it.
     pub trim: Option<Trim>,
+    /// Dash pattern, applied to the trimmed stroke. `None` = solid.
+    pub dash: Option<Dash>,
+}
+
+/// Maximum entries in `stroke.dash`.
+pub const MAX_DASH: usize = 16;
+
+/// Dash pattern: alternating on/off lengths in local pixels (always an even
+/// count; an odd authored list is repeated twice, as in SVG). `offset`
+/// shifts the pattern along the path (positive = towards the start).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Dash {
+    pub intervals: Vec<f64>,
+    pub offset: Prop,
 }
 
 /// Stroke trim, as fractions of the total path length (all contours in
