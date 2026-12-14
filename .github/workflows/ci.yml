@@ -5,8 +5,8 @@ on: [push, pull_request]
 permissions:
   contents: read
 env:
-  # Pinned static FFmpeg builds (GPL, with libx264) for Linux. Ubuntu 24.04's
-  # FFmpeg 6.1 and 8.1 are not sample-exact for audio (docs/SETUP.md).
+  # Pinned static FFmpeg build (GPL, with libx264) for Linux. Audio needs
+  # FFmpeg >= 9: Ubuntu 24.04's 6.1 and BtbN 8.1 are not sample-exact (ADR 0011).
   BTBN_TAG: autobuild-2026-12-13-12-49
 jobs:
   test:
