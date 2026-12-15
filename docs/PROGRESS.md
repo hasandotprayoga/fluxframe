@@ -1,5 +1,24 @@
 # FluxFrame progress
 
+## Fix: blurred 3D layers off the z=0 plane (2026-12-15) — status: DONE on macOS
+Report: `video-generator/docs/fluxframe-blur-3d.md`.
+- **Cause:** `layer_bounds()` and `motion_bounds()` used Skia `Matrix::min_scale()` for the antialiasing outset. It returns −1 for perspective matrices, so every 3D layer with z ≠ 0 got `None`. Effect layers were then canvas-sized (unbounded `save_layer`), and the raster cache was skipped (hit 0 / miss 0).
+- **Fix:** new `aa_outset()` in `crates/renderer/src/lib.rs`. Affine matrices still use `min_scale`. Projective ones use the smallest singular value of the map's Jacobian at the corners of the local bounds. Content at or behind the viewer still falls back to unbounded layers, as before.
+- **Test:** `three_d.rs::blurred_layers_off_the_z0_plane_use_tight_layers_and_the_cache`. Four blurred ellipses at z=200 must give an offscreen peak smaller than one canvas, cache hits/misses of (12, 4), and frames identical to uncached ones. Without the fix the peak is 921 600 B (3× the canvas).
+- **Measured** (`render --workers 2`, 1080x1920, 60 frames, release, this Mac; files in `video-generator/produksi/demo-gaya-aset/bench_blur/`). These are single runs, not benchmarks:
+
+  | File | render fps before → after | cache after |
+  |---|---|---|
+  | b_3d_z200_8elips (still camera) | 1.3 → 269.7 | 464 hit / 16 miss |
+  | d_3d_z200_rectbesar | 9.4 → 194.2 | 58 / 2 |
+  | 3_3d_kamera_diam | — → 121.9 | 522 / 18 |
+  | 4_3d_kamera_gerak (moving camera) | 1.1 → 25.7 | 0 / 540 |
+  | 2_2d_parent_gerak (2D reference) | 20.9 → 23.4 | 0 / 540 |
+
+- **Output:** frame 45 before vs after: PSNR inf (d), 82 dB (b), 59 dB (4). The comparison goes through H.264, and the frames look identical side by side.
+- `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings` and `cargo test --workspace --release` all pass.
+- **Not done:** the report's option 2 (rendering the plane and its effects in local space so a moving camera still hits the cache). With a moving camera, 3D now runs at the same speed as the 2D moving-parent case.
+
 ## 3D.2 — Solid meshes and lights (owner approval 2026-12-14) — status: DONE on macOS (Linux goldens: CI pending)
 ADR 0023.
 - **Implemented:**
