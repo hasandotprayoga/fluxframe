@@ -866,12 +866,70 @@ fn content_bounds(node: &Node, frame: u32, t: f64, res: &Resources, depth: u32) 
 /// the matrix is degenerate.
 fn layer_bounds(canvas: &Canvas, node: &Node, frame: u32, t: f64, res: &Resources) -> Option<Rect> {
     let b = content_bounds(node, frame, t, res, 0)?;
-    let min_scale = canvas.local_to_device_as_3x3().min_scale();
-    if min_scale.is_nan() || min_scale <= 1e-3 || !b.is_finite() {
+    let aa = aa_outset(&canvas.local_to_device_as_3x3(), b)?;
+    Some(b.with_outset((aa, aa)))
+}
+
+/// Local-space outset that covers 2 device pixels of antialiasing everywhere
+/// in `local` under `m`, or `None` if `m` is degenerate there (or `local` is
+/// not finite). Affine matrices use `min_scale`; projective ones (3D layers
+/// off the z=0 plane, where Skia's `min_scale` is undefined) use the smallest
+/// singular value of the map's Jacobian at the corners of `local`.
+fn aa_outset(m: &Matrix, local: Rect) -> Option<f32> {
+    if !local.is_finite() {
         return None;
     }
-    let aa = 2.0 / min_scale;
-    Some(b.with_outset((aa, aa)))
+    let min_scale = if m.has_perspective() {
+        if behind_viewer(m, local) {
+            return None;
+        }
+        projective_min_scale(m, local)
+    } else {
+        m.min_scale()
+    };
+    if min_scale.is_nan() || min_scale <= 1e-3 {
+        return None;
+    }
+    Some(2.0 / min_scale)
+}
+
+/// Smallest local-to-device scale of the projective map `m` over the corners
+/// of `r`. Every corner must be in front of the viewer (`behind_viewer`).
+fn projective_min_scale(m: &Matrix, r: Rect) -> f32 {
+    use skia_safe::matrix::Member;
+    let [a, b, c, d, e, f, g, h, i] = [
+        Member::ScaleX,
+        Member::SkewX,
+        Member::TransX,
+        Member::SkewY,
+        Member::ScaleY,
+        Member::TransY,
+        Member::Persp0,
+        Member::Persp1,
+        Member::Persp2,
+    ]
+    .map(|k| f64::from(m[k]));
+    let corner = |x: f64, y: f64| {
+        let (u, v, w) = (a * x + b * y + c, d * x + e * y + f, g * x + h * y + i);
+        let w2 = w * w;
+        // Jacobian of (u/w, v/w) with respect to (x, y).
+        let (j00, j01) = ((a * w - u * g) / w2, (b * w - u * h) / w2);
+        let (j10, j11) = ((d * w - v * g) / w2, (e * w - v * h) / w2);
+        let s = j00 * j00 + j01 * j01 + j10 * j10 + j11 * j11;
+        let det = j00 * j11 - j01 * j10;
+        ((s - (s * s - 4.0 * det * det).max(0.0).sqrt()) / 2.0)
+            .max(0.0)
+            .sqrt()
+    };
+    let (l, t, rt, bt) = (
+        f64::from(r.left),
+        f64::from(r.top),
+        f64::from(r.right),
+        f64::from(r.bottom),
+    );
+    [corner(l, t), corner(rt, t), corner(l, bt), corner(rt, bt)]
+        .into_iter()
+        .fold(f64::INFINITY, f64::min) as f32
 }
 
 /// Where a 3D layer sits: the scene camera and its `preserve3d` ancestors
@@ -1379,11 +1437,7 @@ fn motion_bounds(
         let (mapped, _) = m.map_rect(cb);
         u.join(mapped);
     }
-    let min_scale = canvas.local_to_device_as_3x3().min_scale();
-    if min_scale.is_nan() || min_scale <= 1e-3 || !u.is_finite() {
-        return None;
-    }
-    let aa = 2.0 / min_scale;
+    let aa = aa_outset(&canvas.local_to_device_as_3x3(), u)?;
     Some(u.with_outset((aa, aa)))
 }
 

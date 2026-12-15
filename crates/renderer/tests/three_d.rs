@@ -183,6 +183,51 @@ fn camera_animation_with_effects_matches_uncached() {
     assert_ne!(b, want[4], "camera motion is motion-blurred");
 }
 
+#[test]
+fn blurred_layers_off_the_z0_plane_use_tight_layers_and_the_cache() {
+    // Small blurred ellipses at z = 200 (projective matrix). Their layers
+    // must be bounded by the content, not the whole canvas, and a still
+    // camera must hit the raster cache. Regression: `min_scale()` is
+    // undefined (-1) for perspective matrices, which disabled both.
+    let ellipses: Vec<Value> = (0..4)
+        .map(|i| {
+            json!({"id": format!("e{i}"), "type": "ellipse", "threeD": true, "anchor": "center",
+                "x": 60 + 65 * i, "y": 120, "z": 200, "width": 40, "height": 12, "color": "#000000",
+                "effects": [{"type": "blur", "sigma": 4}]})
+        })
+        .collect();
+    let v = comp(Value::Array(ellipses));
+    let s = scene(&v);
+    let full_canvas = (W * H * 4) as u64;
+    let run = |limits: &Limits| {
+        let mut r = SkiaCpuRenderer::new(s.clone(), limits).expect("renderer");
+        let mut peak = 0;
+        let frames: Vec<Vec<u8>> = (0..4)
+            .map(|i| {
+                let mut b = vec![0u8; s.size.rgba_byte_len()];
+                r.render_frame(i, &mut b).expect("render");
+                peak = peak.max(r.last_offscreen_peak());
+                b
+            })
+            .collect();
+        (frames, r.cache_stats(), peak)
+    };
+    let off = Limits {
+        max_raster_cache_bytes: 0,
+        ..Limits::default()
+    };
+    let (want, _, peak) = run(&off);
+    assert!(
+        peak < full_canvas,
+        "layers are bounded: peak {peak} B, canvas {full_canvas} B"
+    );
+    // x = 60 at z = 200 projects to about 160 - 100 * 0.62 = 98.
+    assert_ne!(px(&want[0], 98, 120), BG, "the ellipses are drawn");
+    let (got, st, _) = run(&Limits::default());
+    assert_eq!(got, want, "cached frames match uncached");
+    assert_eq!((st.hits, st.misses), (12, 4), "{st:?}");
+}
+
 // ---------------------------------------------------------------- 3D.2 meshes
 
 fn count(b: &[u8], f: impl Fn([u8; 4]) -> bool) -> usize {
