@@ -228,6 +228,75 @@ fn blurred_layers_off_the_z0_plane_use_tight_layers_and_the_cache() {
     assert_eq!((st.hits, st.misses), (12, 4), "{st:?}");
 }
 
+#[test]
+fn plane_space_effects_match_a_scaled_2d_layer() {
+    // A card at z = 200 facing the camera projects to a uniform scale k.
+    // Its effects are rendered in the card's plane and projected, so blur
+    // and shadow offset shrink with distance like a 2D layer scaled by k.
+    let zoom = H as f64 / 2.0 / 20f64.to_radians().tan();
+    let k = zoom / (zoom + 200.0);
+    let card = json!({"id": "c", "type": "rect", "anchor": "center", "x": 160, "y": 120,
+        "width": 160, "height": 100, "cornerRadius": 10, "color": "#4C7DFF",
+        "effects": [{"type": "shadow", "dx": 16, "dy": 20, "sigma": 6, "color": "#000000CC"},
+                    {"type": "blur", "sigma": 3}]});
+    let mut three = card.clone();
+    three["threeD"] = json!(true);
+    three["z"] = json!(200);
+    let mut flat = card;
+    flat["scale"] = json!(k);
+    let a = render(&comp(json!([three])), 0);
+    let b = render(&comp(json!([flat])), 0);
+    let deltas: Vec<u8> = a.iter().zip(&b).map(|(x, y)| x.abs_diff(*y)).collect();
+    let max = deltas.iter().copied().max().unwrap_or(0);
+    let off = deltas
+        .chunks_exact(4)
+        .filter(|p| p.iter().any(|&d| d > 2))
+        .count();
+    // The plane image is resampled onto the device grid (bilinear, scale
+    // 0.84-1), which softens edges by about half a pixel: measured max 12
+    // and about 1 % of the pixels over 2 on this card.
+    assert!(
+        max <= 16 && off < W * H / 50,
+        "max delta {max}, {off} px over 2"
+    );
+    // The shadow is there, below-right of the card.
+    assert_ne!(px(&a, 160 + 60, 120 + 45), BG);
+}
+
+#[test]
+fn a_moving_camera_reuses_plane_space_effect_images() {
+    // A tilted blurred card fading out while the camera pans: the
+    // plane-space image depends on neither the camera nor the opacity, so
+    // it is rendered once per scale step.
+    let v = json!({"version": 1, "width": W, "height": H, "fps": 10, "duration": 1, "background": "#101010",
+        "camera": {"animations": [
+            {"property": "x", "keyframes": [{"time": 0, "value": 150}, {"time": 0.9, "value": 170}]}]},
+        "layers": [{"id": "c", "type": "rect", "threeD": true, "anchor": "center", "x": 160, "y": 120,
+            "z": 200, "rotationY": 30, "width": 120, "height": 80, "color": "#4C7DFF",
+            "effects": [{"type": "blur", "sigma": 4}],
+            "animations": [{"property": "opacity", "keyframes": [{"time": 0, "value": 1}, {"time": 0.9, "value": 0.4}]}]}]});
+    let s = scene(&v);
+    let run = |limits: &Limits| {
+        let mut r = SkiaCpuRenderer::new(s.clone(), limits).expect("renderer");
+        let frames: Vec<Vec<u8>> = (0..10)
+            .map(|i| {
+                let mut b = vec![0u8; s.size.rgba_byte_len()];
+                r.render_frame(i, &mut b).expect("render");
+                b
+            })
+            .collect();
+        (frames, r.cache_stats())
+    };
+    let (want, _) = run(&Limits {
+        max_raster_cache_bytes: 0,
+        ..Limits::default()
+    });
+    assert_ne!(want[0], want[9], "the camera moves");
+    let (got, st) = run(&Limits::default());
+    assert_eq!(got, want, "cached frames match uncached");
+    assert!(st.hits >= 7, "{st:?}");
+}
+
 // ---------------------------------------------------------------- 3D.2 meshes
 
 fn count(b: &[u8], f: impl Fn([u8; 4]) -> bool) -> usize {

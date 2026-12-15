@@ -883,7 +883,7 @@ fn aa_outset(m: &Matrix, local: Rect) -> Option<f32> {
         if behind_viewer(m, local) {
             return None;
         }
-        projective_min_scale(m, local)
+        projective_scales(m, local).0
     } else {
         m.min_scale()
     };
@@ -893,9 +893,10 @@ fn aa_outset(m: &Matrix, local: Rect) -> Option<f32> {
     Some(2.0 / min_scale)
 }
 
-/// Smallest local-to-device scale of the projective map `m` over the corners
-/// of `r`. Every corner must be in front of the viewer (`behind_viewer`).
-fn projective_min_scale(m: &Matrix, r: Rect) -> f32 {
+/// Smallest and largest local-to-device scale of the projective map `m`
+/// over the corners of `r`. Every corner must be in front of the viewer
+/// (`behind_viewer`).
+fn projective_scales(m: &Matrix, r: Rect) -> (f32, f32) {
     use skia_safe::matrix::Member;
     let [a, b, c, d, e, f, g, h, i] = [
         Member::ScaleX,
@@ -912,14 +913,16 @@ fn projective_min_scale(m: &Matrix, r: Rect) -> f32 {
     let corner = |x: f64, y: f64| {
         let (u, v, w) = (a * x + b * y + c, d * x + e * y + f, g * x + h * y + i);
         let w2 = w * w;
-        // Jacobian of (u/w, v/w) with respect to (x, y).
+        // Singular values of the Jacobian of (u/w, v/w) with respect to (x, y).
         let (j00, j01) = ((a * w - u * g) / w2, (b * w - u * h) / w2);
         let (j10, j11) = ((d * w - v * g) / w2, (e * w - v * h) / w2);
         let s = j00 * j00 + j01 * j01 + j10 * j10 + j11 * j11;
         let det = j00 * j11 - j01 * j10;
-        ((s - (s * s - 4.0 * det * det).max(0.0).sqrt()) / 2.0)
-            .max(0.0)
-            .sqrt()
+        let root = (s * s - 4.0 * det * det).max(0.0).sqrt();
+        (
+            ((s - root) / 2.0).max(0.0).sqrt(),
+            ((s + root) / 2.0).max(0.0).sqrt(),
+        )
     };
     let (l, t, rt, bt) = (
         f64::from(r.left),
@@ -927,9 +930,12 @@ fn projective_min_scale(m: &Matrix, r: Rect) -> f32 {
         f64::from(r.right),
         f64::from(r.bottom),
     );
-    [corner(l, t), corner(rt, t), corner(l, bt), corner(rt, bt)]
+    let (lo, hi) = [corner(l, t), corner(rt, t), corner(l, bt), corner(rt, bt)]
         .into_iter()
-        .fold(f64::INFINITY, f64::min) as f32
+        .fold((f64::INFINITY, 0.0_f64), |(lo, hi), (a, b)| {
+            (lo.min(a), hi.max(b))
+        });
+    (lo as f32, hi as f32)
 }
 
 /// Where a 3D layer sits: the scene camera and its `preserve3d` ancestors
@@ -1757,12 +1763,20 @@ fn draw_cached(
         .map(|e| e.padding(t, res.blur) as f32)
         .sum();
     let m = canvas.local_to_device_as_3x3();
+    if m.has_perspective() {
+        if let Some(plan) = local_plan(&m, bounds.with_outset((pad, pad)), clip) {
+            draw_cached_local(
+                canvas, node, frame, t, opacity, res, ctx, w, h, bounds, plan,
+            )?;
+            return Ok(Cached::Drawn);
+        }
+    }
     let (dev, _) = m.map_rect(bounds.with_outset((pad, pad)));
     let dev: IRect = RoundOut::round_out(&dev);
     let Some(region) = IRect::intersect(&dev, &clip) else {
         return Ok(Cached::Drawn);
     };
-    let sig = cache::signature(node, frame, t, opacity, &m, region);
+    let sig = cache::signature(node, frame, t, opacity, &m, region, false);
     let (image, origin) = match ctx.cache.get(node.index, sig) {
         Some(hit) => hit,
         None => {
@@ -1809,6 +1823,138 @@ fn draw_cached(
     canvas.draw_image(&image, (origin.x as f32, origin.y as f32), Some(&p));
     canvas.restore();
     Ok(Cached::Drawn)
+}
+
+/// Largest offscreen side for a 3D layer rendered in its local space.
+const MAX_LOCAL_SIDE: i64 = 8192;
+
+/// How a projective (3D) effect layer is rendered in its own plane: at
+/// `scale` offscreen pixels per local unit, covering `region` (padded local
+/// bounds times `scale`, rounded out).
+struct LocalPlan {
+    scale: f32,
+    region: IRect,
+    /// Mipmaps are needed if some part is drawn more than 2x smaller.
+    mipmaps: bool,
+}
+
+/// Plan for rendering a projective layer with padded local bounds `padded`
+/// in its own plane. The scale is the largest device scale over the layer,
+/// rounded up to a quarter octave, so small camera moves keep the same
+/// image. `None` (use the device-space path) if the layer reaches behind
+/// the viewer or the offscreen would exceed twice the device clip area.
+fn local_plan(m: &Matrix, padded: Rect, clip: IRect) -> Option<LocalPlan> {
+    if !padded.is_finite() || behind_viewer(m, padded) {
+        return None;
+    }
+    let (lo, hi) = projective_scales(m, padded);
+    if !hi.is_finite() || hi <= 1e-3 {
+        return None;
+    }
+    let scale = 2f32.powf((hi.log2() * 4.0).ceil() / 4.0);
+    let scaled = Rect::new(
+        padded.left * scale,
+        padded.top * scale,
+        padded.right * scale,
+        padded.bottom * scale,
+    );
+    let region: IRect = RoundOut::round_out(&scaled);
+    let (rw, rh) = (i64::from(region.width()), i64::from(region.height()));
+    let clip_area = i64::from(clip.width()) * i64::from(clip.height());
+    if rw <= 0 || rh <= 0 || rw > MAX_LOCAL_SIDE || rh > MAX_LOCAL_SIDE || rw * rh > 2 * clip_area {
+        return None;
+    }
+    Some(LocalPlan {
+        scale,
+        region,
+        mipmaps: lo * 2.0 < scale,
+    })
+}
+
+/// `draw_cached` for a projective layer: content and effects are rendered
+/// in the layer's own plane (an affine offscreen), then drawn through the
+/// perspective matrix. The signature holds the plane scale and region but
+/// not the camera or the opacity, so a moving camera or a fade reuses the
+/// image.
+#[allow(clippy::too_many_arguments)]
+fn draw_cached_local(
+    canvas: &Canvas,
+    node: &Node,
+    frame: u32,
+    t: f64,
+    opacity: f32,
+    res: &Resources,
+    ctx: &mut DrawCtx,
+    w: f32,
+    h: f32,
+    bounds: Rect,
+    plan: LocalPlan,
+) -> Result<(), RenderError> {
+    let LocalPlan {
+        scale,
+        region,
+        mipmaps,
+    } = plan;
+    let local = Matrix::scale((scale, scale));
+    // Opacity is applied at the blit, so a fading layer reuses its image.
+    let sig = cache::signature(node, frame, t, 1.0, &local, region, true);
+    let (image, origin) = match ctx.cache.get(node.index, sig) {
+        Some(hit) => hit,
+        None => {
+            let bytes = region.width() as u64 * region.height() as u64 * 4;
+            ctx.budget.charge_bytes(bytes)?;
+            let mut surface = surfaces::raster_n32_premul((region.width(), region.height()))
+                .ok_or(RenderError::OffscreenAllocation {
+                    width: region.width(),
+                    height: region.height(),
+                })?;
+            {
+                let c = surface.canvas();
+                c.translate((-region.left as f32, -region.top as f32));
+                c.concat(&local);
+                let iso = composite::begin(
+                    c,
+                    node,
+                    None,
+                    Some(bounds),
+                    t,
+                    1.0,
+                    false,
+                    res.blur,
+                    &mut ctx.budget,
+                )?;
+                draw_content(c, node, frame, t, 1.0, res, ctx, w, h)?;
+                composite::end(c, iso, &mut ctx.budget)?;
+            }
+            ctx.budget.release_bytes(bytes);
+            let image = surface.image_snapshot();
+            let origin = IPoint::new(region.left, region.top);
+            if ctx.cache_enabled {
+                ctx.cache.insert(node.index, sig, image.clone(), origin);
+            }
+            (image, origin)
+        }
+    };
+    let mut p = Paint::default();
+    p.set_alpha_f(opacity);
+    p.set_blend_mode(composite::sk_blend(node.blend));
+    canvas.save();
+    canvas.scale((1.0 / scale, 1.0 / scale));
+    canvas.draw_image_with_sampling_options(
+        &image,
+        (origin.x as f32, origin.y as f32),
+        SamplingOptions::new(
+            FilterMode::Linear,
+            if mipmaps {
+                MipmapMode::Linear
+            } else {
+                MipmapMode::None
+            },
+        ),
+        Some(&p),
+    );
+    canvas.restore();
+    Ok(())
 }
 
 /// Source and destination rectangles for drawing an `iw`x`ih` image into a

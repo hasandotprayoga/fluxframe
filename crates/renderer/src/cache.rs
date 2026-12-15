@@ -104,6 +104,9 @@ impl Fnv {
 }
 
 /// Signature of what the offscreen for `node` would contain at `(frame, t)`.
+/// `m` is the device matrix or, for `local` (3D plane-space) images, only
+/// the plane scale: then neither the node's own transform nor the camera is
+/// part of the image.
 pub(crate) fn signature(
     node: &Node,
     frame: u32,
@@ -111,9 +114,12 @@ pub(crate) fn signature(
     opacity: f32,
     m: &Matrix,
     region: IRect,
+    local: bool,
 ) -> u64 {
     let mut h = Fnv::new();
     h.u64(node.index as u64);
+    // Device-space and plane-space (3D) images are different domains.
+    h.u64(u64::from(local));
     h.u64(u64::from(opacity.to_bits()));
     for i in 0..9 {
         h.f64(f64::from(m[i]));
