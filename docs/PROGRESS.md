@@ -1,5 +1,28 @@
 # FluxFrame progress
 
+## Plane-space effect cache for 3D layers (2026-12-15) — status: DONE on macOS
+ADR 0024. This is option 2 of `video-generator/docs/fluxframe-blur-3d.md`, requested by the owner.
+- **Implemented:**
+  - `draw_cached_local()` and `local_plan()` in `crates/renderer/src/lib.rs`. Under a projective matrix, content and effects are rendered in the layer plane at a scale rounded up to a quarter octave, then projected. Opacity is applied at the blit.
+  - The cache key (`cache::signature(..., local)`) has no camera, own transform or opacity.
+  - Fallback to the device path if the layer reaches behind the viewer, or if the offscreen would exceed 8192 px a side or 2× the clip area.
+- **Tests:** two new tests in `three_d.rs`:
+  - `plane_space_effects_match_a_scaled_2d_layer`: a card at z=200 with shadow and blur against a 2D card scaled by the projection factor. Measured max delta 12, about 1 % of pixels over 2; tolerance 16 and 2 %. The old device path gave ≤ 6.
+  - `a_moving_camera_reuses_plane_space_effect_images`: panning camera plus fade. Cached equals uncached, and ≥ 7 hits in 10 frames.
+  - No golden changed: no valid fixture has effects on a projective 3D plane.
+- **Measured** (`--workers 2`, 1080x1920, release, this Mac; single runs, not benchmarks):
+
+  | File | end-to-end fps, previous fix → now | cache hits now |
+  |---|---|---|
+  | bench 4_3d_kamera_gerak (render fps) | 25.7 → 132.4 | 522 / 540 |
+  | bench b_3d_z200_8elips (render fps, 3 runs) | 269.7 → 270–275 | 464 / 480 |
+  | bench 3_3d_kamera_diam (render fps, 3 runs) | 121.9 → 187–190 | 522 / 540 |
+  | styleA_blur (120 frames) | 27.9 → 32.0 | 0 → 582 of 1084 |
+
+  - The styleA_blur misses come from effects on groups with animated children: `win` (moving clouds), `post` (rotating atom) and `plant` (swaying leaves). Without those effects and `tsh`, it runs at 53.7 fps.
+  - styleA and styleB do not use this path; their 10–15 % run-to-run differences are noise.
+- `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings` and `cargo test --workspace --release` all pass.
+
 ## Fix: blurred 3D layers off the z=0 plane (2026-12-15) — status: DONE on macOS
 Report: `video-generator/docs/fluxframe-blur-3d.md`.
 - **Cause:** `layer_bounds()` and `motion_bounds()` used Skia `Matrix::min_scale()` for the antialiasing outset. It returns −1 for perspective matrices, so every 3D layer with z ≠ 0 got `None`. Effect layers were then canvas-sized (unbounded `save_layer`), and the raster cache was skipped (hit 0 / miss 0).
