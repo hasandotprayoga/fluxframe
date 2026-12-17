@@ -151,7 +151,7 @@ ADR 0019.
 - Deviation: whitespace at a soft wrap has no glyph and is not reported as a cluster.
 
 ### Group A — production needs (owner approval 2026-12-14) — status: DONE
-Source: the owner's /Users/mine/video-generator/docs/fluxframe-kebutuhan.md (HaelTech Short). ADR 0018.
+Source: the owner's production feature list (HaelTech Short, kept in a separate private project). ADR 0018.
 - Negative scale (mirror about the anchor). Eased overshoot stays clamped unless negatives are authored, so the `scale-axes-clamp` golden is unchanged.
 - All SVG path commands: S/T reflection; arcs to ≤ 90° cubics (midpoints within 0.03% of the radius); compact flags; degenerate arcs. SVG assets, clips, masks and motion paths gain arcs too.
 - `stroke.dash` + animatable `dashOffset`, composed after trim. Periodicity test passes. Cache mutation check: with offset hashing removed the cache test fails; restored, it passes.
