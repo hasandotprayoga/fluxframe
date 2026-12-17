@@ -7,7 +7,8 @@ version = "0.0.0"
 edition = "2021"
 rust-version = "1.87"
 publish = false
-# License intentionally unset: Apache-2.0 is a candidate pending owner approval (PRD §11).
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/hasandotprayoga/fluxframe"
 
 [workspace.dependencies]
 fluxframe-core = { path = "crates/core" }

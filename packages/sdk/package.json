@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Typed builders and timing helpers that compile to canonical FluxFrame composition JSON.",
+  "license": "MIT OR Apache-2.0",
   "type": "module",
   "exports": "./src/index.ts",
   "engines": { "node": ">=22.18" },
