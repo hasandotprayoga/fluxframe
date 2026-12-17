@@ -141,7 +141,7 @@ Indicative schedule: POC 1–2 weeks; MVP 4–8+ weeks; GPU/studio exploratory. 
 - Skia build complexity, font shaping, color fidelity, FFmpeg licensing, binary distribution and platform differences.
 - CPU/GPU copies and encoder bottlenecks may erase rendering gains. Benchmark first.
 - Browser preview parity is not guaranteed; use shared fixtures and pinned assets.
-- Proposed core license (Apache-2.0 candidate) requires owner approval and dependency audit. Name, monetization, hosting and public release not approved.
+- Resolved: the code is released under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE). Dependency license audit, naming, monetization and hosting remain open.
 - Exact package versions, API signatures and supported hardware must be verified during M0. No code has been implemented or tested as part of this PRD.
 
 ## 12. Motion graphics specification
