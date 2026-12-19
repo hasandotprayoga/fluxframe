@@ -109,6 +109,17 @@ target/release/fluxframe render examples/showcase-brand-reveal.json -o out/brand
 target/release/fluxframe preview examples/showcase-brand-reveal.json
 ```
 
+### Prebuilt binaries
+
+Tagged releases attach `fluxframe` for Linux x86_64 (glibc ≥ 2.35) and macOS arm64 to [GitHub Releases](https://github.com/hasandotprayoga/fluxframe/releases). On Linux the binary needs `libfontconfig1` and `libfreetype6` at runtime. FFmpeg is not bundled, so install it separately.
+
+```sh
+v=v0.1.0   # pick a release tag
+curl -fsSLO "https://github.com/hasandotprayoga/fluxframe/releases/download/$v/fluxframe-$v-x86_64-unknown-linux-gnu.tar.gz"
+tar -xzf "fluxframe-$v-x86_64-unknown-linux-gnu.tar.gz"
+"./fluxframe-$v-x86_64-unknown-linux-gnu/fluxframe" --help
+```
+
 On an Apple M2 the `render` above writes 120 frames in about 1.6 s. Other examples worth trying: `examples/product_ad_portrait.json`, `examples/p2-showcase.json`, `examples/cinematic_3d.json` (14 s 3D film with synthesized score) and `examples/brand-film.json` (20 s 1080p60). The Python generators next to them (`python3 -I examples/<name>.py`) regenerate the JSON and their synthesized audio.
 
 A minimal composition (save it in `examples/` so the font path resolves, then `validate`/`render` it like above):
